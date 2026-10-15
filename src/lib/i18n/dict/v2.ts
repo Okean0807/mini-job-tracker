@@ -53,6 +53,8 @@ export const v2: Bundle = {
     "pay.reason.sick-pay": "Lohnfortzahlung im Krankheitsfall (§ 3 EntgFG)",
     "pay.reason.sick-waiting": "Wartezeit von 4 Wochen noch nicht erfüllt",
     "pay.reason.sick-exceeded": "6-Wochen-Frist je Krankheitsfall überschritten",
+    "set.defaults.rateBelowMinimum":
+      "Hinweis: Dein Standard-Stundenlohn liegt ab {date} unter dem gesetzlichen Mindestlohn ({min}). Gespeicherte Sätze werden nicht automatisch geändert – bitte bei Bedarf selbst anpassen.",
     "pay.reason.sick-off-day": "Kein regulärer Arbeitstag",
     "pay.reason.vacation-pay": "Urlaubsentgelt",
     "pay.basis.average13": "13-Wochen-Durchschnitt",
@@ -130,6 +132,8 @@ export const v2: Bundle = {
     "pay.reason.sick-pay": "Continued pay while sick (§ 3 EntgFG)",
     "pay.reason.sick-waiting": "4-week waiting period not yet met",
     "pay.reason.sick-exceeded": "6-week limit per illness exceeded",
+    "set.defaults.rateBelowMinimum":
+      "Note: from {date} your default hourly rate is below the statutory minimum wage ({min}). Saved rates are never changed automatically – please adjust them yourself if needed.",
     "pay.reason.sick-off-day": "Not a regular working day",
     "pay.reason.vacation-pay": "Holiday pay",
     "pay.basis.average13": "13-week average",
@@ -207,6 +211,8 @@ export const v2: Bundle = {
     "pay.reason.sick-pay": "Оплата больничного (§ 3 EntgFG)",
     "pay.reason.sick-waiting": "4 недели ожидания ещё не прошли",
     "pay.reason.sick-exceeded": "Превышен лимит 6 недель",
+    "set.defaults.rateBelowMinimum":
+      "Внимание: с {date} ваша стандартная ставка ниже установленной законом минимальной оплаты ({min}). Сохранённые ставки не меняются автоматически – при необходимости измените их сами.",
     "pay.reason.sick-off-day": "Не обычный рабочий день",
     "pay.reason.vacation-pay": "Отпускные",
     "pay.basis.average13": "Среднее за 13 недель",
@@ -284,6 +290,8 @@ export const v2: Bundle = {
     "pay.reason.sick-pay": "Hastalıkta ücret ödemesi (§ 3 EntgFG)",
     "pay.reason.sick-waiting": "4 haftalık bekleme süresi dolmadı",
     "pay.reason.sick-exceeded": "Hastalık başına 6 hafta aşıldı",
+    "set.defaults.rateBelowMinimum":
+      "Not: {date} tarihinden itibaren varsayılan saatlik ücretiniz yasal asgari ücretin ({min}) altında. Kayıtlı ücretler otomatik olarak değiştirilmez – gerekirse kendiniz düzenleyin.",
     "pay.reason.sick-off-day": "Normal çalışma günü değil",
     "pay.reason.vacation-pay": "İzin ücreti",
     "pay.basis.average13": "13 hafta ortalaması",
@@ -361,6 +369,8 @@ export const v2: Bundle = {
     "pay.reason.sick-pay": "Wynagrodzenie chorobowe (§ 3 EntgFG)",
     "pay.reason.sick-waiting": "Okres 4 tygodni jeszcze nie minął",
     "pay.reason.sick-exceeded": "Przekroczono 6 tygodni na chorobę",
+    "set.defaults.rateBelowMinimum":
+      "Uwaga: od {date} Twoja domyślna stawka godzinowa jest niższa niż ustawowa płaca minimalna ({min}). Zapisane stawki nie są zmieniane automatycznie – w razie potrzeby zmień je samodzielnie.",
     "pay.reason.sick-off-day": "To nie jest zwykły dzień pracy",
     "pay.reason.vacation-pay": "Wynagrodzenie urlopowe",
     "pay.basis.average13": "Średnia z 13 tygodni",
