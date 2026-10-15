@@ -19,7 +19,7 @@ Supabase Branching / `db push`.
   `supabase/migrations/` merged via PR), never as ad-hoc SQL.
 - `20261014100000_p2_ai_rate_limit_server_clock.sql` — no longer pending: moved to
   `supabase/migrations/` (F-1, t604) after the author DB run on an isolated, socket-only
-  PostgreSQL 17.6 (author run, t604; behaviour tests in this PR: `scripts/db-tests/pr140_run.sh`). `consume_ai_rate_limit` ignores
+  PostgreSQL 17.6 (`scripts/db-tests/f1_isolated_run.sh`). `consume_ai_rate_limit` ignores
   the caller-supplied `p_now_ms` and uses the server clock, read after the per-user row
   lock; stamps more than 1 s in the future are discarded. Signature, return type,
   SECURITY DEFINER, search_path and grants unchanged. It takes effect in production only
