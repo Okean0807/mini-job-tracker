@@ -66,6 +66,7 @@ import {
   dailyXAxisTicks,
   formatDailyTooltipLine,
 } from "@/lib/minijob/stats-charts";
+import { multipleMinijobsWithMainJob, yearPeriod } from "@/lib/minijob/multi-minijob";
 import { statsLegalYearUsage } from "@/lib/minijob/stats-legal";
 import { initialWeekForMonth } from "@/lib/minijob/stats-week";
 import { useAppData } from "@/lib/minijob/store";
@@ -180,9 +181,18 @@ function StatsPage() {
     [jobs, jobFilter],
   );
 
+  // B3-1/O4: Flag aus den UNGEFILTERTEN Daten (Job-Filter ändert die Rechtslage nicht).
+  const yearMultiMinijob = useMemo(
+    () => multipleMinijobsWithMainJob(jobs, shifts, yearPeriod(year)),
+    [jobs, shifts, year],
+  );
+
   const annualReport = useMemo(
-    () => buildAnnualReport(filtered, selectedJobs, settings, year, resolve),
-    [filtered, selectedJobs, settings, year, resolve],
+    () => ({
+      ...buildAnnualReport(filtered, selectedJobs, settings, year, resolve),
+      multipleMinijobs: yearMultiMinijob,
+    }),
+    [filtered, selectedJobs, settings, year, resolve, yearMultiMinijob],
   );
   // Soll-Stunden nur für den gewählten Umfang und nur mit festem Wochenplan (sonst null → "–").
   const monthSoll = useMemo(
@@ -509,10 +519,14 @@ function StatsPage() {
                 />
                 <StatCard
                   label={t("stats.card.yearLimit")}
-                  value={`${Math.round(legalYearUsage.earningsShare)} %`}
-                  hint={`${t("stats.card.yearLimitHint", {
-                    amount: formatEuro(legalYearUsage.earningsLimit),
-                  })} · ${t("stats.kpi.yearLimitAll")}`}
+                  value={yearMultiMinijob ? "—" : `${Math.round(legalYearUsage.earningsShare)} %`}
+                  hint={
+                    yearMultiMinijob
+                      ? t("limit.multipleMinijobs")
+                      : `${t("stats.card.yearLimitHint", {
+                          amount: formatEuro(legalYearUsage.earningsLimit),
+                        })} · ${t("stats.kpi.yearLimitAll")}`
+                  }
                   icon={Euro}
                 />
               </>
