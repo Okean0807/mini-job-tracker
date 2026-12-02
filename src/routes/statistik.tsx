@@ -47,7 +47,7 @@ import {
   shiftsInYear,
 } from "@/lib/minijob/calc";
 import { DOCUMENT_LOCALE, td } from "@/lib/minijob/document-i18n";
-import { exportPdf, exportXlsx } from "@/lib/minijob/export";
+import { exportPdf, exportXlsx, sickExportFields } from "@/lib/minijob/export";
 import { monthTimeAccount } from "@/lib/minijob/fest-time-account";
 import { payPeriods } from "@/lib/minijob/payday";
 import {
@@ -210,8 +210,8 @@ function StatsPage() {
     bundesland: settings.bundesland,
     defaultRate: settings.defaultRate,
     supplements: settings.supplements,
-    // Bewertung mit der vollen Historie (wie die Bildschirmsummen); exportiert wird weiter nur `list`.
-    history: shifts,
+    // Volle Historie (QA P1-144-a) + gleiche O-2-Bestätigungen wie in der App.
+    ...sickExportFields(settings, shifts),
   };
 
   /** Eine Regel für alle Exporte: Excel (Liste und Jahresbericht) nur mit Premium, PDF frei. */
