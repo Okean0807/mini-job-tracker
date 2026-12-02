@@ -149,7 +149,8 @@ export function onDataChange(hook: ((data: AppData) => void) | null) {
 
 function emit(sync = true) {
   listeners.forEach((l) => l());
-  if (sync && changeHook) changeHook(state);
+  // Unter einem Grabstein (siehe `scopeTombstone`) wird nichts an den Sync übergeben.
+  if (sync && changeHook && !scopeTombstone) changeHook(state);
 }
 
 /**
@@ -276,6 +277,23 @@ function protectExistingValue(key: string, scope: StorageScope): boolean {
 let knownRaw: string | null = null;
 let baseSnapshot: AppData = EMPTY_DATA;
 
+/**
+ * D-MT-2 / D-4: "Grabstein". Wird der Datenschlüssel des aktiven BENUTZER-Scopes von außen gelöscht, nachdem dieser Tab ihn
+ * schon kannte (z. B. Kontolöschung in einem anderen Tab), gilt das Konto lokal als gelöscht: Der Tab leert seinen Stand,
+ * schreibt nicht mehr in den Schlüssel (kein Speicherfehler) und gibt nichts mehr an den Sync, bis der Scope wechselt
+ * (`activateScope` auf einen anderen Scope) oder neu geladen wird. Guest/Demo: unverändert (Schlüssel wird neu angelegt).
+ */
+let scopeTombstone = false;
+
+function enterTombstone() {
+  scopeTombstone = true;
+  lastWrittenRaw.delete(dataStorageKey());
+  state = freshData(state.settings.language ?? detectLanguage());
+  knownRaw = null;
+  baseSnapshot = state;
+  emit(false);
+}
+
 function readRawSafe(key: string): string | null {
   try {
     return window.localStorage.getItem(key);
@@ -303,10 +321,14 @@ function rememberStored(fallback: AppData) {
 }
 
 function persist() {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || scopeTombstone) return;
   try {
     const key = dataStorageKey();
     const raw = window.localStorage.getItem(key);
+    if (raw === null && knownRaw !== null && getActiveScope().kind === "user") {
+      enterTombstone(); // Schlüssel von außen gelöscht: nichts wiederherstellen
+      return;
+    }
     if (raw !== null && raw !== knownRaw) {
       // Ein anderer Tab hat geschrieben: dessen Änderungen übernehmen. Wirft das Zusammenführen, bleibt `state` unberührt.
       const theirs = parseStoredRaw(raw);
@@ -481,6 +503,7 @@ function loadScopeState(
 export function loadFromStorage() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
+  scopeTombstone = false;
   // Start im zuletzt aktiven Scope; Auth bestätigt/korrigiert ihn danach (cloud.ts).
   const scope = readScopePointer();
   setActiveScopeInternal(scope);
@@ -510,6 +533,7 @@ export function loadFromStorage() {
 export function activateScope(scope: StorageScope): boolean {
   if (loaded && sameScope(scope, getActiveScope())) return false;
   loaded = true;
+  scopeTombstone = false;
   // Gemerkten Text des verlassenen Namensraums freigeben (noch ist `activeScope` der alte): Kontodaten sollen nach
   // Logout, Kontowechsel oder Löschung nicht im Arbeitsspeicher bleiben. Beim Wiedereintritt wird der gespeicherte Text
   // beim ersten Speichern einmal neu geprüft.
@@ -532,14 +556,19 @@ export function activateScope(scope: StorageScope): boolean {
 
 /**
  * D-MT-1: Änderung eines anderen Tabs am Datenschlüssel des aktiven Scopes übernehmen, ohne Neuladen. Das Event kommt
- * nie im schreibenden Tab an (und dort wäre `newValue === knownRaw`). Unlesbare/gelöschte Werte ändern nichts.
+ * nie im schreibenden Tab an (und dort wäre `newValue === knownRaw`). Unlesbare Werte ändern nichts; ein gelöschter Schlüssel eines Benutzer-Scopes setzt den Grabstein.
  * Hat dieser Tab ungeschriebene Änderungen, werden sie mit dem fremden Stand zusammengeführt, geschrieben und synchronisiert.
  */
 function onStorageEvent(event: StorageEvent) {
   if (event.key !== dataStorageKey()) return;
   if (event.storageArea && event.storageArea !== window.localStorage) return;
+  if (scopeTombstone) return;
   const raw = event.newValue;
-  if (raw === null || raw === knownRaw) return;
+  if (raw === null) {
+    if (knownRaw !== null && getActiveScope().kind === "user") enterTombstone();
+    return;
+  }
+  if (raw === knownRaw) return;
   const theirs = parseStoredRaw(raw);
   if (!theirs) return;
   // Ohne ungeschriebene Änderungen (state == baseSnapshot, Schlüsselreihenfolge egal) gibt es nichts zu mergen und nichts

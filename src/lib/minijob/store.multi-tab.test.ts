@@ -330,4 +330,136 @@ describe("Store in zwei Tabs (D-MT-1)", () => {
     expect(jobIds(tabB.getData()).sort()).toEqual(["jA", "jB"]);
     expect(jobIds(tabA.readScopeData(tabA.getActiveScope())).sort()).toEqual(["jA", "jB"]);
   });
+
+  describe("Grabstein: Datenschlüssel eines Benutzer-Scopes von außen gelöscht (D-MT-2)", () => {
+    const USER = { kind: "user", userId: "u-1" } as const;
+
+    /** Beide Tabs im Benutzer-Scope, beide mit Daten (A schreibt, B lädt den Stand beim Wechsel). */
+    function bothTabsWithUserData(): string {
+      tabA.activateScope(USER);
+      tabA.saveJob(JOB_A);
+      tabB.activateScope(USER);
+      expect(jobIds(tabB.getData())).toEqual(["jA"]);
+      return tabA.dataStorageKey();
+    }
+
+    /** Wie `clearUserScopeLocalData`: Schlüssel entfernen. */
+    function deleteKey(key: string, withEvent: boolean) {
+      const oldValue = window.localStorage.getItem(key);
+      window.localStorage.removeItem(key);
+      if (withEvent) {
+        window.dispatchEvent(
+          new StorageEvent("storage", {
+            key,
+            oldValue,
+            newValue: null,
+            storageArea: window.localStorage,
+          }),
+        );
+      }
+    }
+
+    it("(h) leert nach dem Löschen-Event den Stand und lässt den Schlüssel gelöscht", () => {
+      const key = bothTabsWithUserData();
+      tabB.saveJob(JOB_B); // B hat jetzt eigene Daten (jA + jB)
+      expect(jobIds(tabB.getData()).sort()).toEqual(["jA", "jB"]);
+      deleteKey(key, true);
+
+      expect(jobIds(tabB.getData())).toEqual([]);
+      expect(tabB.getData().shifts).toEqual([]);
+      expect(tabB.getData().settings.onboarded).not.toBe(true);
+      expect(window.localStorage.getItem(key)).toBeNull();
+      // Auch Tab A (kannte den Schlüssel) schreibt nichts zurück.
+      expect(jobIds(tabA.getData())).toEqual([]);
+      expect(window.localStorage.getItem(key)).toBeNull();
+
+      // Der Grabstein bleibt bis zum Scope-Wechsel: ein später auftauchender Wert wird nicht übernommen.
+      const late = JSON.stringify({ ...tabB.getData(), jobs: [JOB_A] });
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key,
+          oldValue: null,
+          newValue: late,
+          storageArea: window.localStorage,
+        }),
+      );
+      expect(jobIds(tabB.getData())).toEqual([]);
+    });
+
+    it("(i) schreibt danach nicht mehr, synchronisiert nicht und meldet keinen Speicherfehler", () => {
+      const key = bothTabsWithUserData();
+      deleteKey(key, true);
+      const hook = vi.fn();
+      tabB.onDataChange(hook);
+      const failures = vi.fn();
+      tabB.onPersistError(failures);
+      const subscribers = vi.fn();
+      const stop = tabB.onScopeChange(subscribers);
+
+      tabB.saveJob(JOB_B);
+
+      expect(window.localStorage.getItem(key)).toBeNull();
+      expect(hook).not.toHaveBeenCalled();
+      expect(tabB.isPersistFailed()).toBe(false);
+      expect(failures).not.toHaveBeenCalled();
+      expect(jobIds(tabB.getData())).toEqual(["jB"]); // nur im Arbeitsspeicher, UI bleibt bedienbar
+      stop();
+    });
+
+    it("(j) ohne Event: Speichern nach dem Löschen legt den Schlüssel nicht neu an", () => {
+      const key = bothTabsWithUserData();
+      const hook = vi.fn();
+      tabB.onDataChange(hook);
+      deleteKey(key, false);
+
+      tabB.saveJob(JOB_B);
+
+      expect(window.localStorage.getItem(key)).toBeNull();
+      expect(hook).not.toHaveBeenCalled();
+      expect(tabB.isPersistFailed()).toBe(false);
+      expect(jobIds(tabB.getData())).toEqual([]); // der Grabstein wird erst beim Speichern bemerkt: Stand wird geleert, auch die neue Eingabe
+    });
+
+    it("(k) nach dem Scope-Wechsel auf guest schreibt der Tab wieder normal", () => {
+      const key = bothTabsWithUserData();
+      deleteKey(key, true);
+      tabB.activateScope({ kind: "guest" });
+      const hook = vi.fn();
+      tabB.onDataChange(hook);
+
+      tabB.saveJob(JOB_B);
+
+      const guestKey = tabB.dataStorageKey();
+      expect(guestKey).not.toBe(key);
+      expect(jobIds(tabB.readScopeData(tabB.getActiveScope()))).toEqual(["jB"]);
+      expect(hook).toHaveBeenCalledTimes(1);
+      expect(window.localStorage.getItem(key)).toBeNull();
+    });
+
+    it("(l) guest-Scope: gelöschter Schlüssel wird beim nächsten Speichern wieder angelegt (wie bisher)", () => {
+      tabA.saveJob(JOB_A);
+      const key = tabA.dataStorageKey();
+      expect(tabA.getActiveScope()).toEqual({ kind: "guest" });
+      deleteKey(key, true);
+      expect(jobIds(tabA.getData())).toEqual(["jA"]); // kein Grabstein im Gast-Scope
+
+      const hook = vi.fn();
+      tabA.onDataChange(hook);
+      tabA.saveJob(JOB_B);
+
+      expect(jobIds(tabA.readScopeData(tabA.getActiveScope())).sort()).toEqual(["jA", "jB"]);
+      expect(hook).toHaveBeenCalledTimes(1);
+    });
+
+    it("(l2) Testmodus (demo): gelöschter Schlüssel wird ebenfalls wieder angelegt", () => {
+      tabA.activateScope({ kind: "demo" });
+      tabA.saveJob(JOB_A);
+      const key = tabA.dataStorageKey();
+      deleteKey(key, false);
+
+      tabA.saveJob(JOB_B);
+
+      expect(jobIds(tabA.readScopeData(tabA.getActiveScope())).sort()).toEqual(["jA", "jB"]);
+    });
+  });
 });
