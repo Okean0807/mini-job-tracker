@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { CROSS_TAB_COLLECTIONS, mergeAppData } from "./cross-tab-merge";
 import { EMPTY_DATA } from "./store";
 import { sickMonthSignature } from "./sick-confirmation";
-import type { AppData, Job, Settings, Shift } from "./types";
+import type { AppData, Customer, Job, Project, Settings, Shift } from "./types";
 
 const job = (id: string, name = id): Job => ({ id, name, color: "#000", mode: "flex" });
 
@@ -334,6 +334,62 @@ describe("mergeAppData: Schichten ohne Job nach dem Zusammenführen (D-15)", () 
     const base = data({ jobs: [J, K], shifts: [sh("s0", "J")] });
     const ours = data({ jobs: [K], shifts: [] });
     const theirs = data({ jobs: [J, K], shifts: [sh("s0", "J"), sh("s1", "J")] });
+    const snap = JSON.stringify([base, ours, theirs]);
+    mergeAppData(base, ours, theirs);
+    expect(JSON.stringify([base, ours, theirs])).toBe(snap);
+  });
+});
+
+describe("mergeAppData: Projekte ohne Kunde nach dem Zusammenführen (D-15)", () => {
+  const C = { id: "C", name: "Kunde C" } as Customer;
+  const D = { id: "D", name: "Kunde D" } as Customer;
+  const pr = (id: string, customerId: string): Project => ({ id, customerId, name: id }) as Project;
+
+  it("(a) ours löschte C samt Projekten, theirs fügte ein Projekt für C hinzu → C aus base, Projekt bleibt", () => {
+    const base = data({ customers: [C, D], projects: [pr("p0", "C")] });
+    const ours = data({ customers: [D], projects: [] });
+    const theirs = data({ customers: [C, D], projects: [pr("p0", "C"), pr("p1", "C")] });
+    const merged = mergeAppData(base, ours, theirs);
+    expect(ids(merged.customers)).toEqual(["D", "C"]);
+    expect(merged.customers.find((c) => c.id === "C")).toEqual(C);
+    expect(ids(merged.projects)).toEqual(["p1"]);
+  });
+
+  it("(b) theirs löschte C samt Projekten, ours fügte ein Projekt für C hinzu → C aus ours, unverändert", () => {
+    const C2 = { ...C, name: "C ours" } as Customer;
+    const base = data({ customers: [C2, D], projects: [pr("p0", "C")] });
+    const ours = data({ customers: [C2, D], projects: [pr("p0", "C"), pr("p2", "C")] });
+    const theirs = data({ customers: [D], projects: [] });
+    const merged = mergeAppData(base, ours, theirs);
+    expect(ids(merged.customers)).toEqual(["D", "C"]);
+    expect(merged.customers.find((c) => c.id === "C")).toEqual(C2);
+    expect(ids(merged.projects)).toEqual(["p2"]);
+  });
+
+  it("(c) C gelöscht, keine neuen Projekte für C → bleibt gelöscht", () => {
+    const base = data({ customers: [C, D], projects: [pr("p0", "C"), pr("d0", "D")] });
+    const ours = data({ customers: [D], projects: [pr("d0", "D")] });
+    const theirs = data({
+      customers: [C, D],
+      projects: [pr("p0", "C"), pr("d0", "D"), pr("d1", "D")],
+    });
+    const merged = mergeAppData(base, ours, theirs);
+    expect(ids(merged.customers)).toEqual(["D"]);
+    expect(ids(merged.projects)).toEqual(["d0", "d1"]);
+  });
+
+  it("(d) Projekt mit Kunde, den es nirgends gibt → unverändert, ohne Ausnahme", () => {
+    const base = data({ customers: [D] });
+    const theirs = data({ customers: [D], projects: [pr("x", "ghost")] });
+    const merged = mergeAppData(base, base, theirs);
+    expect(ids(merged.customers)).toEqual(["D"]);
+    expect(ids(merged.projects)).toEqual(["x"]);
+  });
+
+  it("(e) Eingaben werden nicht verändert", () => {
+    const base = data({ customers: [C, D], projects: [pr("p0", "C")] });
+    const ours = data({ customers: [D], projects: [] });
+    const theirs = data({ customers: [C, D], projects: [pr("p0", "C"), pr("p1", "C")] });
     const snap = JSON.stringify([base, ours, theirs]);
     mergeAppData(base, ours, theirs);
     expect(JSON.stringify([base, ours, theirs])).toBe(snap);

@@ -162,26 +162,29 @@ function mergeLapsedList(base: unknown, ours: unknown, theirs: unknown): string[
 }
 
 /**
- * D-15: Nach dem Zusammenführen darf keine Schicht auf ein fehlendes Job zeigen (ein Tab löschte das Job samt Schichten,
- * der andere Tab hat parallel eine Schicht dafür angelegt/geändert). Datensicherheit geht vor Löschen: das Job wird
- * wiederhergestellt – aus `ours`, sonst aus `base`, unverändert (auch das Archiv-Flag) – und ans Ende der Jobs gestellt.
- * Ein Job, das in keinem der drei Stände existiert, wird nicht erfunden (die Schicht bleibt wie sie ist).
+ * D-15: Nach dem Zusammenführen darf kein Kind-Eintrag (Schicht → Job, Projekt → Kunde) auf ein fehlendes Eltern-Objekt
+ * zeigen (ein Tab löschte es samt Kindern, der andere Tab hat parallel ein Kind angelegt/geändert). Datensicherheit geht
+ * vor Löschen: das Eltern-Objekt wird wiederhergestellt – aus `oursParents`, sonst aus `baseParents`, unverändert (auch
+ * das Archiv-Flag) – und ans Ende gestellt. Ein Eltern-Objekt, das in keinem der Stände existiert, wird nicht erfunden
+ * (das Kind bleibt wie es ist).
  */
-function restoreMissingJobs(
-  merged: readonly Job[],
-  shifts: readonly Shift[],
-  base: readonly Job[],
-  ours: readonly Job[],
-): Job[] {
-  const result = [...merged];
-  const known = new Set(result.map((j) => j.id));
-  for (const shift of shifts) {
-    const jobId = shift.jobId;
-    if (typeof jobId !== "string" || jobId === "" || known.has(jobId)) continue;
-    const source = ours.find((j) => j.id === jobId) ?? base.find((j) => j.id === jobId);
+function restoreMissingParents<P extends { id: string }, K extends string>(
+  parents: readonly P[],
+  children: readonly { [F in K]?: string | undefined }[],
+  field: K,
+  baseParents: readonly P[],
+  oursParents: readonly P[],
+): P[] {
+  const result = [...parents];
+  const known = new Set(result.map((p) => p.id));
+  for (const child of children) {
+    const parentId = child[field];
+    if (typeof parentId !== "string" || parentId === "" || known.has(parentId)) continue;
+    const source =
+      oursParents.find((p) => p.id === parentId) ?? baseParents.find((p) => p.id === parentId);
     if (!source) continue;
     result.push(source);
-    known.add(jobId);
+    known.add(parentId);
   }
   return result;
 }
@@ -195,7 +198,20 @@ export function mergeAppData(base: AppData, ours: AppData, theirs: AppData): App
       theirs[key] as readonly unknown[],
     );
   }
-  collections.jobs = restoreMissingJobs(collections.jobs, collections.shifts, base.jobs, ours.jobs);
+  collections.jobs = restoreMissingParents(
+    collections.jobs,
+    collections.shifts,
+    "jobId",
+    base.jobs,
+    ours.jobs,
+  );
+  collections.customers = restoreMissingParents(
+    collections.customers,
+    collections.projects,
+    "customerId",
+    base.customers,
+    ours.customers,
+  );
   const settings = mergeKeys(base.settings, ours.settings, theirs.settings) as unknown as Record<
     string,
     unknown
