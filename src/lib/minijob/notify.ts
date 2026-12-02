@@ -177,7 +177,13 @@ export function limitStatus(): LimitStatus {
   // daher keine Grenz-Benachrichtigungen für den betroffenen Bereich
   // (aktueller Monat bzw. aktuelles Jahr, wie die Heute-Karte).
   const flags = statusUnreliable(
-    limitReliabilityFlags(jobs, shifts, now.getFullYear(), now.getMonth(), activityOptions(settings)),
+    limitReliabilityFlags(
+      jobs,
+      shifts,
+      now.getFullYear(),
+      now.getMonth(),
+      activityOptions(settings),
+    ),
   );
   const resolve = makeResolver(jobs, settings);
   const month = monthUsage(shifts, resolve, settings, now.getFullYear(), now.getMonth());

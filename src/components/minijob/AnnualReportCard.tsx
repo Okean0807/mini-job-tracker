@@ -94,7 +94,7 @@ export function AnnualReportCard({
                 ? `${t("annual.kpi.limit")}: ${t("limit.multipleMinijobs")}`
                 : report.o4UncertainMonths?.length
                   ? `${t("annual.kpi.limit")}: ${t("limit.o4Uncertain")}`
-                : `${t("annual.kpi.limit")}: ${Math.round(report.limitShare)} %`
+                  : `${t("annual.kpi.limit")}: ${Math.round(report.limitShare)} %`
               : t("annual.kpi.bonus") + ": " + formatEuro(report.bonus)
           }
           icon={CalendarDays}

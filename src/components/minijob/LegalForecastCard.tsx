@@ -65,7 +65,10 @@ export function LegalForecastCard({
           </p>
         ) : null}
         {uncertainMonths?.length ? (
-          <p className="mt-1 text-xs text-muted-foreground" data-testid="forecast-o4-uncertain-months">
+          <p
+            className="mt-1 text-xs text-muted-foreground"
+            data-testid="forecast-o4-uncertain-months"
+          >
             {t("limit.o4UncertainMonths", { months: uncertainMonths.map(monthLabel).join(", ") })}
           </p>
         ) : null}

@@ -49,7 +49,10 @@ export function annualO4Rows(report: AnnualReport): { label: string; text: strin
       }),
     });
   }
-  return [...rows, ...annualO4MultipleLines(report).map((text) => ({ label: td("limit.multipleMinijobs"), text }))];
+  return [
+    ...rows,
+    ...annualO4MultipleLines(report).map((text) => ({ label: td("limit.multipleMinijobs"), text })),
+  ];
 }
 
 function annualO4MultipleLines(report: AnnualReport): string[] {
