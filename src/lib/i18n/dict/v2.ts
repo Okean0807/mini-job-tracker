@@ -24,6 +24,8 @@ export const v2: Bundle = {
       "Betroffene Monate (Hauptbeschäftigung + mindestens zwei in diesem Monat aktive Minijobs): {months}",
     "limit.multipleMinijobsFilterNote":
       "Hinweis trotz Filter: Die Summen zeigen nur den gewählten Job. Ob die Grenze belastbar bewertet werden kann, hängt aber von allen gleichzeitig ausgeübten Beschäftigungen ab – deshalb bleibt der Hinweis bestehen.",
+    "limit.o4UncertainFilterNote":
+      "Hinweis trotz Filter: Ob die Minijob-Grenze gilt, ist nicht bestimmbar – geprüft werden alle Minijobs, nicht nur der gewählte Job.",
     "limit.overExplain": "Eine Überschreitung kann steuer- und sozialversicherungsrechtlich relevant sein. Die genaue Behandlung hängt von deiner persönlichen Situation ab.",
     "limit.disclaimer": "Kein individueller Steuer- oder Rechtsrat. Die App berechnet keine Steuern oder Abgaben.",
 
@@ -170,6 +172,8 @@ export const v2: Bundle = {
       "Affected months (main job + at least two minijobs active in that month): {months}",
     "limit.multipleMinijobsFilterNote":
       "Notice despite the filter: the totals show only the selected job. Whether the limit can be assessed reliably depends on all jobs held at the same time, so the notice remains.",
+    "limit.o4UncertainFilterNote":
+      "Notice despite the filter: whether the Minijob limit applies cannot be determined – all Minijobs are checked, not only the selected job.",
     "limit.overExplain": "Exceeding the limit can matter for tax and social-security treatment. The exact outcome depends on your personal circumstances.",
     "limit.disclaimer": "Not individual tax or legal advice. The app does not calculate taxes or social contributions.",
 
@@ -317,6 +321,8 @@ export const v2: Bundle = {
       "Затронутые месяцы (основная работа + не менее двух миниджобов, активных в этом месяце): {months}",
     "limit.multipleMinijobsFilterNote":
       "Предупреждение несмотря на фильтр: суммы показывают только выбранную работу. Но можно ли надёжно оценить лимит, зависит от всех одновременных работ, поэтому предупреждение сохраняется.",
+    "limit.o4UncertainFilterNote":
+      "Предупреждение несмотря на фильтр: применяется ли лимит Minijob, определить нельзя – проверяются все Minijob, а не только выбранная работа.",
     "limit.overExplain": "Превышение лимита может иметь значение для налогов и соцстрахования. Точные последствия зависят от вашей ситуации.",
     "limit.disclaimer": "Это не индивидуальная налоговая или юридическая консультация. Приложение не рассчитывает налоги или взносы.",
 
@@ -463,6 +469,8 @@ export const v2: Bundle = {
       "Etkilenen aylar (ana iş + o ay en az iki aktif minijob): {months}",
     "limit.multipleMinijobsFilterNote":
       "Filtreye rağmen uyarı: Toplamlar yalnızca seçilen işi gösterir. Sınırın güvenilir değerlendirilip değerlendirilemeyeceği aynı anda yapılan tüm işlere bağlıdır; bu yüzden uyarı kalır.",
+    "limit.o4UncertainFilterNote":
+      "Filtreye rağmen uyarı: Minijob sınırının geçerli olup olmadığı belirlenemiyor – yalnızca seçili iş değil, tüm Minijob'lar kontrol edilir.",
     "limit.overExplain": "Sınırın aşılması vergi ve sosyal güvenlik açısından önemli olabilir. Kesin sonuç kişisel durumuna bağlıdır.",
     "limit.disclaimer": "Bireysel vergi veya hukuk danışmanlığı değildir. Uygulama vergi veya prim hesaplamaz.",
 
@@ -609,6 +617,8 @@ export const v2: Bundle = {
       "Dotyczy miesięcy (praca główna + co najmniej dwa minijoby aktywne w danym miesiącu): {months}",
     "limit.multipleMinijobsFilterNote":
       "Uwaga mimo filtra: sumy pokazują tylko wybraną pracę. To, czy limit można wiarygodnie ocenić, zależy od wszystkich równoległych zatrudnień – dlatego uwaga pozostaje.",
+    "limit.o4UncertainFilterNote":
+      "Uwaga mimo filtra: nie można ustalić, czy obowiązuje limit Minijob – sprawdzane są wszystkie Minijoby, nie tylko wybrana praca.",
     "limit.overExplain": "Przekroczenie limitu może mieć znaczenie podatkowe i ubezpieczeniowe. Dokładne skutki zależą od Twojej sytuacji.",
     "limit.disclaimer": "To nie jest indywidualna porada podatkowa ani prawna. Aplikacja nie oblicza podatków ani składek.",
 
