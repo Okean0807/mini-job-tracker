@@ -18,6 +18,12 @@ import { formatEuro, monthNames } from "@/lib/minijob/calc";
 import { monthLabel } from "@/lib/minijob/month-label";
 import type { RetroImpact } from "@/lib/minijob/retro-impact";
 
+/** "YYYY-MM-DD" → "DD.MM." (ohne Date-Parsing, zeitzonenfest). */
+function dayLabel(iso: string): string {
+  const [, m, d] = iso.split("-");
+  return `${d}.${m}.`;
+}
+
 export function RetroImpactDialog({
   impact,
   onConfirm,
@@ -36,6 +42,33 @@ export function RetroImpactDialog({
           <AlertDialogTitle>{t("retro.title")}</AlertDialogTitle>
           <AlertDialogDescription>{t("retro.body")}</AlertDialogDescription>
         </AlertDialogHeader>
+        {impact?.range ? (
+          <div className="space-y-1 text-sm" data-testid="retro-impact-range">
+            <p
+              data-testid="retro-impact-range-row"
+              data-days-before={impact.range.before.days}
+              data-days-after={impact.range.after.days}
+              data-before={impact.range.before.amount.toFixed(2)}
+              data-after={impact.range.after.amount.toFixed(2)}
+            >
+              {t("retro.range", {
+                daysBefore: String(impact.range.before.days),
+                before: formatEuro(impact.range.before.amount),
+                daysAfter: String(impact.range.after.days),
+                after: formatEuro(impact.range.after.amount),
+              })}
+            </p>
+            {impact.range.lost > 0 ? (
+              <p
+                className="text-amber-700 dark:text-amber-400"
+                data-testid="retro-impact-range-lost"
+                data-days={impact.range.lostDays.join(",")}
+              >
+                {t("retro.rangeLost", { days: impact.range.lostDays.map(dayLabel).join(", ") })}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         {impact?.months.length ? (
           <ul className="space-y-1 text-sm" data-testid="retro-impact-months">
             {impact.months.map((m) => (

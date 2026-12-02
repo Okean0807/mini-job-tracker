@@ -20,7 +20,12 @@ import {
 } from "@/lib/minijob/absence-range";
 import { planAbsenceEdit } from "@/lib/minijob/absence-plan";
 import { RetroImpactDialog } from "@/components/minijob/RetroImpactDialog";
-import { needsRetroConfirmation, retroImpact, type RetroImpact } from "@/lib/minijob/retro-impact";
+import {
+  absenceRangeChange,
+  needsRetroConfirmation,
+  retroImpact,
+  type RetroImpact,
+} from "@/lib/minijob/retro-impact";
 import { applyShiftChanges, getData } from "@/lib/minijob/store";
 import type { Job, Shift, ShiftKind } from "@/lib/minijob/types";
 import { cn } from "@/lib/utils";
@@ -86,7 +91,12 @@ export function AbsenceDialog({
    * D3: Änderung (Entfernen + Anlegen/Ändern) berechnen, Auswirkung auf ANDERE Einträge prüfen;
    * bei Auswirkung erst nach Bestätigung in EINEM Store-Schritt speichern, sonst sofort.
    */
-  function guarded(removeIds: string[], upserts: Shift[], done: () => void) {
+  function guarded(
+    removeIds: string[],
+    upserts: Shift[],
+    done: () => void,
+    own?: { previousIds: readonly string[]; created: readonly Shift[] },
+  ) {
     const apply = () => {
       if (removeIds.length || upserts.length) applyShiftChanges(removeIds, upserts);
       done();
@@ -99,10 +109,22 @@ export function AbsenceDialog({
       ...data.shifts.filter((s) => !gone.has(s.id) && !replaced.has(s.id)),
       ...upserts,
     ];
-    const impact = retroImpact(data.shifts, after, data.jobs, data.settings, [
+    const others = retroImpact(data.shifts, after, data.jobs, data.settings, [
       ...removeIds,
       ...upserts.map((s) => s.id),
     ]);
+    // G5(1): beim Bearbeiten zusätzlich Vorher/Nachher des eigenen Zeitraums (D-13).
+    const range = own
+      ? absenceRangeChange(
+          data.shifts,
+          after,
+          data.jobs,
+          data.settings,
+          { previousIds: own.previousIds, deleteIds: removeIds, created: own.created },
+          { from, to },
+        )
+      : null;
+    const impact: RetroImpact = range ? { ...others, range } : others;
     if (needsRetroConfirmation(impact)) {
       setRetro({ impact, apply });
       return;
@@ -126,10 +148,15 @@ export function AbsenceDialog({
         existing: data.shifts,
       });
       const changed = plan.created.length + plan.updated.length + plan.deleteIds.length;
-      guarded(plan.deleteIds, [...plan.updated, ...plan.created], () => {
-        if (changed === 0) toast.message(t("absence.unchanged"));
-        else toast.success(t("absence.updated", { count: changed }));
-      });
+      guarded(
+        plan.deleteIds,
+        [...plan.updated, ...plan.created],
+        () => {
+          if (changed === 0) toast.message(t("absence.unchanged"));
+          else toast.success(t("absence.updated", { count: changed }));
+        },
+        { previousIds: prev.ids, created: plan.created },
+      );
     } else {
       const plan = planAbsenceEdit({
         job,

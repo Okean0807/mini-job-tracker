@@ -27,6 +27,7 @@ import {
   EMPTY_DATA,
   getData,
   loadFromStorage,
+  onDataChange,
   replaceAll,
   useAppData,
 } from "@/lib/minijob/store";
@@ -227,7 +228,7 @@ describe("unbekannter historischer Plan bei echter Änderung", () => {
     expect(closed).toBe(1);
   });
 
-  // G5b-FAIL: Basis wandelt die 7 Einträge in Krank um (planAbsenceEdit: updated), nichts geht verloren; die Rückfrage mit Verlust-Zeile (retro-impact-range-row/-range-lost) existiert nicht.
+  // deferred D-13: G6 — G5b-FAIL: Basis wandelt die 7 Einträge in Krank um (planAbsenceEdit: updated), nichts geht verloren; die Rückfrage mit Verlust-Zeile (retro-impact-range-row/-range-lost) existiert nicht.
   it.fails(
     "Art ändern (Urlaub → Krank) bei unbekanntem Plan: Rückfrage zeigt Verlust; Abbrechen ändert nichts",
     () => {
@@ -255,7 +256,7 @@ describe("unbekannter historischer Plan bei echter Änderung", () => {
 });
 
 describe("echte Änderung mit Vorher/Nachher-Rückfrage", () => {
-  // G5b-FAIL: keine Rückfrage mit Vorher/Nachher des eigenen Zeitraums (retro-impact-range-row fehlt); Basis behält Sa/So-Einträge im Zeitraum (siehe [data]).
+  // deferred D-13: G5(2) — G5b-FAIL: keine Rückfrage mit Vorher/Nachher des eigenen Zeitraums (retro-impact-range-row fehlt); Basis behält Sa/So-Einträge im Zeitraum (siehe [data]).
   it.fails(
     "Urlaub 07.–13.09. → 07.–20.09. (Plan Mo–Fr): 7 / 525 € → 10 / 750 €, Sa/So entfallen; Abbrechen ändert nichts, Bestätigen speichert",
     () => {
@@ -295,7 +296,7 @@ describe("echte Änderung mit Vorher/Nachher-Rückfrage", () => {
     },
   );
 
-  // G5b-FAIL: keine Rückfrage (Basis: Einträge im Zeitraum bleiben, kein retroImpact.range).
+  // deferred D-13: G5(2) — G5b-FAIL: keine Rückfrage (Basis: Einträge im Zeitraum bleiben, kein retroImpact.range).
   it.fails(
     "gleiche Anzahl und gleicher Betrag, aber Sa/So entfallen (07.–13.09. → 07.–15.09.) → trotzdem Rückfrage",
     () => {
@@ -321,24 +322,20 @@ describe("echte Änderung mit Vorher/Nachher-Rückfrage", () => {
     },
   );
 
-  // G5b-FAIL: Speicherergebnis stimmt (3 Tage / 225 €), aber die Rückfrage mit eigenem Zeitraum (retro-impact-range-row) erscheint nicht: retroImpact kennt nur andere Einträge.
-  it.fails(
-    "Krank verkürzen 07.–13.09. → 07.–09.09.: Rückfrage 7 / 375 € → 3 / 225 €; Bestätigen speichert 3 Tage",
-    () => {
-      seed([JOB_EXTENDED], legacy("krank"));
-      open("krank-2026-09-07");
-      setValue(q("#absence-to"), "2026-09-09");
-      click(tid("absence-save"));
-      expect(rangeRow()?.getAttribute("data-days-before")).toBe("7");
-      expect(rangeRow()?.getAttribute("data-before")).toBe("375.00");
-      expect(rangeRow()?.getAttribute("data-days-after")).toBe("3");
-      expect(rangeRow()?.getAttribute("data-after")).toBe("225.00");
-      expect(tid("retro-impact-range-lost")).toBeNull(); // 10.–13.09. liegen außerhalb des neuen Zeitraums
-      click(tid("retro-impact-confirm"));
-      expect(saved("krank").map((s) => s.date)).toEqual(["2026-09-07", "2026-09-08", "2026-09-09"]);
-      expect(totalOf("krank")).toBe(225);
-    },
-  );
+  it("Krank verkürzen 07.–13.09. → 07.–09.09.: Rückfrage 7 / 375 € → 3 / 225 €; Bestätigen speichert 3 Tage", () => {
+    seed([JOB_EXTENDED], legacy("krank"));
+    open("krank-2026-09-07");
+    setValue(q("#absence-to"), "2026-09-09");
+    click(tid("absence-save"));
+    expect(rangeRow()?.getAttribute("data-days-before")).toBe("7");
+    expect(rangeRow()?.getAttribute("data-before")).toBe("375.00");
+    expect(rangeRow()?.getAttribute("data-days-after")).toBe("3");
+    expect(rangeRow()?.getAttribute("data-after")).toBe("225.00");
+    expect(tid("retro-impact-range-lost")).toBeNull(); // 10.–13.09. liegen außerhalb des neuen Zeitraums
+    click(tid("retro-impact-confirm"));
+    expect(saved("krank").map((s) => s.date)).toEqual(["2026-09-07", "2026-09-08", "2026-09-09"]);
+    expect(totalOf("krank")).toBe(225);
+  });
 
   it("Kontrolle: verschieben bei gleicher Anzahl und gleichem Betrag (Mo–Fr) → ohne Rückfrage", () => {
     const five = eachDay("2026-08-03", "2026-08-07").map(
@@ -394,7 +391,7 @@ describe("Krank-Zeitraum ersetzen bleibt EIN Krankheitsfall (QA P2-1b)", () => {
     };
   };
 
-  // G5b-FAIL: keine Rückfrage zum eigenen Zeitraum (retro-impact-range-row fehlt); Wochenend-Einträge ab 17.08. bleiben (siehe [data]); Fall/Beträge stimmen (siehe [data]).
+  // deferred D-13: G5(2) — G5b-FAIL: keine Rückfrage zum eigenen Zeitraum (retro-impact-range-row fehlt); Wochenend-Einträge ab 17.08. bleiben (siehe [data]); Fall/Beträge stimmen (siehe [data]).
   it.fails(
     "Dialog (Kalendertage, wie früher nach Plan „alle Tage“ angelegt): Bestätigen speichert EINEN Fall, 30 bezahlte Tage / 2250 € (= 78ef353)",
     () => {
@@ -479,7 +476,7 @@ describe("[data] Speicherergebnis (ohne Anzeige-Prüfung)", () => {
     if (tid("retro-impact-dialog")) click(tid("retro-impact-confirm"));
   }
 
-  // G5b-FAIL: Basis behält die Sa/So-Einträge im neuen Zeitraum (12 statt 10 Einträge); variant-c entfernt sie (laut gültigem Plan frei).
+  // deferred D-13: G5(2) — G5b-FAIL: Basis behält die Sa/So-Einträge im neuen Zeitraum (12 statt 10 Einträge); variant-c entfernt sie (laut gültigem Plan frei).
   it.fails("[data] Urlaub 07.–13.09. → 07.–20.09.: Sa/So entfallen, 10 Werktage / 750 €", () => {
     seed([JOB_EXTENDED], legacy("urlaub"));
     open("urlaub-2026-09-07");
@@ -489,7 +486,7 @@ describe("[data] Speicherergebnis (ohne Anzeige-Prüfung)", () => {
     expect(totalOf("urlaub")).toBe(750);
   });
 
-  // G5b-FAIL: Basis behält Sa/So und legt 14./15.09. an (9 statt 7 Einträge).
+  // deferred D-13: G5(2) — G5b-FAIL: Basis behält Sa/So und legt 14./15.09. an (9 statt 7 Einträge).
   it.fails("[data] Urlaub 07.–13.09. → 07.–15.09.: Sa/So entfallen, 7 Werktage / 525 €", () => {
     seed([JOB_EXTENDED], legacy("urlaub"));
     open("urlaub-2026-09-07");
@@ -508,7 +505,7 @@ describe("[data] Speicherergebnis (ohne Anzeige-Prüfung)", () => {
     expect(totalOf("krank")).toBe(225);
   });
 
-  // G5b-FAIL: Basis wandelt in place um (7 Krank-Einträge statt 0); variant-c lässt sie entfallen und fragt vorher.
+  // deferred D-13: G6 — G5b-FAIL: Basis wandelt in place um (7 Krank-Einträge statt 0); variant-c lässt sie entfallen und fragt vorher.
   it.fails(
     "[data] Art ändern Urlaub → Krank bei unbekanntem Plan: Einträge gehen verloren (7 → 0 Tage / 0 €)",
     () => {
@@ -548,7 +545,7 @@ describe("[data] Speicherergebnis (ohne Anzeige-Prüfung)", () => {
     expect(payrollTotals(k, res, d.shifts).earnings).toBe(2250);
   });
 
-  // G5b-FAIL: Basis behält Sa/So-Krank-Einträge im Zeitraum (61 statt 49 Einträge); Fall/Zahlung bleiben gleich.
+  // deferred D-13: G5(2) — G5b-FAIL: Basis behält Sa/So-Krank-Einträge im Zeitraum (61 statt 49 Einträge); Fall/Zahlung bleiben gleich.
   it.fails(
     "[data] Krank 03.08.–30.09. → 02.10.: Wochenend-Einträge ab 17.08. entfallen, 49 Krank-Tage (wie variant-c)",
     () => {
@@ -578,7 +575,7 @@ describe("[data] Speicherergebnis (ohne Anzeige-Prüfung)", () => {
     },
   );
 
-  // G5b-FAIL: Basis behält einen Eintrag mit eigener sickCaseId "x" unverändert (planAbsenceEdit setzt die Fall-ID nur an geänderten/neuen Einträgen); variant-c vereinheitlicht auf "old".
+  // deferred D-13: G7 — G5b-FAIL: Basis behält einen Eintrag mit eigener sickCaseId "x" unverändert (planAbsenceEdit setzt die Fall-ID nur an geänderten/neuen Einträgen); variant-c vereinheitlicht auf "old".
   it.fails(
     "[data] behaltene Einträge mit abweichender sickCaseId werden in denselben Fall übernommen",
     () => {
@@ -604,4 +601,140 @@ describe("[data] Speicherergebnis (ohne Anzeige-Prüfung)", () => {
       expect(new Set(saved("krank").map((s) => s.sickCaseId))).toEqual(new Set(["old"]));
     },
   );
+});
+
+/**
+ * D-13 (v1.0): G5(1) – Rückfrage zum EIGENEN Zeitraum beim Bearbeiten. Prüft das Basis-Verhalten
+ * (Einträge im neuen Zeitraum bleiben, Art-Wechsel in place) mit der Rückfrage-Zeile
+ * "bisher n Tage, € → neu m Tage, €"; die Erwartungen von variant-c zu Sa/So-Entfall (G5(2)) und
+ * Art-Wechsel mit Verlust (G6) bleiben oben als `it.fails` (deferred D-13).
+ */
+describe("[D-13 G5(1)] Rückfrage zum eigenen Zeitraum (Basis-Verhalten)", () => {
+  /** Ein einziger Speicherschritt: genau ein Datenänderungs-Ereignis beim Bestätigen. */
+  function confirmOnce() {
+    let calls = 0;
+    onDataChange(() => {
+      calls += 1;
+    });
+    click(tid("retro-impact-confirm"));
+    onDataChange(null);
+    return calls;
+  }
+
+  it("Urlaub 07.–13.09. → 07.–20.09.: Zeile bisher 7 / 525 €; Abbrechen ändert nichts; Bestätigen speichert in einem Schritt, Einträge im Zeitraum bleiben", () => {
+    seed([JOB_EXTENDED], legacy("urlaub"));
+    const before = snapshot();
+    open("urlaub-2026-09-07");
+    setValue(q("#absence-to"), "2026-09-20");
+    click(tid("absence-save"));
+    expect(tid("retro-impact-dialog")).not.toBeNull();
+    expect(snapshot()).toBe(before);
+    expect(rangeRow()?.getAttribute("data-days-before")).toBe("7");
+    expect(rangeRow()?.getAttribute("data-before")).toBe("525.00");
+    expect(Number(rangeRow()?.getAttribute("data-days-after"))).toBeGreaterThan(7);
+    expect(tid("retro-impact-range-lost")).toBeNull();
+    click(tid("retro-impact-cancel"));
+    expect(snapshot()).toBe(before);
+    expect(closed).toBe(0);
+    reload();
+    expect(snapshot()).toBe(before);
+    click(tid("absence-save"));
+    expect(confirmOnce()).toBe(1);
+    expect(saved("urlaub").map((s) => s.date)).toEqual(
+      expect.arrayContaining(eachDay("2026-09-07", "2026-09-13")),
+    );
+    expect(saved("urlaub").length).toBeGreaterThan(7);
+    expect(closed).toBe(1);
+  });
+
+  it("Urlaub 07.–13.09. → 07.–15.09.: Rückfrage (Tage ändern sich), Abbrechen ändert nichts", () => {
+    seed([JOB_EXTENDED], legacy("urlaub"));
+    const before = snapshot();
+    open("urlaub-2026-09-07");
+    setValue(q("#absence-to"), "2026-09-15");
+    click(tid("absence-save"));
+    expect(rangeRow()?.getAttribute("data-days-before")).toBe("7");
+    expect(rangeRow()?.getAttribute("data-before")).toBe("525.00");
+    click(tid("retro-impact-cancel"));
+    expect(snapshot()).toBe(before);
+  });
+
+  it("Art ändern Urlaub → Krank bei unbekanntem Plan: Rückfrage (Entgelt ändert sich), Einträge bleiben in place; Abbrechen ändert nichts", () => {
+    seed([JOB_UNKNOWN], legacy("urlaub"));
+    const before = snapshot();
+    open("urlaub-2026-09-07");
+    click([...document.querySelectorAll("button")].find((b) => b.textContent === "Krank") ?? null);
+    click(tid("absence-save"));
+    expect(tid("retro-impact-dialog")).not.toBeNull();
+    expect(rangeRow()?.getAttribute("data-days-before")).toBe("7");
+    expect(rangeRow()?.getAttribute("data-before")).toBe("525.00");
+    expect(rangeRow()?.getAttribute("data-days-after")).toBe("7");
+    click(tid("retro-impact-cancel"));
+    expect(snapshot()).toBe(before);
+    expect(saved("urlaub")).toHaveLength(7);
+    click(tid("absence-save"));
+    expect(confirmOnce()).toBe(1);
+    expect(saved("urlaub")).toHaveLength(0);
+    expect(saved("krank")).toHaveLength(7);
+  });
+
+  it("Krank 03.08.–30.09. (Kalendertage, Fall old) → 02.10.: Rückfrage 59 Tage; Bestätigen: EIN Fall, 30 bezahlte Tage / 2250 €", () => {
+    const JOB_QA = {
+      ...JOB_PLAIN,
+      weekHistory: [{ effectiveFrom: "2026-08-17" }],
+    } as unknown as Job;
+    const work = eachDay("2026-07-01", "2026-07-31", true).map(
+      (date) => ({ id: `w-${date}`, jobId: "j1", kind: "arbeit", date, ...d5 }) as Shift,
+    );
+    const sickCal = eachDay("2026-08-03", "2026-09-30").map(
+      (date) =>
+        ({ id: `k-${date}`, jobId: "j1", kind: "krank", date, ...d5, sickCaseId: "old" }) as Shift,
+    );
+    seed([JOB_QA], [...work, ...sickCal]);
+    const before = snapshot();
+    open("k-2026-08-03");
+    setValue(q("#absence-to"), "2026-10-02");
+    click(tid("absence-save"));
+    expect(tid("retro-impact-dialog")).not.toBeNull();
+    expect(rangeRow()?.getAttribute("data-days-before")).toBe("59");
+    click(tid("retro-impact-cancel"));
+    expect(snapshot()).toBe(before);
+    reload();
+    expect(snapshot()).toBe(before);
+    click(tid("absence-save"));
+    expect(confirmOnce()).toBe(1);
+    const d = getData();
+    const res = makeResolver(d.jobs, d.settings);
+    const k = d.shifts.filter((s) => s.kind === "krank");
+    expect(new Set(k.map((s) => s.sickCaseId))).toEqual(new Set(["old"]));
+    expect(k.filter((s) => shiftPayroll(s, { ...res(s), history: d.shifts }).paid)).toHaveLength(
+      30,
+    );
+    expect(payrollTotals(k, res, d.shifts).earnings).toBe(2250);
+  });
+
+  it("Jobwechsel mit belegtem Tag: entfallender Eintrag wird als verloren markiert (retro-impact-range-lost)", () => {
+    const J2 = { ...JOB_PLAIN, id: "j2", name: "Zweiter" } as unknown as Job;
+    const other = { id: "o1", jobId: "j2", kind: "arbeit", date: "2026-09-09", ...d5 } as Shift;
+    seed(
+      [JOB_PLAIN, J2],
+      [
+        ...eachDay("2026-09-07", "2026-09-11", true).map(
+          (date) => ({ id: `u-${date}`, jobId: "j1", kind: "urlaub", date, ...d5 }) as Shift,
+        ),
+        other,
+      ],
+    );
+    const before = snapshot();
+    open("u-2026-09-07");
+    click(
+      [...document.querySelectorAll("button")].find((b) => b.textContent?.includes("Zweiter")) ??
+        null,
+    );
+    click(tid("absence-save"));
+    expect(tid("retro-impact-dialog")).not.toBeNull();
+    expect(tid("retro-impact-range-lost")?.getAttribute("data-days")).toBe("2026-09-09");
+    click(tid("retro-impact-cancel"));
+    expect(snapshot()).toBe(before);
+  });
 });

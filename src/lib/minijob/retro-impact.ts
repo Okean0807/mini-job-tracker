@@ -32,6 +32,26 @@ export interface RetroImpact {
   months: RetroImpactMonth[];
   /** Monate, deren O-2-Bestätigung durch die Änderung aufgehoben würde (D5). */
   lapsedMonths: string[];
+  /**
+   * G5(1) (D-13, Owner R4 D3): Vorher/Nachher des EIGENEN Abwesenheitszeitraums beim Bearbeiten
+   * (die `months` zeigen nur ANDERE Einträge). Fehlt beim Anlegen und wenn sich nichts ändert.
+   */
+  range?: AbsenceRangeChange;
+}
+
+/** Tage und Entgelt der Einträge eines Zeitraums. */
+export interface RangeTotals {
+  days: number;
+  amount: number;
+}
+
+export interface AbsenceRangeChange {
+  before: RangeTotals;
+  after: RangeTotals;
+  /** Anzahl Einträge im NEUEN Zeitraum, die entfallen, ohne dass am Tag ein Eintrag bleibt. */
+  lost: number;
+  /** Die Tage dazu ("YYYY-MM-DD", sortiert). */
+  lostDays: string[];
 }
 
 const EPSILON = 0.005;
@@ -101,7 +121,76 @@ export function retroImpact(
   return { months, lapsedMonths };
 }
 
+/**
+ * G5(1): Vorher/Nachher des bearbeiteten Abwesenheitszeitraums auf Basis von `planAbsenceEdit`.
+ * `before` = bisherige Einträge des Zeitraums (`previousIds`), `after` = davon verbliebene/geänderte
+ * plus neu angelegte. Bewertung wie überall (shiftPayroll + gültige Bestätigungen, wie `retroImpact`),
+ * keine eigene Berechnung. `null`, wenn es keine bisherigen Einträge gibt (Anlegen; Invariante T-13a)
+ * oder weder Tage noch Entgelt sich ändern und nichts entfällt.
+ */
+export function absenceRangeChange(
+  before: Shift[],
+  after: Shift[],
+  jobs: Job[],
+  settings: Pick<
+    Settings,
+    "sickContinuousConfirmations" | "supplements" | "bundesland" | "defaultRate"
+  >,
+  plan: {
+    previousIds: readonly string[];
+    deleteIds: readonly string[];
+    created: readonly Shift[];
+  },
+  range: { from: string; to: string },
+): AbsenceRangeChange | null {
+  const previous = new Set(plan.previousIds);
+  if (previous.size === 0) return null;
+  const resolverFor = (shifts: Shift[]) =>
+    makeResolver(jobs, {
+      ...(settings as Settings),
+      sickContinuousConfirmations: currentSickConfirmations(
+        settings.sickContinuousConfirmations,
+        shifts,
+        jobs,
+      ),
+    });
+  const createdIds = new Set(plan.created.map((s) => s.id));
+  const beforeEntries = before.filter((s) => previous.has(s.id));
+  const afterEntries = after.filter((s) => previous.has(s.id) || createdIds.has(s.id));
+  const gone = new Set(plan.deleteIds);
+  const lo = range.from <= range.to ? range.from : range.to;
+  const hi = range.from <= range.to ? range.to : range.from;
+  const lostDays = [
+    ...new Set(
+      beforeEntries
+        .filter(
+          (r) =>
+            gone.has(r.id) &&
+            r.date >= lo &&
+            r.date <= hi &&
+            !after.some((a) => a.date === r.date && (a.jobId ?? "") === (r.jobId ?? "")),
+        )
+        .map((r) => r.date),
+    ),
+  ].sort();
+  const totals = (list: Shift[], shifts: Shift[]): RangeTotals => ({
+    days: list.length,
+    amount: payrollTotals(list, resolverFor(shifts), shifts).earnings,
+  });
+  const result: AbsenceRangeChange = {
+    before: totals(beforeEntries, before),
+    after: totals(afterEntries, after),
+    lost: lostDays.length,
+    lostDays,
+  };
+  const unchanged =
+    result.before.days === result.after.days &&
+    Math.abs(result.before.amount - result.after.amount) <= EPSILON &&
+    result.lost === 0;
+  return unchanged ? null : result;
+}
+
 /** true = vor dem Speichern muss der Nutzer die Auswirkung bestätigen. */
 export function needsRetroConfirmation(impact: RetroImpact): boolean {
-  return impact.months.length > 0 || impact.lapsedMonths.length > 0;
+  return impact.months.length > 0 || impact.lapsedMonths.length > 0 || impact.range !== undefined;
 }

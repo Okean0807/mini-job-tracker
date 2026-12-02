@@ -93,6 +93,9 @@ export const v2: Bundle = {
     "retro.lapsed":
       "Bestätigte Krankheitsfall-Neuberechnung wird aufgehoben für: {months}. Danach bitte erneut prüfen.",
     "retro.cancel": "Abbrechen",
+    "retro.range":
+      "Dieser Zeitraum: bisher {daysBefore} Tage, {before} → neu {daysAfter} Tage, {after}",
+    "retro.rangeLost": "Diese Einträge im Zeitraum entfallen ohne Ersatz: {days}",
     "retro.confirm": "Trotzdem speichern",
     "sickLapsed.title": "Bestätigung aufgehoben – bitte erneut prüfen",
     "sickLapsed.body":
@@ -230,6 +233,9 @@ export const v2: Bundle = {
     "retro.lapsed":
       "Confirmed sick-case recalculation will be revoked for: {months}. Please review again afterwards.",
     "retro.cancel": "Cancel",
+    "retro.range":
+      "This period: before {daysBefore} days, {before} → after {daysAfter} days, {after}",
+    "retro.rangeLost": "These entries in the period are removed without replacement: {days}",
     "retro.confirm": "Save anyway",
     "sickLapsed.title": "Confirmation revoked – please review again",
     "sickLapsed.body":
@@ -367,6 +373,8 @@ export const v2: Bundle = {
     "retro.lapsed":
       "Подтверждённый пересчёт по случаю болезни будет отменён для: {months}. После этого проверьте ещё раз.",
     "retro.cancel": "Отмена",
+    "retro.range": "Этот период: было {daysBefore} дн., {before} → станет {daysAfter} дн., {after}",
+    "retro.rangeLost": "Эти записи в периоде будут удалены без замены: {days}",
     "retro.confirm": "Всё равно сохранить",
     "sickLapsed.title": "Подтверждение снято – проверьте ещё раз",
     "sickLapsed.body":
@@ -504,6 +512,8 @@ export const v2: Bundle = {
     "retro.lapsed":
       "Onaylanmış hastalık vakası yeniden hesaplaması şu aylar için kaldırılacak: {months}. Ardından lütfen tekrar kontrol edin.",
     "retro.cancel": "İptal",
+    "retro.range": "Bu dönem: önce {daysBefore} gün, {before} → sonra {daysAfter} gün, {after}",
+    "retro.rangeLost": "Dönemdeki bu kayıtlar yerine yenisi olmadan kaldırılır: {days}",
     "retro.confirm": "Yine de kaydet",
     "sickLapsed.title": "Onay kaldırıldı – lütfen tekrar kontrol edin",
     "sickLapsed.body":
@@ -642,6 +652,9 @@ export const v2: Bundle = {
     "retro.lapsed":
       "Potwierdzone przeliczenie przypadku choroby zostanie cofnięte dla: {months}. Następnie sprawdź ponownie.",
     "retro.cancel": "Anuluj",
+    "retro.range":
+      "Ten okres: wcześniej {daysBefore} dni, {before} → teraz {daysAfter} dni, {after}",
+    "retro.rangeLost": "Te wpisy w okresie zostaną usunięte bez zastępstwa: {days}",
     "retro.confirm": "Zapisz mimo to",
     "sickLapsed.title": "Potwierdzenie cofnięte – sprawdź ponownie",
     "sickLapsed.body":
