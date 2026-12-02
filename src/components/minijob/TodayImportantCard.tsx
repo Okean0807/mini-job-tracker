@@ -53,8 +53,12 @@ export function TodayImportantCard({
     limitReliabilityFlags(jobs, shifts, nowDate.getFullYear(), nowDate.getMonth());
   const shownShares = effectiveLimitShares(monthUsage.share, yearUsage.share, multiMinijob);
   const nearLimit =
-    limitAlertLevel(jobsApplyMinijobLimit(jobs), monthUsage.share, yearUsage.share, multiMinijob) !==
-    null;
+    limitAlertLevel(
+      jobsApplyMinijobLimit(jobs),
+      monthUsage.share,
+      yearUsage.share,
+      multiMinijob,
+    ) !== null;
   const needsEmploymentType = jobsNeedingEmploymentType(jobs);
   const monthStart = `${today.slice(0, 7)}-01`;
   const wageViolations = findWageViolations(shifts, jobs, settings.defaultRate, (s) => s.date >= monthStart && s.date <= today);

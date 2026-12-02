@@ -44,9 +44,9 @@ describe("B3-1/O4 wiring", () => {
   it("Statistik: Jahreskachel und Jahresbericht nutzen den ungefilterten Flag", () => {
     const stats = read("statistik.tsx");
     expect(stats).toMatch(/multipleMinijobsWithMainJob\(jobs, shifts, yearPeriod\(year\)\)/);
-    // DECISIONS R3 Punkt 5: Summen nach Filter, Flag/Monate aus ALLEN Einträgen + Erklärung.
+    // DECISIONS R3 Punkt 5: Summen nach Filter (Basis: selectedJobs), Flag/Monate aus ALLEN Einträgen + Erklärung.
     expect(stats).toMatch(
-      /withAllJobsO4\(\s*buildAnnualReport\(filtered, jobs, settings, year, resolve\),\s*jobs,\s*shifts,\s*jobFilter !== "alle",?\s*\)/,
+      /withAllJobsO4\(\s*buildAnnualReport\(filtered, selectedJobs, settings, year, resolve\),\s*jobs,\s*shifts,\s*jobFilter !== "alle",?\s*\)/,
     );
     expect(stats).toMatch(/yearMultiMinijob \? "—"/);
   });
