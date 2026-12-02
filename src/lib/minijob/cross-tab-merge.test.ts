@@ -276,3 +276,66 @@ describe("mergeAppData: O-2-Bestätigungen je Monat (D-9 b)", () => {
     expect(merged.settings.sickConfirmationsLapsed).toEqual(["2026-03"]);
   });
 });
+
+describe("mergeAppData: Schichten ohne Job nach dem Zusammenführen (D-15)", () => {
+  const J = job("J", "Job J");
+  const K = job("K", "Job K");
+  const sh = (id: string, jobId: string): Shift =>
+    ({
+      id,
+      jobId,
+      kind: "arbeit",
+      date: "2026-03-02",
+      start: "08:00",
+      end: "12:00",
+      breakMinutes: 0,
+    }) as Shift;
+
+  it("(a) ours löschte J samt Schichten, theirs fügte eine Schicht für J hinzu → J aus base, Schicht bleibt", () => {
+    const base = data({ jobs: [J, K], shifts: [sh("s0", "J")] });
+    const ours = data({ jobs: [K], shifts: [] });
+    const theirs = data({ jobs: [J, K], shifts: [sh("s0", "J"), sh("s1", "J")] });
+    const merged = mergeAppData(base, ours, theirs);
+    expect(ids(merged.jobs)).toEqual(["K", "J"]);
+    expect(merged.jobs.find((j) => j.id === "J")).toEqual(J);
+    expect(ids(merged.shifts)).toEqual(["s1"]);
+  });
+
+  it("(b) theirs löschte J samt Schichten, ours fügte eine Schicht für J hinzu → J aus ours", () => {
+    const J2 = { ...J, name: "J geändert", archived: true };
+    const base = data({ jobs: [J2, K], shifts: [sh("s0", "J")] });
+    const ours = data({ jobs: [J2, K], shifts: [sh("s0", "J"), sh("s2", "J")] });
+    const theirs = data({ jobs: [K], shifts: [] });
+    const merged = mergeAppData(base, ours, theirs);
+    expect(ids(merged.jobs)).toEqual(["K", "J"]);
+    expect(merged.jobs.find((j) => j.id === "J")).toEqual(J2); // unverändert aus ours, inkl. Archiv-Flag
+    expect(ids(merged.shifts)).toEqual(["s2"]);
+  });
+
+  it("(c) J in ours gelöscht, in theirs keine neue Schicht für J → bleibt gelöscht", () => {
+    const base = data({ jobs: [J, K], shifts: [sh("s0", "J"), sh("k0", "K")] });
+    const ours = data({ jobs: [K], shifts: [sh("k0", "K")] });
+    const theirs = data({ jobs: [J, K], shifts: [sh("s0", "J"), sh("k0", "K"), sh("k1", "K")] });
+    const merged = mergeAppData(base, ours, theirs);
+    expect(ids(merged.jobs)).toEqual(["K"]);
+    expect(ids(merged.shifts)).toEqual(["k0", "k1"]);
+  });
+
+  it("(d) Schicht mit Job, das nirgends existiert → unverändert, ohne Ausnahme", () => {
+    const base = data({ jobs: [K] });
+    const ours = data({ jobs: [K] });
+    const theirs = data({ jobs: [K], shifts: [sh("x", "ghost")] });
+    const merged = mergeAppData(base, ours, theirs);
+    expect(ids(merged.jobs)).toEqual(["K"]);
+    expect(ids(merged.shifts)).toEqual(["x"]);
+  });
+
+  it("(e) Eingaben werden nicht verändert", () => {
+    const base = data({ jobs: [J, K], shifts: [sh("s0", "J")] });
+    const ours = data({ jobs: [K], shifts: [] });
+    const theirs = data({ jobs: [J, K], shifts: [sh("s0", "J"), sh("s1", "J")] });
+    const snap = JSON.stringify([base, ours, theirs]);
+    mergeAppData(base, ours, theirs);
+    expect(JSON.stringify([base, ours, theirs])).toBe(snap);
+  });
+});

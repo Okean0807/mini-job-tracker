@@ -655,3 +655,32 @@ describe("O-2-Bestätigungen in zwei Tabs (D-9)", () => {
     return calls;
   }
 });
+
+describe("Gelöschtes Job und parallele Schicht in zwei Tabs (D-15)", () => {
+  const J: Job = { id: "jX", name: "Job X", color: "#222", mode: "flex" };
+  const shiftFor = (id: string, jobId: string): Shift =>
+    ({
+      id,
+      jobId,
+      kind: "arbeit",
+      date: "2026-03-02",
+      start: "08:00",
+      end: "12:00",
+      breakMinutes: 0,
+    }) as Shift;
+
+  it("(f) A löscht J; B speichert vorher eine Schicht für J → im Speicher J und die Schicht", async () => {
+    vi.resetModules();
+    window.localStorage.clear();
+    const tabA = await openTab();
+    tabA.saveJob(J);
+    const tabB = await openTab(); // beide kennen J
+    tabA.deleteJob("jX"); // Speicher: ohne J
+    tabB.saveShift(shiftFor("sB", "jX")); // B kennt die Löschung noch nicht
+
+    const stored = tabB.readScopeData(tabB.getActiveScope());
+    expect(jobIds(stored)).toContain("jX");
+    expect((stored?.shifts ?? []).map((s) => s.id)).toContain("sB");
+    expect(jobIds(tabB.getData())).toContain("jX");
+  });
+});
