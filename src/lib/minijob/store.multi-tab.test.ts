@@ -437,6 +437,36 @@ describe("Store in zwei Tabs (D-MT-1)", () => {
       expect(window.localStorage.getItem(key)).toBeNull();
     });
 
+    it("(a) T-19: isScopeTombstoned() ist nach dem Löschen-Event wahr (in beiden Tabs) und nach dem Scope-Wechsel falsch", () => {
+      const key = bothTabsWithUserData();
+      expect(tabA.isScopeTombstoned()).toBe(false);
+      expect(tabB.isScopeTombstoned()).toBe(false);
+      deleteKey(key, true);
+      expect(tabB.isScopeTombstoned()).toBe(true);
+      expect(tabA.isScopeTombstoned()).toBe(true);
+      tabB.activateScope({ kind: "guest" });
+      expect(tabB.isScopeTombstoned()).toBe(false);
+      expect(tabA.isScopeTombstoned()).toBe(true); // A bleibt unter dem Grabstein, bis A den Scope wechselt
+    });
+
+    it("(a2) T-19: ohne Event wird der Grabstein beim Speichern gesetzt, und das Setzen ändert nichts im Speicher", () => {
+      const key = bothTabsWithUserData();
+      deleteKey(key, false);
+      expect(tabB.isScopeTombstoned()).toBe(false); // noch nicht bemerkt
+      tabB.saveJob(JOB_B);
+      expect(tabB.isScopeTombstoned()).toBe(true);
+      expect(window.localStorage.getItem(key)).toBeNull();
+    });
+
+    it("(b) T-19: Gast-Scope: das Löschen des Schlüssels setzt keinen Grabstein (wie bisher)", () => {
+      tabA.saveJob(JOB_A);
+      const key = tabA.dataStorageKey();
+      deleteKey(key, true);
+      expect(tabA.isScopeTombstoned()).toBe(false);
+      tabA.saveJob(JOB_B);
+      expect(tabA.isScopeTombstoned()).toBe(false);
+    });
+
     it("(l) guest-Scope: gelöschter Schlüssel wird beim nächsten Speichern wieder angelegt (wie bisher)", () => {
       tabA.saveJob(JOB_A);
       const key = tabA.dataStorageKey();
