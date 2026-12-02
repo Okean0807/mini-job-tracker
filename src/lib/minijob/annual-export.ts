@@ -48,6 +48,9 @@ export function annualO4Rows(report: AnnualReport): { label: string; text: strin
           .join(", "),
       }),
     });
+    if (report.o4UncertainFromAllJobs) {
+      rows.push({ label: td("limit.o4Uncertain"), text: td("limit.o4UncertainFilterNote") });
+    }
   }
   return [
     ...rows,

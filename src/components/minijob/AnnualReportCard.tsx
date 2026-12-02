@@ -135,6 +135,9 @@ export function AnnualReportCard({
                 .join(", "),
             })}
           </p>
+          {report.o4UncertainFromAllJobs ? (
+            <p data-testid="annual-o4-uncertain-filter-note">{t("limit.o4UncertainFilterNote")}</p>
+          ) : null}
         </div>
       ) : null}
 
