@@ -1,0 +1,122 @@
+import type { AppData } from "./types";
+
+/**
+ * D-MT-1: Dreiseitiges Zusammenführen zweier Tabs über demselben localStorage-Schlüssel.
+ *
+ * - `base`:   Stand, den dieser Tab zuletzt aus dem Speicher gelesen bzw. dorthin geschrieben hat
+ * - `ours`:   aktueller Stand dieses Tabs (base + eigene Änderungen)
+ * - `theirs`: aktueller Stand im Speicher (base + Änderungen anderer Tabs)
+ *
+ * Reine Funktion: kein `window`, keine Seiteneffekte, die Eingaben werden nicht verändert.
+ */
+
+/** Alle Listen-Sammlungen von `AppData` mit `id` (explizit; ein Test prüft die Abdeckung gegen `EMPTY_DATA`). */
+export const CROSS_TAB_COLLECTIONS = [
+  "shifts",
+  "jobs",
+  "customers",
+  "projects",
+  "payments",
+  "goals",
+  "orders",
+  "objects",
+] as const;
+
+type CollectionKey = (typeof CROSS_TAB_COLLECTIONS)[number];
+
+/** JSON mit sortierten Schlüsseln: gleiche Werte in anderer Schlüsselreihenfolge gelten als gleich. */
+function stable(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) => {
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      const sorted: Record<string, unknown> = {};
+      for (const k of Object.keys(v as Record<string, unknown>).sort()) {
+        sorted[k] = (v as Record<string, unknown>)[k];
+      }
+      return sorted;
+    }
+    return v;
+  });
+}
+
+/** Identität eines Eintrags: `id`; ohne gültige `id` der Inhalt selbst (dann = löschen + hinzufügen). */
+function identity(item: unknown): string {
+  const id = (item as { id?: unknown } | null)?.id;
+  return typeof id === "string" && id !== "" ? `id:${id}` : `json:${stable(item)}`;
+}
+
+function mergeCollection<T>(base: readonly T[], ours: readonly T[], theirs: readonly T[]): T[] {
+  const baseJson = new Map<string, string>();
+  for (const item of base) baseJson.set(identity(item), stable(item));
+  const oursById = new Map<string, T>();
+  for (const item of ours) oursById.set(identity(item), item);
+
+  const deletedByUs = new Set<string>();
+  for (const id of baseJson.keys()) if (!oursById.has(id)) deletedByUs.add(id);
+
+  // Von uns hinzugefügt oder geändert: bei Konflikt gewinnt "ours".
+  const oursWins = new Set<string>();
+  for (const [id, item] of oursById) {
+    const before = baseJson.get(id);
+    if (before === undefined || before !== stable(item)) oursWins.add(id);
+  }
+
+  const result: T[] = [];
+  const present = new Set<string>();
+  for (const item of theirs) {
+    const id = identity(item);
+    if (deletedByUs.has(id)) continue;
+    const winner = oursWins.has(id) ? (oursById.get(id) as T) : item;
+    result.push(winner);
+    present.add(id);
+  }
+  for (const item of ours) {
+    const id = identity(item);
+    if (oursWins.has(id) && !present.has(id)) {
+      result.push(item);
+      present.add(id);
+    }
+  }
+  return result;
+}
+
+/** Eigener Wert nur, wenn wir ihn gegenüber `base` geändert haben; sonst der aktuelle Wert der anderen Seite. */
+function pick<V>(base: V, ours: V, theirs: V): V {
+  return stable(ours) === stable(base) ? theirs : ours;
+}
+
+function mergeKeys<T extends object>(base: T, ours: T, theirs: T): T {
+  const b = base as Record<string, unknown>;
+  const o = ours as Record<string, unknown>;
+  const t = theirs as Record<string, unknown>;
+  // Reihenfolge der Schlüssel von "theirs", danach nur bei uns vorhandene.
+  const keys = [...Object.keys(t), ...Object.keys(o).filter((k) => !(k in t))];
+  const out: Record<string, unknown> = {};
+  for (const k of keys) {
+    const value = pick(b[k], o[k], t[k]);
+    if (value !== undefined) out[k] = value;
+  }
+  return out as T;
+}
+
+export function mergeAppData(base: AppData, ours: AppData, theirs: AppData): AppData {
+  const collections = {} as { [K in CollectionKey]: AppData[K] };
+  for (const key of CROSS_TAB_COLLECTIONS) {
+    (collections as Record<string, unknown>)[key] = mergeCollection(
+      base[key] as readonly unknown[],
+      ours[key] as readonly unknown[],
+      theirs[key] as readonly unknown[],
+    );
+  }
+  return {
+    shifts: collections.shifts,
+    jobs: collections.jobs,
+    customers: collections.customers,
+    projects: collections.projects,
+    payments: collections.payments,
+    goals: collections.goals,
+    orders: collections.orders,
+    objects: collections.objects,
+    settings: mergeKeys(base.settings, ours.settings, theirs.settings),
+    timer: pick(base.timer ?? null, ours.timer ?? null, theirs.timer ?? null),
+  };
+}

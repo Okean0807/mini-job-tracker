@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 import { LANGUAGES, detectLanguage } from "@/lib/i18n/core";
 
 import { normalizeDashboard } from "./dashboard";
+import { mergeAppData } from "./cross-tab-merge";
 import { isPlainRecord } from "./payload";
 import { isValidPin, withConsistentPinSettings } from "./pin";
 import { KNOWN_LEGAL_MONTHLY_LIMITS, minimumWageFor } from "./legal";
@@ -266,10 +267,51 @@ function protectExistingValue(key: string, scope: StorageScope): boolean {
   return isReadableDocument(raw) || preserveUnreadable(scope, raw);
 }
 
+/**
+ * D-MT-1 (mehrere Tabs): "bekannter Stand" des Speicherschlüssels des aktiven Scopes – der Rohtext, den dieser Tab
+ * zuletzt gelesen oder geschrieben hat (`null` = Schlüssel war leer), und der dazu passende Datenstand. Steht beim
+ * Speichern etwas anderes im Schlüssel, hat ein anderer Tab geschrieben: dessen Änderungen werden dreiseitig
+ * (base = `baseSnapshot`, ours = `state`, theirs = Speicher) übernommen statt überschrieben.
+ */
+let knownRaw: string | null = null;
+let baseSnapshot: AppData = EMPTY_DATA;
+
+function readRawSafe(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/** Lesbarer, normalisierter Stand aus einem Rohtext; `null`, wenn unlesbar. */
+function parseStoredRaw(raw: string): AppData | null {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!isPlainRecord(parsed)) return null;
+    return normalize(parsed as Partial<AppData>);
+  } catch {
+    return null;
+  }
+}
+
+/** Bekannten Stand auf den aktuellen Speicherinhalt des aktiven Scopes setzen (`fallback` bei leer/unlesbar). */
+function rememberStored(fallback: AppData) {
+  const raw = readRawSafe(dataStorageKey());
+  knownRaw = raw;
+  baseSnapshot = (raw ? parseStoredRaw(raw) : null) ?? fallback;
+}
+
 function persist() {
   if (typeof window === "undefined") return;
   try {
     const key = dataStorageKey();
+    const raw = window.localStorage.getItem(key);
+    if (raw !== null && raw !== knownRaw) {
+      // Ein anderer Tab hat geschrieben: dessen Änderungen übernehmen. Wirft das Zusammenführen, bleibt `state` unberührt.
+      const theirs = parseStoredRaw(raw);
+      if (theirs) state = mergeAppData(baseSnapshot, state, theirs);
+    }
     if (!protectExistingValue(key, getActiveScope())) {
       setPersistFailed(true);
       return;
@@ -277,6 +319,8 @@ function persist() {
     const serialized = JSON.stringify(state);
     window.localStorage.setItem(key, serialized);
     lastWrittenRaw.set(key, serialized);
+    knownRaw = serialized;
+    baseSnapshot = state;
     setPersistFailed(false);
   } catch {
     /* Speicher voll oder blockiert – sichtbar melden statt still verwerfen */
@@ -440,16 +484,19 @@ export function loadFromStorage() {
   // Start im zuletzt aktiven Scope; Auth bestätigt/korrigiert ihn danach (cloud.ts).
   const scope = readScopePointer();
   setActiveScopeInternal(scope);
+  ensureStorageListener();
   const stored = readScopeData(scope);
   if (stored) {
     const next = loadScopeState(scope, stored.settings.language);
     state = next.data;
+    rememberStored(stored);
     if (next.filled) persist();
     emit(false);
     return;
   }
   // Erststart: Sprache aus dem Browser übernehmen (später manuell änderbar)
   state = freshData(detectLanguage());
+  rememberStored(state);
   emit(false);
 }
 
@@ -471,6 +518,8 @@ export function activateScope(scope: StorageScope): boolean {
   const next = loadScopeState(scope, languageSeed);
   state = next.data;
   setActiveScopeInternal(scope);
+  ensureStorageListener();
+  rememberStored(state);
   if (next.filled) persist();
   emit(false);
   try {
@@ -479,6 +528,44 @@ export function activateScope(scope: StorageScope): boolean {
     /* DOM nicht verfügbar */
   }
   return true;
+}
+
+/**
+ * D-MT-1: Änderung eines anderen Tabs am Datenschlüssel des aktiven Scopes übernehmen, ohne Neuladen. Das Event kommt
+ * nie im schreibenden Tab an (und dort wäre `newValue === knownRaw`). Unlesbare/gelöschte Werte ändern nichts.
+ */
+function onStorageEvent(event: StorageEvent) {
+  if (event.key !== dataStorageKey()) return;
+  if (event.storageArea && event.storageArea !== window.localStorage) return;
+  const raw = event.newValue;
+  if (raw === null || raw === knownRaw) return;
+  const theirs = parseStoredRaw(raw);
+  if (!theirs) return;
+  let merged: AppData;
+  try {
+    merged = mergeAppData(baseSnapshot, state, theirs);
+  } catch {
+    return;
+  }
+  // Unterscheidet sich das Ergebnis von "theirs", hatte dieser Tab ungeschriebene Änderungen: speichern und synchronisieren.
+  const dirty = JSON.stringify(merged) !== JSON.stringify(theirs);
+  state = merged;
+  knownRaw = raw;
+  baseSnapshot = theirs;
+  if (dirty) {
+    persist();
+    emit(true);
+  } else {
+    emit(false); // kein Sync: den hat der schreibende Tab bereits ausgelöst
+  }
+}
+
+let storageListenerRegistered = false;
+
+function ensureStorageListener() {
+  if (storageListenerRegistered || typeof window === "undefined") return;
+  storageListenerRegistered = true;
+  window.addEventListener("storage", onStorageEvent);
 }
 
 function subscribe(listener: () => void) {
