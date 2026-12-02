@@ -94,6 +94,8 @@ export const v2: Bundle = {
     "retro.lapsed":
       "Bestätigte Krankheitsfall-Neuberechnung wird aufgehoben für: {months}. Danach bitte erneut prüfen.",
     "retro.cancel": "Abbrechen",
+    "error.accountGone":
+      "Dieses Konto existiert in der Cloud nicht mehr. Die Cloud-Sicherung ist für dieses Konto nicht möglich. Deine Daten auf diesem Gerät bleiben erhalten.",
     "tombstone.notice":
       "Dieses Konto wurde in einem anderen Tab abgemeldet oder gelöscht. Änderungen in diesem Tab werden nicht gespeichert.",
     "tombstone.reload": "Seite neu laden",
@@ -238,6 +240,8 @@ export const v2: Bundle = {
     "retro.lapsed":
       "Confirmed sick-case recalculation will be revoked for: {months}. Please review again afterwards.",
     "retro.cancel": "Cancel",
+    "error.accountGone":
+      "This account no longer exists in the cloud. Cloud backup is not possible for this account. Your data on this device is kept.",
     "tombstone.notice":
       "This account was signed out or deleted in another tab. Changes in this tab are not saved.",
     "tombstone.reload": "Reload page",
@@ -383,6 +387,8 @@ export const v2: Bundle = {
     "retro.lapsed":
       "Подтверждённый пересчёт по случаю болезни будет отменён для: {months}. После этого проверьте ещё раз.",
     "retro.cancel": "Отмена",
+    "error.accountGone":
+      "Этот аккаунт больше не существует в облаке. Облачная копия для него невозможна. Ваши данные на этом устройстве сохранены.",
     "tombstone.notice":
       "Этот аккаунт вышел или удалён в другой вкладке. Изменения в этой вкладке не сохраняются.",
     "tombstone.reload": "Перезагрузить страницу",
@@ -527,6 +533,8 @@ export const v2: Bundle = {
     "retro.lapsed":
       "Onaylanmış hastalık vakası yeniden hesaplaması şu aylar için kaldırılacak: {months}. Ardından lütfen tekrar kontrol edin.",
     "retro.cancel": "İptal",
+    "error.accountGone":
+      "Bu hesap artık bulutta yok. Bu hesap için bulut yedeği mümkün değil. Bu cihazdaki verileriniz korunur.",
     "tombstone.notice":
       "Bu hesap başka bir sekmede çıkış yaptı veya silindi. Bu sekmedeki değişiklikler kaydedilmez.",
     "tombstone.reload": "Sayfayı yenile",
@@ -671,6 +679,8 @@ export const v2: Bundle = {
     "retro.lapsed":
       "Potwierdzone przeliczenie przypadku choroby zostanie cofnięte dla: {months}. Następnie sprawdź ponownie.",
     "retro.cancel": "Anuluj",
+    "error.accountGone":
+      "To konto już nie istnieje w chmurze. Kopia w chmurze nie jest dla niego możliwa. Twoje dane na tym urządzeniu zostają zachowane.",
     "tombstone.notice":
       "To konto zostało wylogowane lub usunięte w innej karcie. Zmiany w tej karcie nie są zapisywane.",
     "tombstone.reload": "Odśwież stronę",
