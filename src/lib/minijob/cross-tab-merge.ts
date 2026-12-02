@@ -161,6 +161,31 @@ function mergeLapsedList(base: unknown, ours: unknown, theirs: unknown): string[
   return out.sort();
 }
 
+/**
+ * D-15: Nach dem Zusammenführen darf keine Schicht auf ein fehlendes Job zeigen (ein Tab löschte das Job samt Schichten,
+ * der andere Tab hat parallel eine Schicht dafür angelegt/geändert). Datensicherheit geht vor Löschen: das Job wird
+ * wiederhergestellt – aus `ours`, sonst aus `base`, unverändert (auch das Archiv-Flag) – und ans Ende der Jobs gestellt.
+ * Ein Job, das in keinem der drei Stände existiert, wird nicht erfunden (die Schicht bleibt wie sie ist).
+ */
+function restoreMissingJobs(
+  merged: readonly Job[],
+  shifts: readonly Shift[],
+  base: readonly Job[],
+  ours: readonly Job[],
+): Job[] {
+  const result = [...merged];
+  const known = new Set(result.map((j) => j.id));
+  for (const shift of shifts) {
+    const jobId = shift.jobId;
+    if (typeof jobId !== "string" || jobId === "" || known.has(jobId)) continue;
+    const source = ours.find((j) => j.id === jobId) ?? base.find((j) => j.id === jobId);
+    if (!source) continue;
+    result.push(source);
+    known.add(jobId);
+  }
+  return result;
+}
+
 export function mergeAppData(base: AppData, ours: AppData, theirs: AppData): AppData {
   const collections = {} as { [K in CollectionKey]: AppData[K] };
   for (const key of CROSS_TAB_COLLECTIONS) {
@@ -170,6 +195,7 @@ export function mergeAppData(base: AppData, ours: AppData, theirs: AppData): App
       theirs[key] as readonly unknown[],
     );
   }
+  collections.jobs = restoreMissingJobs(collections.jobs, collections.shifts, base.jobs, ours.jobs);
   const settings = mergeKeys(base.settings, ours.settings, theirs.settings) as unknown as Record<
     string,
     unknown
