@@ -78,6 +78,11 @@ export interface AnnualReport {
    * relevanten Daten (DECISIONS R3 Punkt 5) – Erklärung wird angezeigt.
    */
   multipleMinijobsFromAllJobs?: boolean;
+  /**
+   * T-21: Bericht ist gefiltert, «unbestimmt» (R5) stammt aus ALLEN Daten und es gibt kein O4 (O4 hat Vorrang) –
+   * Erklärung anzeigen.
+   */
+  o4UncertainFromAllJobs?: boolean | undefined;
   bestMonth: AnnualMonth | null;
   bestDay: { date: string; hours: number; earnings: number } | null;
   months: AnnualMonth[];
@@ -245,5 +250,10 @@ export function withAllJobsO4(
     ...report,
     ...fields,
     multipleMinijobsFromAllJobs: filterActive && fields.multipleMinijobs,
+    // Nur gesetzt, wenn wahr (bestehende Berichte/Tests vergleichen den Bericht strukturell).
+    o4UncertainFromAllJobs:
+      filterActive && !fields.multipleMinijobs && fields.o4UncertainMonths.length > 0
+        ? true
+        : undefined,
   };
 }
