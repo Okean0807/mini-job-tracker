@@ -1010,7 +1010,13 @@ function LocalBackup({ shiftCount }: { shiftCount: number }) {
   );
 }
 
-function SyncStatusRow({ busy, setBusy }: { busy: boolean; setBusy: (value: boolean) => void }) {
+export function SyncStatusRow({
+  busy,
+  setBusy,
+}: {
+  busy: boolean;
+  setBusy: (value: boolean) => void;
+}) {
   const { t } = useT();
   const sync = useSyncState();
 
