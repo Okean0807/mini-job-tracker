@@ -459,6 +459,20 @@ export class StaleSyncError extends Error {
 }
 
 /**
+ * T-20: Das Konto existiert in der Cloud nicht mehr (FK 23503). Eigener Fehler mit eigener Meldung;
+ * automatische Wiederholungen ruhen bis zum Konto-/Scope-Wechsel oder Neuladen (siehe `accountGoneScope`).
+ */
+export class AccountGoneError extends Error {
+  constructor() {
+    super(t("error.accountGone"));
+    this.name = "AccountGoneError";
+  }
+}
+
+/** Scope-Epoche, in der die Cloud „account-gone" meldete; null = kein Stopp. Nur im Speicher, nichts persistiert. */
+let accountGoneScope: number | null = null;
+
+/**
  * Phase 5.26 (R-4): Die Cloud-Sicherung hat sich seit der letzten Beobachtung geändert (oder eine solche Änderung ist seit
  * dem letzten Abgleich sichtbar). Es wurde NICHTS überschrieben; der Nutzer entscheidet im Konflikt.
  */
@@ -585,6 +599,10 @@ async function push(
   // abgebrochen (z. B. Timeout) → keine Meta, kein markBackup, kein "synced".
   if (!stillOwner(snap) || (isCurrent && !isCurrent())) throw new StaleSyncError();
   if (outcome.kind === "stale") throw new CasStaleError();
+  if (outcome.kind === "account-gone") {
+    accountGoneScope = scopeEpoch;
+    throw new AccountGoneError();
+  }
   if (outcome.kind !== "written") throw new Error(t("error.sync"), { cause: outcome });
   const ts = outcome.updatedAtMs;
   let nextLocal: number | null = null;
@@ -904,6 +922,8 @@ async function autoSync(): Promise<void> {
   if (!userId) return;
   // Owner guard: never sync data of another namespace (guest/demo/other account).
   if (!ownsLoadedData()) return;
+  // T-20: Konto in der Cloud nicht mehr vorhanden – keine automatischen Versuche bis Scope-Wechsel/Neuladen.
+  if (accountGoneScope === scopeEpoch) return;
   if (isOffline()) {
     setState({ status: "offline", pending: true });
     return;
