@@ -79,7 +79,7 @@
 ## 4. Итог
 **Пригоден к прогону на RC2: да, после правок** (правки H1 и H2 обязательны до первого запуска; H3 — рекомендуется; H4 — отдельная фаза). Харнесс по существу проверяет тот же `cloud-cas.ts`, что в RC2 (байт-в-байт), а раннер хорошо изолирован и многослойно защищён от Production; но он проверяет только примитив, не `cloud.ts`, и копия не защищена от дрейфа.
 
-### 4.1 Необходимые правки харнесса/раннера (не выполнялись)
+### 4.1 Необходимые правки харнесса/раннера (H1–H3 выполнены в T-18, см. 4.2; H4–H6 — после v1.0)
 | № | приоритет | правка |
 |---|---|---|
 | H1 | обязательно | Шаг (без секретов) в workflow: сравнить `runner/src/lib/minijob/cloud-cas.ts` с `src/lib/minijob/cloud-cas.ts` нужного коммита RC2 (подавать SHA-256 или файл как вход) и показать хэш в summary; при расхождении — отказ. |
@@ -89,10 +89,28 @@
 | H5 | желательно | Отдельный режим `canary` вместо «неверного подтверждения» для холостого прогона; зафиксировать фактическое `total` после первого запуска (33 пока не наблюдалось). |
 | H6 | желательно | Удалить или покрыть тестами неиспользуемые `sameInstant`/`resolvePendingWrite`/`PendingWrite` в `cloud-cas.ts` (отдельным решением по коду приложения, не в рамках харнесса). |
 
-## 5. Инструкция владельцу (после правок H1, H2)
-1. **Секреты через UI GitHub** (репозиторий `Okean0807/mjc-preview-runner` → Settings → Environments → новое окружение с обязательным ревьюером, ветка `main` → Environment secrets): `MJC_A_EMAIL`, `MJC_A_PASSWORD`, `MJC_B_EMAIL`, `MJC_B_PASSWORD`, `MJC_PREVIEW_KEY` (только publishable/anon ключ **Preview**; не `sb_secret_…` и не service-role). Секреты не вписывать в чат, файлы, Git, аргументы команд.
-2. **Тестовые аккаунты** (вручную в Dashboard Preview, Authentication → Users → Add user → Auto Confirm): A — `mjc-cas-a-ГГГГММДД-xxxx@example.test`, B — `mjc-cas-b-ГГГГММДД-xxxx@example.test`; провайдер ровно `email`; пароли случайные и уникальные; созданы **не позже чем за 24 часа до прогона** (иначе харнесс откажет); у A и B нет строк в `backups`.
-3. **Preflight:** пройти `PREFLIGHT-CHECKLIST.md` из архива (любой невыполненный пункт = запуск запрещён); независимо подтвердить, что вы в проекте Preview (Reference ID, Project URL), и что Production не используется; **до** создания A/B выполнить read-only `sql/10-protected-data-fingerprint.sql` в Preview и сохранить четыре значения локально.
-4. **Запуск:** Actions → `mjc-preview-part1` → Run workflow, ветка `main`, `mode = test`, `confirm = RUN-PREVIEW-ONLY`; одобрить запуск ревьюером окружения. Не запускать параллельно с работой других пользователей в Preview. При коде ≠ 0 повторно **не** запускать: `mode = recover` (пока пользователям ≤ 24 ч), либо удалить двух пользователей вручную.
-5. **После прогона** (в любом случае): удалить в Dashboard ровно двух пользователей `mjc-cas-a-…` и `mjc-cas-b-…`; выполнить тот же fingerprint и сравнить четыре значения с baseline.
-6. **Что прислать тимлиду:** итог job summary (текст прогона после leak-scan, без секретов) — код выхода, строки PASS/FAIL по C1–C7 и итоговый JSON (`total`, `failed`, `cleanup`); хэш копии `cloud-cas.ts` (если добавлен H1); значения fingerprint до и после; подтверждение, что A и B удалены и `cleanup.deleted = 2`, `errors = []`; подтверждение, что Production не использовался. Ни ключей, ни паролей, ни ссылок с токенами; адрес Preview-проекта в документы репозитория не вписывать.
+## 4.2 Статус правок H1–H3 (T-18, решение D-14)
+Реализовано в репозитории раннера, ветка `claude/mjc-t18-harness-h1-h3`, коммит `45cc896`; PR **#1** в `main` репозитория `Okean0807/mjc-preview-runner` (не смёржен; мерж — владелец). H4, H5, H6 не делались (после v1.0).
+
+| правка | реализация |
+|---|---|
+| **H1** | Обязательный вход workflow `app_commit` (полный строчный SHA). Шаг «2b» до установки зависимостей и до любых секретов: `scripts/verify-app-cas.mjs` забирает только этот коммит публичного репозитория приложения (git, только github.com, без сборки), считает SHA-256 `src/lib/minijob/cloud-cas.ts` и сравнивает с копией в харнессе; расхождение, отсутствие файла или неверный SHA — отказ. В summary: `app_commit` и оба хэша. |
+| **H2** | Задание `run` (единственное с секретами) привязано к Environment `mjc-preview`; задание `checks` без секретов и без Environment, заканчивается проверкой текста подтверждения (неверный текст — остановка, `run` пропускается и Environment не затрагивается). Права `contents: read`, сторонних actions нет; устаревшая пометка в заголовке убрана. Сам Environment и его правила создаёт владелец. |
+| **H3** | Сценарий **C8** (выбран вместо «C7b»: он относится к проверке нашего `classify` в `casWrite`, а не к «сырым» запросам RLS из C7, и должен выполняться **до** C7, пока у B нет строки, чтобы «строка не создана» было доказуемо; порядок в коде: C6 → C8 → C7): сеанс A вставляет строку для `user_id` пользователя B через `casWrite` → ожидается `forbidden`; сеанс B не видит строки. Ожидаемое число проверок: **35** (было 33). Unit-тесты без сети (настоящий `casWrite` поверх `PostgrestClient` с поддельным fetch: 403/42501 → `forbidden`, 401/PGRST301 → `forbidden`, сетевой сбой → `ambiguous`, вердикт). |
+| архив | Новый `MJC-PHASE-5.26.18-evidence.zip` (старый архив не тронут); пин `RUNNER_ZIP_SHA256` обновлён; `SHA256SUMS` внутри архива пересчитан. Способ: старый архив распакован, изменены файлы из `T18-CHANGES.md`, `SHA256SUMS` пересчитан по тому же списку (+ `T18-CHANGES.md`), архив собран в том же порядке файлов, хэш архива записан в workflow. |
+
+**Холостые запуски без секретов** (workflow_dispatch на ветке правок, текст подтверждения `DRY-RUN-NO-SECRETS`; секреты не создавались и не использовались; к Supabase запросов не было):
+- `app_commit = 6dbb531f9707ac56abdb8b825473a582fad1b3a8` — запуск [46961130360](https://github.com/Okean0807/mjc-preview-runner/actions/runs/46961130360): шаги 1–5 (в т. ч. **H1 PASS**, оба хэша `eac8a1c7…c681`; unit-тесты раннера 56, тесты сканера/шлюза 22, тесты H1 3; canary и отрицательный контроль) — success; шаг 6 (проверка подтверждения) — `REFUSED: confirmation text`; задание `run` пропущено.
+- Отрицательная проверка: `app_commit = aa6961d00a527fd74f6c2f28ce01e907b67dcc03` (main; `cloud-cas.ts` там нет) — запуск [46961293945](https://github.com/Okean0807/mjc-preview-runner/actions/runs/46961293945): `H1 FAIL: file-not-found-at-app-commit`, остальные шаги пропущены, задание `run` пропущено. Расхождение хэша покрыто unit-тестом (и реальным git-путём на локальном репозитории).
+
+## 5. Инструкция владельцу (после правок H1–H3)
+Подробный порядок — `OWNER-RUN-WORKFLOW.md` в репозитории раннера (в PR #1). Кратко:
+1. **Смёржить PR #1** раннера (Environment ограничен веткой `main`, поэтому реальный запуск возможен только после мержа).
+2. **Создать Environment** `mjc-preview` (Settings → Environments → New environment): *Required reviewers* = владелец; *Deployment branches and tags* = *Selected branches and tags* → `main`.
+3. **Пять секретов — в Environment** `mjc-preview` (*Environment secrets*, не в секретах репозитория; одноимённых секретов репозитория быть не должно): `MJC_A_EMAIL`, `MJC_A_PASSWORD`, `MJC_B_EMAIL`, `MJC_B_PASSWORD`, `MJC_PREVIEW_KEY` (только publishable/anon ключ Preview). Вводить только через UI GitHub.
+4. **Тестовые аккаунты** в Dashboard Preview: `mjc-cas-a-ГГГГММДД-xxxx@example.test` и `mjc-cas-b-…`, провайдер `email`, пароли случайные, **не старше 24 часов к моменту запуска**, у A и B нет строк в `backups`.
+5. **Baseline-fingerprint** (read-only SQL 10 из архива) до создания A/B; **preflight** (`PREFLIGHT-CHECKLIST.md`, включая блок F).
+6. **Запуск:** Actions → `mjc-preview-part1` → Run workflow, ветка `main`: `mode = test`, `confirm = RUN-PREVIEW-ONLY`, `app_commit = <полный SHA кода RC2>` (код RC2: `6dbb531f9707ac56abdb8b825473a582fad1b3a8`). Одобрить запуск в `mjc-preview`. В summary проверить `H1 PASS` и два одинаковых хэша.
+7. **Ожидается** `exit 0`, `failed 0`, `total 35` (число ещё не наблюдалось), `cleanup.deleted = 2`, `cleanup.errors = []`. При коде ≠ 0 повторно не запускать: `mode = recover` (пока пользователям ≤ 24 ч) или удалить A/B вручную.
+8. **Очистка:** удалить в Dashboard ровно двух пользователей `mjc-cas-a-…` и `mjc-cas-b-…`; повторить fingerprint и сравнить.
+9. **Прислать тимлиду:** текст job summary после leak-scan (код выхода, PASS/FAIL по C1–C8, JSON `total`/`failed`/`cleanup`, блок H1); fingerprint до/после; подтверждение удаления A и B; подтверждение, что Production не использовался. Ни ключей, ни паролей.
