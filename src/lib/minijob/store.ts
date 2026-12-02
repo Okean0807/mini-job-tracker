@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { LANGUAGES, detectLanguage } from "@/lib/i18n/core";
 
 import { normalizeDashboard } from "./dashboard";
-import { mergeAppData } from "./cross-tab-merge";
+import { mergeAppData, stableEqual } from "./cross-tab-merge";
 import { isPlainRecord } from "./payload";
 import { isValidPin, withConsistentPinSettings } from "./pin";
 import { KNOWN_LEGAL_MONTHLY_LIMITS, minimumWageFor } from "./legal";
@@ -533,6 +533,7 @@ export function activateScope(scope: StorageScope): boolean {
 /**
  * D-MT-1: Änderung eines anderen Tabs am Datenschlüssel des aktiven Scopes übernehmen, ohne Neuladen. Das Event kommt
  * nie im schreibenden Tab an (und dort wäre `newValue === knownRaw`). Unlesbare/gelöschte Werte ändern nichts.
+ * Hat dieser Tab ungeschriebene Änderungen, werden sie mit dem fremden Stand zusammengeführt, geschrieben und synchronisiert.
  */
 function onStorageEvent(event: StorageEvent) {
   if (event.key !== dataStorageKey()) return;
@@ -541,23 +542,26 @@ function onStorageEvent(event: StorageEvent) {
   if (raw === null || raw === knownRaw) return;
   const theirs = parseStoredRaw(raw);
   if (!theirs) return;
+  // Ohne ungeschriebene Änderungen (state == baseSnapshot, Schlüsselreihenfolge egal) gibt es nichts zu mergen und nichts
+  // zu schreiben: den Stand des anderen Tabs übernehmen. Das verhindert gegenseitiges Überschreiben im Kreis.
+  if (stableEqual(state, baseSnapshot)) {
+    state = theirs;
+    knownRaw = raw;
+    baseSnapshot = theirs;
+    emit(false); // kein Sync: den hat der schreibende Tab bereits ausgelöst
+    return;
+  }
   let merged: AppData;
   try {
     merged = mergeAppData(baseSnapshot, state, theirs);
   } catch {
     return;
   }
-  // Unterscheidet sich das Ergebnis von "theirs", hatte dieser Tab ungeschriebene Änderungen: speichern und synchronisieren.
-  const dirty = JSON.stringify(merged) !== JSON.stringify(theirs);
   state = merged;
   knownRaw = raw;
   baseSnapshot = theirs;
-  if (dirty) {
-    persist();
-    emit(true);
-  } else {
-    emit(false); // kein Sync: den hat der schreibende Tab bereits ausgelöst
-  }
+  persist();
+  emit(true);
 }
 
 let storageListenerRegistered = false;

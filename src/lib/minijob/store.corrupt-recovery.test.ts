@@ -342,7 +342,7 @@ describe("R-1 L3 – Unlesbarkeit nach dem ersten Speichern derselben Sitzung", 
     expect(window.localStorage.getItem(GUEST_KEY)).toBe(before);
   });
 
-  it("gültiger Stand von einem anderen Tab geändert: bleibt gültig, keine Sicherung, bisheriges Last-write-wins", async () => {
+  it("gültiger Stand von einem anderen Tab geändert: bleibt gültig, keine Sicherung, wird zusammengeführt (D-2)", async () => {
     const a = await freshStore();
     a.loadFromStorage();
     a.saveJob(job("a1"));
@@ -351,10 +351,10 @@ describe("R-1 L3 – Unlesbarkeit nach dem ersten Speichern derselben Sitzung", 
     b.saveJob(job("b1")); // Tab B schreibt gültige Daten (Tab B hat a1 aus dem Speicher geladen)
     const afterB = JSON.parse(window.localStorage.getItem(GUEST_KEY) ?? "null");
     expect(afterB.jobs.map((j: { id: string }) => j.id).sort()).toEqual(["a1", "b1"]);
-    a.saveJob(job("a2")); // Tab A kennt b1 nicht und schreibt seinen Arbeitsspeicher: wie bisher
+    a.saveJob(job("a2")); // Tab A kennt b1 nicht: der Stand aus dem Speicher wird dreiseitig zusammengeführt (D-2)
     expect(preserved()).toEqual([]);
     const afterA = JSON.parse(window.localStorage.getItem(GUEST_KEY) ?? "null");
-    expect(afterA.jobs.map((j: { id: string }) => j.id).sort()).toEqual(["a1", "a2"]);
+    expect(afterA.jobs.map((j: { id: string }) => j.id).sort()).toEqual(["a1", "a2", "b1"]);
     expect(a.isPersistFailed()).toBe(false);
   });
 

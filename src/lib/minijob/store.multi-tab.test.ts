@@ -237,4 +237,97 @@ describe("Store in zwei Tabs (D-MT-1)", () => {
     expect(jobIds(tabB.getData())).toEqual([]);
     expect(tabB.getActiveScope()).toEqual({ kind: "demo" });
   });
+
+  /**
+   * Führt `fn` aus und zählt dabei die setItem-Aufrufe auf window.localStorage. Ein Proxy über dem echten Storage ersetzt
+   * `window.localStorage` nur für die Dauer von `fn` (Deskriptor wird danach wiederhergestellt; kein vi.spyOn, siehe oben).
+   */
+  function countSetItem(fn: () => void): number {
+    const real = window.localStorage;
+    const descriptor = Object.getOwnPropertyDescriptor(window, "localStorage");
+    let calls = 0;
+    const counting = new Proxy(real, {
+      get(target, prop) {
+        if (prop === "setItem") {
+          return (key: string, value: string) => {
+            calls += 1;
+            target.setItem(key, value);
+          };
+        }
+        const value = Reflect.get(target, prop, target) as unknown;
+        return typeof value === "function" ? (value as () => unknown).bind(target) : value;
+      },
+    });
+    Object.defineProperty(window, "localStorage", { configurable: true, value: counting });
+    try {
+      fn();
+    } finally {
+      if (descriptor) Object.defineProperty(window, "localStorage", descriptor);
+    }
+    expect(window.localStorage).toBe(real);
+    return calls;
+  }
+
+  it("schreibt und synchronisiert nicht, wenn das Event denselben Stand mit anderer Schlüsselreihenfolge liefert", () => {
+    tabA.saveJob(JOB_A);
+    sendStorageEvent(tabA, null); // Tab B übernimmt den Stand von Tab A
+    expect(jobIds(tabB.getData())).toEqual(["jA"]);
+
+    const key = tabA.dataStorageKey();
+    const raw = window.localStorage.getItem(key) ?? "";
+    const reverse = (value: Record<string, unknown>) =>
+      Object.fromEntries(Object.entries(value).reverse());
+    const parsed = JSON.parse(raw) as AppData;
+    const reordered = JSON.stringify({
+      ...reverse(parsed as unknown as Record<string, unknown>),
+      settings: reverse(parsed.settings as unknown as Record<string, unknown>),
+      jobs: parsed.jobs.map((job) => reverse(job as unknown as Record<string, unknown>)),
+    });
+    expect(reordered).not.toBe(raw); // der Text ist wirklich ein anderer
+    expect(JSON.stringify(JSON.parse(reordered).settings)).not.toBe(
+      JSON.stringify(parsed.settings),
+    );
+
+    const hook = vi.fn();
+    tabB.onDataChange(hook);
+    const writes = countSetItem(() => {
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key,
+          oldValue: raw,
+          newValue: reordered,
+          storageArea: window.localStorage,
+        }),
+      );
+    });
+
+    expect(writes).toBe(0);
+    expect(hook).not.toHaveBeenCalled();
+    expect(jobIds(tabB.getData())).toEqual(["jA"]);
+    expect(window.localStorage.getItem(key)).toBe(raw);
+  });
+
+  it("schreibt nach dem Event an alle Tabs nicht im Kreis: setItem-Aufrufe wachsen nicht mehr", () => {
+    let total = 0;
+    const before = window.localStorage.getItem(tabA.dataStorageKey());
+    total += countSetItem(() => tabA.saveJob(JOB_A));
+    expect(total).toBe(1); // ein Schreibvorgang von Tab A
+
+    const afterEvent = countSetItem(() => sendStorageEvent(tabA, before));
+    expect(afterEvent).toBe(0); // Tab B (ohne eigene Änderungen) und Tab A (kennt den Text) schreiben nichts
+    expect(jobIds(tabB.getData())).toEqual(["jA"]);
+
+    // Beide Tabs mit eigenen Änderungen: Tab B schreibt einmal (Merge), danach bleibt es ruhig.
+    const beforeB = window.localStorage.getItem(tabB.dataStorageKey());
+    const writeB = countSetItem(() => tabB.saveJob(JOB_B));
+    expect(writeB).toBe(1);
+    const afterEventB = countSetItem(() => {
+      sendStorageEvent(tabB, beforeB);
+      sendStorageEvent(tabB, beforeB); // auch ein erneut zugestelltes Event löst nichts aus
+    });
+    expect(afterEventB).toBe(0);
+    expect(jobIds(tabA.getData()).sort()).toEqual(["jA", "jB"]);
+    expect(jobIds(tabB.getData()).sort()).toEqual(["jA", "jB"]);
+    expect(jobIds(tabA.readScopeData(tabA.getActiveScope())).sort()).toEqual(["jA", "jB"]);
+  });
 });

@@ -38,6 +38,11 @@ function stable(value: unknown): string {
   });
 }
 
+/** Gleicher Wert unabhängig von der Schlüsselreihenfolge (Vergleich über JSON mit sortierten Schlüsseln). */
+export function stableEqual(a: unknown, b: unknown): boolean {
+  return stable(a) === stable(b);
+}
+
 /** Identität eines Eintrags: `id`; ohne gültige `id` der Inhalt selbst (dann = löschen + hinzufügen). */
 function identity(item: unknown): string {
   const id = (item as { id?: unknown } | null)?.id;
@@ -81,7 +86,7 @@ function mergeCollection<T>(base: readonly T[], ours: readonly T[], theirs: read
 
 /** Eigener Wert nur, wenn wir ihn gegenüber `base` geändert haben; sonst der aktuelle Wert der anderen Seite. */
 function pick<V>(base: V, ours: V, theirs: V): V {
-  return stable(ours) === stable(base) ? theirs : ours;
+  return stableEqual(ours, base) ? theirs : ours;
 }
 
 function mergeKeys<T extends object>(base: T, ours: T, theirs: T): T {
