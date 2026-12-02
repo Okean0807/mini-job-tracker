@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { withSickConfirmations } from "./sick-confirmation";
-import type { AppData, Job, Shift } from "./types";
+import type { AppData, Customer, Job, Project, Shift } from "./types";
 
 type StoreTab = typeof import("./store");
 
@@ -682,5 +682,24 @@ describe("Gelöschtes Job und parallele Schicht in zwei Tabs (D-15)", () => {
     expect(jobIds(stored)).toContain("jX");
     expect((stored?.shifts ?? []).map((s) => s.id)).toContain("sB");
     expect(jobIds(tabB.getData())).toContain("jX");
+  });
+});
+
+describe("Gelöschter Kunde und paralleles Projekt in zwei Tabs (D-15)", () => {
+  const C = { id: "cX", name: "Kunde X" } as Customer;
+
+  it("(f) A löscht C; B speichert vorher ein Projekt für C → im Speicher C und das Projekt", async () => {
+    vi.resetModules();
+    window.localStorage.clear();
+    const tabA = await openTab();
+    tabA.saveCustomer(C);
+    const tabB = await openTab(); // beide kennen C
+    tabA.deleteCustomer("cX"); // Speicher: ohne C
+    tabB.saveProject({ id: "pB", customerId: "cX", name: "Projekt B" } as Project);
+
+    const stored = tabB.readScopeData(tabB.getActiveScope());
+    expect((stored?.customers ?? []).map((c) => c.id)).toContain("cX");
+    expect((stored?.projects ?? []).map((p) => p.id)).toContain("pB");
+    expect(tabB.getData().customers.map((c) => c.id)).toContain("cX");
   });
 });
