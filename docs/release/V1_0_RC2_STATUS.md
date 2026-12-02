@@ -2,7 +2,7 @@
 
 - Ветка: `release/v1.0-rc2`, точный коммит кода: `6dbb531f9707ac56abdb8b825473a582fad1b3a8` (= `claude/mjc-t15b-range-confirm`), 47 коммитов поверх `main` `aa6961d`. Ветка отличается от этого коммита только данным файлом.
 - Статус: **кандидат, ждёт приёмки владельца.** Не мержить до приёмки.
-- Vercel Preview RC2: __PREVIEW_URL__
+- Vercel Preview RC2: https://mini-job-tracker-d7xc9fa61-okean0807.vercel.app (деплой коммита `11ada50`; последующий коммит меняет только этот файл, код идентичен; возможен вход в Vercel)
 - Проверено 2026-12-02 на чистом клоне (`rm -rf node_modules`, `bun install --frozen-lockfile`).
 
 ## 1. Что входит (по задачам)
