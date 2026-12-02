@@ -291,6 +291,11 @@ let baseSnapshot: AppData = EMPTY_DATA;
  */
 let scopeTombstone = false;
 
+/** Nur lesend (BL-4 / T-19): steht dieser Tab unter dem Grabstein? Zustandswechsel melden sich über `emit` an die Store-Abonnenten. */
+export function isScopeTombstoned(): boolean {
+  return scopeTombstone;
+}
+
 function enterTombstone() {
   scopeTombstone = true;
   lastWrittenRaw.delete(dataStorageKey());

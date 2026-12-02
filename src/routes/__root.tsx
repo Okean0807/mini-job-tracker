@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { ScopeTombstoneBanner } from "@/components/minijob/ScopeTombstoneBanner";
 import { PinLock } from "@/components/minijob/PinLock";
 import { isLegalPath } from "@/lib/minijob/legal-links";
 import { OnboardingWizard } from "@/components/minijob/OnboardingWizard";
@@ -316,6 +317,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      {ready ? <ScopeTombstoneBanner /> : null}
       <div className="app-shell min-h-screen pb-28">
         {ready ? (
           // key: Seiten samt offener Dialoge (Schicht, Job, Auftrag …) bei
