@@ -1,4 +1,9 @@
-import type { AppData } from "./types";
+import {
+  sanitizeLapsedMonths,
+  sanitizeSickConfirmations,
+  sickMonthSignature,
+} from "./sick-confirmation";
+import type { AppData, Job, SickConfirmation, Shift } from "./types";
 
 /**
  * D-MT-1: Dreiseitiges Zusammenführen zweier Tabs über demselben localStorage-Schlüssel.
@@ -103,6 +108,59 @@ function mergeKeys<T extends object>(base: T, ours: T, theirs: T): T {
   return out as T;
 }
 
+/**
+ * D-9 (b): O-2-Bestätigungen dreiseitig JE MONAT (nicht der ganze Schlüssel).
+ * - Ours hat einen Monat gegenüber `base` nicht angefasst → Stand von theirs.
+ * - Ours hat einen Monat hinzugefügt/geändert → gilt auf theirs angewendet; hat theirs für denselben
+ *   Monat eine ANDERE Signatur, gewinnt die, die zu den zusammengeführten Einträgen passt
+ *   (`sickMonthSignature` auf den gemergten Daten); passt keine, gewinnt ours (die Prüfung nach
+ *   dem Merge hebt sie auf, nie still).
+ * - Ours hat einen Monat entfernt → er ist auch im Ergebnis entfernt.
+ */
+function mergeSickConfirmationList(
+  base: unknown,
+  ours: unknown,
+  theirs: unknown,
+  shifts: Shift[],
+  jobs: Job[],
+): SickConfirmation[] {
+  const toMap = (v: unknown) => new Map(sanitizeSickConfirmations(v).map((c) => [c.month, c]));
+  const b = toMap(base);
+  const o = toMap(ours);
+  const t = toMap(theirs);
+  const out: SickConfirmation[] = [];
+  for (const month of new Set([...b.keys(), ...o.keys(), ...t.keys()])) {
+    const bb = b.get(month);
+    const oo = o.get(month);
+    const tt = t.get(month);
+    const oursChanged = bb?.signature !== oo?.signature;
+    if (!oursChanged) {
+      if (tt) out.push(tt);
+    } else if (!oo) {
+      // von uns entfernt → bleibt entfernt
+    } else if (!tt || tt.signature === oo.signature) {
+      out.push(oo);
+    } else {
+      const current = sickMonthSignature(month, shifts, jobs);
+      out.push(tt.signature === current && oo.signature !== current ? tt : oo);
+    }
+  }
+  return out.sort((x, y) => x.month.localeCompare(y.month));
+}
+
+/** D-9 (b): Liste "aufgehobener" Monate dreiseitig je Monat (Schließen durch ours bleibt wirksam). */
+function mergeLapsedList(base: unknown, ours: unknown, theirs: unknown): string[] {
+  const b = new Set(sanitizeLapsedMonths(base));
+  const o = new Set(sanitizeLapsedMonths(ours));
+  const t = new Set(sanitizeLapsedMonths(theirs));
+  const out: string[] = [];
+  for (const month of new Set([...b, ...o, ...t])) {
+    const oursChanged = b.has(month) !== o.has(month);
+    if (oursChanged ? o.has(month) : t.has(month)) out.push(month);
+  }
+  return out.sort();
+}
+
 export function mergeAppData(base: AppData, ours: AppData, theirs: AppData): AppData {
   const collections = {} as { [K in CollectionKey]: AppData[K] };
   for (const key of CROSS_TAB_COLLECTIONS) {
@@ -112,6 +170,26 @@ export function mergeAppData(base: AppData, ours: AppData, theirs: AppData): App
       theirs[key] as readonly unknown[],
     );
   }
+  const settings = mergeKeys(base.settings, ours.settings, theirs.settings) as unknown as Record<
+    string,
+    unknown
+  >;
+  const confirmations = mergeSickConfirmationList(
+    base.settings.sickContinuousConfirmations,
+    ours.settings.sickContinuousConfirmations,
+    theirs.settings.sickContinuousConfirmations,
+    collections.shifts,
+    collections.jobs,
+  );
+  if (confirmations.length) settings["sickContinuousConfirmations"] = confirmations;
+  else delete settings["sickContinuousConfirmations"];
+  const lapsed = mergeLapsedList(
+    base.settings.sickConfirmationsLapsed,
+    ours.settings.sickConfirmationsLapsed,
+    theirs.settings.sickConfirmationsLapsed,
+  );
+  if (lapsed.length) settings["sickConfirmationsLapsed"] = lapsed;
+  else delete settings["sickConfirmationsLapsed"];
   return {
     shifts: collections.shifts,
     jobs: collections.jobs,
@@ -121,7 +199,7 @@ export function mergeAppData(base: AppData, ours: AppData, theirs: AppData): App
     goals: collections.goals,
     orders: collections.orders,
     objects: collections.objects,
-    settings: mergeKeys(base.settings, ours.settings, theirs.settings),
+    settings: settings as unknown as AppData["settings"],
     timer: pick(base.timer ?? null, ours.timer ?? null, theirs.timer ?? null),
   };
 }

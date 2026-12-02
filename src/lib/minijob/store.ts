@@ -338,7 +338,8 @@ function persist() {
     if (raw !== null && raw !== knownRaw) {
       // Ein anderer Tab hat geschrieben: dessen Änderungen übernehmen. Wirft das Zusammenführen, bleibt `state` unberührt.
       const theirs = parseStoredRaw(raw);
-      if (theirs) state = mergeAppData(baseSnapshot, state, theirs);
+      // D-9 (a): nach dem Merge Bestätigungen prüfen (ohne `previous`, sonst greift die Kurzschluss-Prüfung).
+      if (theirs) state = withCurrentSickConfirmations(mergeAppData(baseSnapshot, state, theirs));
     }
     if (!protectExistingValue(key, getActiveScope())) {
       setPersistFailed(true);
@@ -614,7 +615,8 @@ function onStorageEvent(event: StorageEvent) {
   }
   let merged: AppData;
   try {
-    merged = mergeAppData(baseSnapshot, state, theirs);
+    // D-9 (a): wie in persist() – gemergte Bestätigungen gegen die gemergten Einträge prüfen.
+    merged = withCurrentSickConfirmations(mergeAppData(baseSnapshot, state, theirs));
   } catch {
     return;
   }

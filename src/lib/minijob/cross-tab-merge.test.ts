@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { CROSS_TAB_COLLECTIONS, mergeAppData } from "./cross-tab-merge";
 import { EMPTY_DATA } from "./store";
-import type { AppData, Job, Settings } from "./types";
+import { sickMonthSignature } from "./sick-confirmation";
+import type { AppData, Job, Settings, Shift } from "./types";
 
 const job = (id: string, name = id): Job => ({ id, name, color: "#000", mode: "flex" });
 
@@ -177,5 +178,101 @@ describe("mergeAppData: Einstellungen und Timer", () => {
     expect(
       mergeAppData(data({ timer: running }), data({ timer: running }), data({ timer: null })).timer,
     ).toBeNull();
+  });
+});
+
+describe("mergeAppData: O-2-Bestätigungen je Monat (D-9 b)", () => {
+  const day = { start: "09:00", end: "14:00", breakMinutes: 0 };
+  const sickJob: Job = {
+    id: "jk",
+    name: "K",
+    color: "#000",
+    mode: "fest",
+    rate: 15,
+    startDate: "2025-01-01",
+    week: Array.from({ length: 7 }, () => ({ active: true, ...day })),
+  };
+  const run = (from: number, n: number): Shift[] =>
+    Array.from({ length: n }, (_, i) => {
+      const d = new Date(2026, 0, from + i);
+      const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      return { id: `k-${date}`, jobId: "jk", kind: "krank", date, ...day } as Shift;
+    });
+  const RUN = run(1, 200);
+  const withSettings = (shifts: Shift[], extra: Partial<Settings>): AppData =>
+    data({ jobs: [sickJob], shifts, settings: { ...EMPTY_DATA.settings, ...extra } });
+  const sig = (month: string, shifts: Shift[]) => sickMonthSignature(month, shifts, [sickJob]);
+
+  it("beide Seiten bestätigen verschiedene Monate → beide bleiben", () => {
+    const base = withSettings(RUN, {});
+    const ours = withSettings(RUN, {
+      sickContinuousConfirmations: [{ month: "2026-03", signature: sig("2026-03", RUN) }],
+    });
+    const theirs = withSettings(RUN, {
+      sickContinuousConfirmations: [{ month: "2026-05", signature: sig("2026-05", RUN) }],
+    });
+    const merged = mergeAppData(base, ours, theirs);
+    expect(merged.settings.sickContinuousConfirmations?.map((c) => c.month)).toEqual([
+      "2026-03",
+      "2026-05",
+    ]);
+  });
+
+  it("(p) gleicher Monat, verschiedene Signaturen → gewinnt die, die zu den gemergten Einträgen passt", () => {
+    const changed = RUN.filter((s) => s.id !== "k-2026-03-10");
+    const base = withSettings(RUN, {});
+    const oursStale = { month: "2026-03", signature: sig("2026-03", RUN) };
+    const theirsFresh = { month: "2026-03", signature: sig("2026-03", changed) };
+    expect(oursStale.signature).not.toBe(theirsFresh.signature);
+    const ours = withSettings(RUN, { sickContinuousConfirmations: [oursStale] });
+    const theirs = withSettings(changed, { sickContinuousConfirmations: [theirsFresh] });
+    const merged = mergeAppData(base, ours, theirs);
+    expect(merged.settings.sickContinuousConfirmations).toEqual([theirsFresh]);
+    // umgekehrt: ours passt zu den gemergten Einträgen → ours
+    const mergedBack = mergeAppData(base, theirs, ours);
+    expect(mergedBack.shifts.some((s) => s.id === "k-2026-03-10")).toBe(false);
+    expect(mergedBack.settings.sickContinuousConfirmations).toEqual([theirsFresh]);
+  });
+
+  it("passt keine Signatur → ours (die Prüfung nach dem Merge hebt sie auf)", () => {
+    const base = withSettings(RUN, {});
+    const a = { month: "2026-03", signature: "1:aaaaaaaa" };
+    const b = { month: "2026-03", signature: "1:bbbbbbbb" };
+    const merged = mergeAppData(
+      base,
+      withSettings(RUN, { sickContinuousConfirmations: [a] }),
+      withSettings(RUN, { sickContinuousConfirmations: [b] }),
+    );
+    expect(merged.settings.sickContinuousConfirmations).toEqual([a]);
+  });
+
+  it("Entfernen durch ours gilt auch auf theirs; leeres Ergebnis löscht den Schlüssel", () => {
+    const c = { month: "2026-03", signature: sig("2026-03", RUN) };
+    const base = withSettings(RUN, { sickContinuousConfirmations: [c] });
+    const ours = withSettings(RUN, {});
+    const merged = mergeAppData(base, ours, base);
+    expect("sickContinuousConfirmations" in merged.settings).toBe(false);
+  });
+
+  it("aufgehoben-Liste je Monat: Schließen durch ours bleibt, neue Monate von theirs kommen dazu", () => {
+    const base = withSettings(RUN, { sickConfirmationsLapsed: ["2026-03"] });
+    const ours = withSettings(RUN, {});
+    const theirs = withSettings(RUN, { sickConfirmationsLapsed: ["2026-03", "2026-05"] });
+    const merged = mergeAppData(base, ours, theirs);
+    expect(merged.settings.sickConfirmationsLapsed).toEqual(["2026-05"]);
+    const none = mergeAppData(base, ours, base);
+    expect("sickConfirmationsLapsed" in none.settings).toBe(false);
+  });
+
+  it("ohne Änderungen an den Bestätigungen: Ergebnis = theirs (Bestätigungen und Hinweise)", () => {
+    const c = { month: "2026-05", signature: sig("2026-05", RUN) };
+    const base = withSettings(RUN, {});
+    const theirs = withSettings(RUN, {
+      sickContinuousConfirmations: [c],
+      sickConfirmationsLapsed: ["2026-03"],
+    });
+    const merged = mergeAppData(base, withSettings(RUN, {}), theirs);
+    expect(merged.settings.sickContinuousConfirmations).toEqual([c]);
+    expect(merged.settings.sickConfirmationsLapsed).toEqual(["2026-03"]);
   });
 });

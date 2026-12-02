@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { AppData, Job } from "./types";
+import { withSickConfirmations } from "./sick-confirmation";
+import type { AppData, Job, Shift } from "./types";
 
 type StoreTab = typeof import("./store");
 
@@ -462,4 +463,165 @@ describe("Store in zwei Tabs (D-MT-1)", () => {
       expect(jobIds(tabA.readScopeData(tabA.getActiveScope())).sort()).toEqual(["jA", "jB"]);
     });
   });
+});
+
+/**
+ * D-9: O-2-Bestätigungen und "aufgehoben"-Hinweise in zwei Tabs (Tests m–q).
+ * Daten: ein fester Job (alle Tage) mit einer lückenlosen Krankheitskette ab 01.01.2026 (200 Tage);
+ * ab dem 43. Tag weicht die Fortsetzungsregel vom Altverhalten ab → Monate März/Mai bestätigbar.
+ */
+describe("O-2-Bestätigungen in zwei Tabs (D-9)", () => {
+  const day = { start: "09:00", end: "14:00", breakMinutes: 0 };
+  const SICK_JOB: Job = {
+    id: "jk",
+    name: "Krank-Job",
+    color: "#000",
+    mode: "fest",
+    rate: 15,
+    startDate: "2025-01-01",
+    week: Array.from({ length: 7 }, () => ({ active: true, ...day })),
+  };
+  const iso = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const RUN: Shift[] = Array.from({ length: 200 }, (_, i) => {
+    const date = iso(new Date(2026, 0, 1 + i));
+    return { id: `k-${date}`, jobId: "jk", kind: "krank", date, ...day } as Shift;
+  });
+  const conf = (months: string[], existing?: unknown) =>
+    withSickConfirmations(existing, months, RUN, [SICK_JOB]);
+
+  let tabA: StoreTab;
+  let tabB: StoreTab;
+
+  const send = (tab: StoreTab, before: string | null) => {
+    const key = tab.dataStorageKey();
+    window.dispatchEvent(
+      new StorageEvent("storage", {
+        key,
+        oldValue: before,
+        newValue: window.localStorage.getItem(key),
+        storageArea: window.localStorage,
+      }),
+    );
+  };
+  // Roher Speichertext (nicht `readScopeData`: dessen normalize würde ungültige Bestätigungen selbst verwerfen).
+  const stored = (tab: StoreTab) =>
+    JSON.parse(window.localStorage.getItem(tab.dataStorageKey()) ?? "{}") as AppData;
+  const months = (tab: StoreTab) =>
+    (stored(tab).settings.sickContinuousConfirmations ?? []).map((c) => c.month);
+
+  beforeEach(async () => {
+    vi.resetModules();
+    window.localStorage.clear();
+    tabA = await openTab();
+    tabB = await openTab();
+    // gemeinsamer Ausgangsstand: Tab A schreibt, Tab B übernimmt ihn (ohne eigene Änderungen)
+    const before = window.localStorage.getItem(tabA.dataStorageKey());
+    tabA.replaceAll({ jobs: [SICK_JOB], shifts: RUN });
+    send(tabA, before);
+    expect(tabB.getData().shifts).toHaveLength(RUN.length);
+    expect(conf(["2026-03", "2026-05"])).toHaveLength(2);
+  });
+
+  it("(m) A bestätigt 2026-03, B bestätigt 2026-05 → im Speicher beide", () => {
+    tabA.updateSettings({ sickContinuousConfirmations: conf(["2026-03"]) });
+    tabB.updateSettings({ sickContinuousConfirmations: conf(["2026-05"]) });
+    expect(months(tabB)).toEqual(["2026-03", "2026-05"]);
+    expect(tabB.getData().settings.sickContinuousConfirmations?.map((c) => c.month)).toEqual([
+      "2026-03",
+      "2026-05",
+    ]);
+    expect(stored(tabB).settings.sickConfirmationsLapsed).toBeUndefined();
+  });
+
+  it("(n) A bestätigt 2026-03, B ändert eine Schicht im März → Bestätigung weg, März als aufgehoben", () => {
+    tabA.updateSettings({ sickContinuousConfirmations: conf(["2026-03"]) });
+    tabB.deleteShift("k-2026-03-10"); // verändert die Signatur des März
+    expect(months(tabB)).toEqual([]);
+    expect(stored(tabB).settings.sickConfirmationsLapsed).toEqual(["2026-03"]);
+    // auch der Arbeitsspeicher von Tab B ist bereinigt (nicht erst beim nächsten Laden)
+    expect(tabB.getData().settings.sickContinuousConfirmations).toBeUndefined();
+    expect(tabB.getData().settings.sickConfirmationsLapsed).toEqual(["2026-03"]);
+    expect(stored(tabB).shifts.some((s) => s.id === "k-2026-03-10")).toBe(false);
+  });
+
+  it("(o) A schließt den Hinweis zum aufgehobenen Monat, B tut nichts damit → Monat kehrt nicht zurück", () => {
+    // Ausgangslage mit Hinweis in beiden Tabs
+    const before = window.localStorage.getItem(tabA.dataStorageKey());
+    tabA.updateSettings({ sickConfirmationsLapsed: ["2026-03"] });
+    send(tabA, before);
+    expect(tabB.getData().settings.sickConfirmationsLapsed).toEqual(["2026-03"]);
+
+    tabA.updateSettings({ sickConfirmationsLapsed: [] }); // A schließt den Hinweis
+    tabB.saveJob({ ...SICK_JOB, name: "Krank-Job (B)" }); // B ändert etwas anderes
+    expect(stored(tabB).settings.sickConfirmationsLapsed ?? []).toEqual([]);
+    expect(tabB.getData().settings.sickConfirmationsLapsed ?? []).toEqual([]);
+    expect(stored(tabB).jobs[0]?.name).toBe("Krank-Job (B)");
+  });
+
+  it("(n2) Event mit ungeschriebenen lokalen Änderungen (Speicher voll): gemergte Bestätigung wird geprüft", () => {
+    const real = window.localStorage;
+    const descriptor = Object.getOwnPropertyDescriptor(window, "localStorage");
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      value: {
+        getItem: (key: string) => real.getItem(key),
+        setItem: () => {
+          throw new Error("QuotaExceeded");
+        },
+        removeItem: (key: string) => real.removeItem(key),
+      },
+    });
+    try {
+      tabB.deleteShift("k-2026-03-10"); // ungeschrieben: B hält die Änderung nur im Speicher
+    } finally {
+      if (descriptor) Object.defineProperty(window, "localStorage", descriptor);
+    }
+    expect(tabB.isPersistFailed()).toBe(true);
+
+    const before = window.localStorage.getItem(tabA.dataStorageKey());
+    tabA.updateSettings({ sickContinuousConfirmations: conf(["2026-03"]) });
+    send(tabA, before); // Event trifft B mit ungeschriebenen Änderungen → Merge-Zweig des Handlers
+
+    expect(tabB.getData().settings.sickContinuousConfirmations).toBeUndefined();
+    expect(tabB.getData().settings.sickConfirmationsLapsed).toEqual(["2026-03"]);
+    expect(stored(tabB).settings.sickContinuousConfirmations).toBeUndefined();
+    expect(stored(tabB).settings.sickConfirmationsLapsed).toEqual(["2026-03"]);
+    expect(stored(tabB).shifts.some((s) => s.id === "k-2026-03-10")).toBe(false);
+  });
+
+  it("(q) storage-Event ohne lokale Änderungen schreibt nicht (kein Ping-Pong, auch mit Bestätigungen)", () => {
+    const before = window.localStorage.getItem(tabA.dataStorageKey());
+    tabA.updateSettings({ sickContinuousConfirmations: conf(["2026-03"]) });
+    const writes = countSetItemOutside(() => send(tabA, before));
+    expect(writes).toBe(0);
+    expect(tabB.getData().settings.sickContinuousConfirmations?.map((c) => c.month)).toEqual([
+      "2026-03",
+    ]);
+  });
+
+  function countSetItemOutside(fn: () => void): number {
+    const real = window.localStorage;
+    const descriptor = Object.getOwnPropertyDescriptor(window, "localStorage");
+    let calls = 0;
+    const counting = new Proxy(real, {
+      get(target, prop) {
+        if (prop === "setItem") {
+          return (key: string, value: string) => {
+            calls += 1;
+            target.setItem(key, value);
+          };
+        }
+        const value = Reflect.get(target, prop, target) as unknown;
+        return typeof value === "function" ? (value as () => unknown).bind(target) : value;
+      },
+    });
+    Object.defineProperty(window, "localStorage", { configurable: true, value: counting });
+    try {
+      fn();
+    } finally {
+      if (descriptor) Object.defineProperty(window, "localStorage", descriptor);
+    }
+    return calls;
+  }
 });
