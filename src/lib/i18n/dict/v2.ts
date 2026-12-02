@@ -94,6 +94,9 @@ export const v2: Bundle = {
     "retro.lapsed":
       "Bestätigte Krankheitsfall-Neuberechnung wird aufgehoben für: {months}. Danach bitte erneut prüfen.",
     "retro.cancel": "Abbrechen",
+    "tombstone.notice":
+      "Dieses Konto wurde in einem anderen Tab abgemeldet oder gelöscht. Änderungen in diesem Tab werden nicht gespeichert.",
+    "tombstone.reload": "Seite neu laden",
     "retro.range":
       "Dieser Zeitraum: bisher {daysBefore} Tage, {before} → neu {daysAfter} Tage, {after}",
     "retro.rangeLost": "Diese Einträge im Zeitraum entfallen ohne Ersatz: {days}",
@@ -235,6 +238,9 @@ export const v2: Bundle = {
     "retro.lapsed":
       "Confirmed sick-case recalculation will be revoked for: {months}. Please review again afterwards.",
     "retro.cancel": "Cancel",
+    "tombstone.notice":
+      "This account was signed out or deleted in another tab. Changes in this tab are not saved.",
+    "tombstone.reload": "Reload page",
     "retro.range":
       "This period: before {daysBefore} days, {before} → after {daysAfter} days, {after}",
     "retro.rangeLost": "These entries in the period are removed without replacement: {days}",
@@ -377,6 +383,9 @@ export const v2: Bundle = {
     "retro.lapsed":
       "Подтверждённый пересчёт по случаю болезни будет отменён для: {months}. После этого проверьте ещё раз.",
     "retro.cancel": "Отмена",
+    "tombstone.notice":
+      "Этот аккаунт вышел или удалён в другой вкладке. Изменения в этой вкладке не сохраняются.",
+    "tombstone.reload": "Перезагрузить страницу",
     "retro.range": "Этот период: было {daysBefore} дн., {before} → станет {daysAfter} дн., {after}",
     "retro.rangeLost": "Эти записи в периоде будут удалены без замены: {days}",
     "retro.confirm": "Всё равно сохранить",
@@ -518,6 +527,9 @@ export const v2: Bundle = {
     "retro.lapsed":
       "Onaylanmış hastalık vakası yeniden hesaplaması şu aylar için kaldırılacak: {months}. Ardından lütfen tekrar kontrol edin.",
     "retro.cancel": "İptal",
+    "tombstone.notice":
+      "Bu hesap başka bir sekmede çıkış yaptı veya silindi. Bu sekmedeki değişiklikler kaydedilmez.",
+    "tombstone.reload": "Sayfayı yenile",
     "retro.range": "Bu dönem: önce {daysBefore} gün, {before} → sonra {daysAfter} gün, {after}",
     "retro.rangeLost": "Dönemdeki bu kayıtlar yerine yenisi olmadan kaldırılır: {days}",
     "retro.confirm": "Yine de kaydet",
@@ -659,6 +671,9 @@ export const v2: Bundle = {
     "retro.lapsed":
       "Potwierdzone przeliczenie przypadku choroby zostanie cofnięte dla: {months}. Następnie sprawdź ponownie.",
     "retro.cancel": "Anuluj",
+    "tombstone.notice":
+      "To konto zostało wylogowane lub usunięte w innej karcie. Zmiany w tej karcie nie są zapisywane.",
+    "tombstone.reload": "Odśwież stronę",
     "retro.range":
       "Ten okres: wcześniej {daysBefore} dni, {before} → teraz {daysAfter} dni, {after}",
     "retro.rangeLost": "Te wpisy w okresie zostaną usunięte bez zastępstwa: {days}",
