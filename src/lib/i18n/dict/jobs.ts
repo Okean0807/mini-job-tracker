@@ -45,8 +45,10 @@ export const jobsDict: Bundle = {
     "job.industryFloor": "Verbindliche Untergrenze: {rate}/h",
     "job.industryWarning": "Achtung: Der eingetragene Lohn liegt unter der branchenspezifischen Untergrenze.",
     "job.weeklyPlan": "Wochenplan",
-    "job.planExceedsLimit": "Hinweis: Der Wochenplan würde die monatliche Minijob-Grenze überschreiten.",
-    "job.modeSwitchKeepData": "Schichten bleiben erhalten. Der Wochenplan wird bei Festanstellung wieder aktiv.",
+    "job.planExceedsLimit":
+      "Hinweis: Der Wochenplan würde die monatliche Minijob-Grenze überschreiten.",
+    "job.modeSwitchKeepData":
+      "Schichten bleiben erhalten. Der Wochenplan wird bei Festanstellung wieder aktiv.",
     "job.weekdayActive": "{day} aktiv",
     "job.breakMinutesAria": "Pause in Minuten",
     "job.weeklyTarget": "Sollstunden pro Woche",
@@ -254,6 +256,9 @@ export const jobsDict: Bundle = {
     "job.industryFloor": "Обязательный минимум: {rate}/ч",
     "job.industryWarning": "Внимание: указанная ставка ниже отраслевого минимума.",
     "job.weeklyPlan": "Недельный план",
+    "job.planExceedsLimit": "Внимание: недельный план превысит месячный лимит миниджоба.",
+    "job.modeSwitchKeepData":
+      "Смены сохраняются. Недельный план снова станет активным при фиксированном режиме.",
     "job.weekdayActive": "{day} активен",
     "job.breakMinutesAria": "Перерыв в минутах",
     "job.weeklyTarget": "Плановые часы в неделю",
@@ -357,6 +362,9 @@ export const jobsDict: Bundle = {
     "job.industryFloor": "Bağlayıcı alt sınır: {rate}/saat",
     "job.industryWarning": "Uyarı: Girilen ücret sektör alt sınırının altında.",
     "job.weeklyPlan": "Haftalık plan",
+    "job.planExceedsLimit": "Not: Haftalık plan aylık minijob sınırını aşacaktır.",
+    "job.modeSwitchKeepData":
+      "Vardiyalar korunur. Sabit moda geçildiğinde haftalık plan yeniden etkinleşir.",
     "job.weekdayActive": "{day} aktif",
     "job.breakMinutesAria": "Mola (dakika)",
     "job.weeklyTarget": "Haftalık hedef saat",
@@ -459,6 +467,9 @@ export const jobsDict: Bundle = {
     "job.industryFloor": "Obowiązująca dolna granica: {rate}/h",
     "job.industryWarning": "Uwaga: podana stawka jest niższa od branżowej dolnej granicy.",
     "job.weeklyPlan": "Plan tygodniowy",
+    "job.planExceedsLimit": "Uwaga: plan tygodniowy przekroczyłby miesięczny limit minijob.",
+    "job.modeSwitchKeepData":
+      "Zmiany są zachowane. Plan tygodniowy znów będzie aktywny w trybie stałym.",
     "job.weekdayActive": "{day} aktywny",
     "job.breakMinutesAria": "Przerwa w minutach",
     "job.weeklyTarget": "Docelowe godziny tygodniowo",
