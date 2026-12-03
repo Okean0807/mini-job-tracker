@@ -18,13 +18,13 @@ describe("signInWithOAuthProvider", () => {
 
   it("calls supabase.auth.signInWithOAuth with google and redirectTo (not Lovable broker)", async () => {
     const { signInWithOAuthProvider } = await import("./oauth-sign-in");
-    const result = await signInWithOAuthProvider("google", "https://mini-job-tracker-blue.vercel.app/einstellungen");
+    const result = await signInWithOAuthProvider("google", "https://app-example.vercel.app/einstellungen");
     expect(result.error).toBeNull();
     expect(signInWithOAuth).toHaveBeenCalledTimes(1);
     expect(signInWithOAuth).toHaveBeenCalledWith({
       provider: "google",
       options: {
-        redirectTo: "https://mini-job-tracker-blue.vercel.app/einstellungen",
+        redirectTo: "https://app-example.vercel.app/einstellungen",
         skipBrowserRedirect: false,
       },
     });
@@ -46,7 +46,7 @@ describe("signInWithOAuthProvider", () => {
   });
 
   it("on a Preview deployment, redirectTo is that deployment's /einstellungen", async () => {
-    const preview = "https://mini-job-tracker-1bwz7esd3-okean0807.vercel.app";
+    const preview = "https://mini-job-tracker-abc123-example-team.vercel.app";
     vi.stubGlobal("window", { location: { origin: preview } });
     vi.resetModules();
     const { signInWithOAuthProvider } = await import("./oauth-sign-in");

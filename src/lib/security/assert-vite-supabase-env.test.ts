@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 const script = resolve(process.cwd(), "scripts/assert-vite-supabase-env.mjs");
 const configToml = readFileSync(resolve(process.cwd(), "supabase/config.toml"), "utf8");
 const PROD_REF = /project_id\s*=\s*"([a-z0-9]+)"/.exec(configToml)![1]!;
-const PREVIEW_REF = "sqbrwealracpgkkhozii";
+const PREVIEW_REF = "examplepreviewref000";
 
 const PROD_URL = `https://${PROD_REF}.supabase.co`;
 const PREVIEW_URL = `https://${PREVIEW_REF}.supabase.co`;
