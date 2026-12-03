@@ -9,7 +9,7 @@ Dokument für die Abnahme; kein Code. Stand: 2026-12-03. Alle Aussagen stammen a
 
 | Aufgabe | Zweig / Commit | Thema |
 |---|---|---|
-| T-26 | `next/t26-…` · `49f5f9c` | Analyse D-5 (Web Locks) und H4 (autoSync gegen Preview) – nur Dokument |
+| T-26 | `next/t26-analysis` · `49f5f9c` | Analyse D-5 (Web Locks) und H4 (autoSync gegen Preview) – nur Dokument |
 | T-27 | `next/t27-d5-repro` · `1ec8eda` | Test, der die D-5-Race reproduziert (`it.fails`), kein Fix; Abschnitt S in der RC2-Abnahme (`ae8977d`, nur Dokument) |
 | T-28 | `next/t28-d5-r6` · `13ca347` (Wächter D-5), `4fa4e0b` (R6) | Wächter gegen verlorene Schreibung; kein Konflikt mit der eigenen unklaren Schreibung |
 | T-29 | Repository `mjc-preview-runner`, Zweig `claude/mjc-t29-h4-cloudts` (PR #2) | Harness H4: echter `cloud.ts` gegen Preview (Build + Trockenlauf); **kein App-Code** |
@@ -18,7 +18,7 @@ Dokument für die Abnahme; kein Code. Stand: 2026-12-03. Alle Aussagen stammen a
 
 ### T-26 – Analyse D-5 und H4
 - **Nutzer:** keine Wirkung (Dokument). Begründet die Wahl «Wächter» statt Web Locks und den Plan für H4.
-- **Technik:** `docs/design/…` (neu), Messungen zur Sichtbarkeit von Schreibungen zwischen Tabs (0,3–4 ms in Chromium).
+- **Technik:** `docs/design/WEB_LOCKS_D5.md`, `docs/design/H4_AUTOSYNC_PREVIEW.md` (neu), Messungen zur Sichtbarkeit von Schreibungen zwischen Tabs (0,3–4 ms in Chromium).
 - **Tests:** –
 - **Risiko:** Messung nur Chromium.
 - **Manuell prüfen:** –
