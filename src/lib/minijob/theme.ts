@@ -1,3 +1,4 @@
+import { LANGUAGES } from "../i18n/core";
 import type { Accent, Settings, TextSize, ThemeMode } from "./types";
 
 export const ACCENTS: { id: Accent; label: string; swatch: string }[] = [
@@ -43,4 +44,10 @@ export function applyAppearance(settings: AppearanceInput) {
   root.dataset["touch"] = settings.touchSize ?? "normal";
   root.dataset["ui"] = settings.uiMode ?? "standard";
   root.style.fontSize = TEXT_SCALE[settings.textSize ?? "m"] ?? "100%";
+}
+
+/** BL-17: `<html lang>` = Oberflächensprache; unbekannter Wert → "de" (wie der Rückfall in `useT`). */
+export function applyDocumentLang(language: string) {
+  if (typeof document === "undefined") return;
+  document.documentElement.lang = LANGUAGES.some((l) => l.code === language) ? language : "de";
 }
