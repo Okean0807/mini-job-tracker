@@ -500,8 +500,8 @@ function LimitBanner({
       <AlertTriangle className="mt-0.5 size-4 shrink-0" />
       <div className="space-y-1.5">
         <p className="font-medium">{text}</p>
-        {detail ? <p className="text-xs leading-relaxed opacity-90">{detail}</p> : null}
-        {disclaimer ? <p className="text-xs leading-relaxed opacity-80">{disclaimer}</p> : null}
+        {detail ? <p className="text-xs leading-relaxed">{detail}</p> : null}
+        {disclaimer ? <p className="text-xs leading-relaxed">{disclaimer}</p> : null}
       </div>
     </div>
   );

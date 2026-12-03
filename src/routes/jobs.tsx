@@ -160,7 +160,7 @@ function JobsPage() {
           >
             <Plus className="size-4" /> {t("job.add")}
             {!canAddJob(settings, jobs.length) ? (
-              <span className="rounded-full bg-primary-foreground/20 px-2 py-0.5 text-[10px] font-semibold">
+              <span className="rounded-full bg-primary-foreground px-2 py-0.5 text-[10px] font-semibold text-primary">
                 {t("premium.badge")}
               </span>
             ) : null}

@@ -197,7 +197,7 @@ function PeriodRow({ period }: { period: PayPeriod }) {
               Math.abs(period.paymentDiff) < 0.01
                 ? "text-muted-foreground"
                 : period.paymentDiff > 0
-                  ? "text-emerald-600"
+                  ? "text-emerald-700 dark:text-emerald-400"
                   : "text-destructive",
             )}
           >
