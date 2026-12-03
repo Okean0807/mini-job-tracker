@@ -233,23 +233,23 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="max-h-[88vh] max-w-[calc(100vw-1rem)] grid-cols-[minmax(0,1fr)] overflow-x-hidden overflow-y-auto p-4 sm:max-w-md sm:p-6">
         <DialogHeader>
           <DialogTitle>{job ? t("job.editTitle") : t("job.newTitle")}</DialogTitle>
         </DialogHeader>
 
         <Tabs defaultValue="basis">
-          <TabsList className="w-full">
-            <TabsTrigger value="basis" className="flex-1">
+          <TabsList className="h-auto w-full flex-wrap justify-stretch gap-1">
+            <TabsTrigger value="basis" className="min-w-0 flex-1 whitespace-normal px-2">
               {t("job.tabBasis")}
             </TabsTrigger>
-            <TabsTrigger value="kontakt" className="flex-1">
+            <TabsTrigger value="kontakt" className="min-w-0 flex-1 whitespace-normal px-2">
               {t("job.tabContact")}
             </TabsTrigger>
-            <TabsTrigger value="zuschlag" className="flex-1">
+            <TabsTrigger value="zuschlag" className="min-w-0 flex-1 whitespace-normal px-2">
               {t("job.tabSupplements")}
             </TabsTrigger>
-            <TabsTrigger value="lohn" className="flex-1">
+            <TabsTrigger value="lohn" className="min-w-0 flex-1 whitespace-normal px-2">
               {t("job.tabPay")}
             </TabsTrigger>
           </TabsList>
@@ -304,7 +304,7 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
               <select
                 id="job-employment-type"
                 data-testid="job-employment-type"
-                className="h-10 rounded-md border bg-background px-3 text-sm"
+                className="h-10 w-full min-w-0 max-w-full rounded-md border bg-background px-3 text-sm"
                 value={employmentType}
                 disabled={mode === "selbststaendig"}
                 onChange={(e) => changeEmploymentType(e.target.value as EmploymentType | "")}
@@ -337,7 +337,7 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
               <label className="grid gap-1.5">
                 <span className="text-xs text-muted-foreground">{t("job.industry")}</span>
                 <select
-                  className="h-10 rounded-md border bg-background px-3 text-sm"
+                  className="h-10 w-full min-w-0 max-w-full rounded-md border bg-background px-3 text-sm"
                   value={industrySectorId}
                   onChange={(e) => {
                     setIndustrySectorId(e.target.value);
@@ -354,7 +354,7 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
                 <label className="grid gap-1.5">
                   <span className="text-xs text-muted-foreground">{t("job.industryGroup")}</span>
                   <select
-                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                    className="h-10 w-full min-w-0 max-w-full rounded-md border bg-background px-3 text-sm"
                     value={industryGroupId}
                     onChange={(e) => setIndustryGroupId(e.target.value)}
                   >

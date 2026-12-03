@@ -17,7 +17,7 @@ export const wizard: Bundle = {
     "wiz.stepOf": "Schritt {current} von {total} · {step}",
     "wiz.title": "Einrichtungsassistent",
 
-    "wiz.welcome.title": "Willkommen bei MiniJob Companion",
+    "wiz.welcome.title": "Willkommen bei MiniJob Tracker",
     "wiz.welcome.cardTitle": "Kurz erklärt",
     "wiz.welcome.body":
       "Erfasse Schichten, behalte Verdienst und Minijob-Grenze im Blick – lokal und mit optionalem Cloud-Backup.",
@@ -42,7 +42,7 @@ export const wizard: Bundle = {
     "wiz.rate.hint": "Kann pro Job und pro Schicht angepasst werden.",
     "wiz.rate.label": "Standard-Stundenlohn (€)",
     "wiz.rate.self.title": "Deine selbständige Tätigkeit",
-    "wiz.rate.self.hint": "Welche Tätigkeit möchtest du mit MiniJob Companion verwalten?",
+    "wiz.rate.self.hint": "Welche Tätigkeit möchtest du mit MiniJob Tracker verwalten?",
     "wiz.rate.self.label": "Tätigkeit / Leistung",
     "wiz.rate.self.placeholder": "z. B. Gebäudereinigung, Fensterreinigung, Webdesign, Handwerkliche Dienstleistungen",
     "wiz.help.selfActivity": "Kurzbeschreibung deiner selbständigen Tätigkeit oder Leistung.",
@@ -117,7 +117,7 @@ export const wizard: Bundle = {
     "wiz.stepOf": "Step {current} of {total} · {step}",
     "wiz.title": "Setup assistant",
 
-    "wiz.welcome.title": "Welcome to MiniJob Companion",
+    "wiz.welcome.title": "Welcome to MiniJob Tracker",
     "wiz.welcome.cardTitle": "In short",
     "wiz.welcome.body":
       "Log shifts, track earnings and the minijob limit – locally, with optional cloud backup.",
@@ -142,7 +142,7 @@ export const wizard: Bundle = {
     "wiz.rate.hint": "Can be adjusted per job and per shift.",
     "wiz.rate.label": "Default hourly rate (€)",
     "wiz.rate.self.title": "Your self-employed activity",
-    "wiz.rate.self.hint": "Which activity do you want to manage with MiniJob Companion?",
+    "wiz.rate.self.hint": "Which activity do you want to manage with MiniJob Tracker?",
     "wiz.rate.self.label": "Activity / service",
     "wiz.rate.self.placeholder": "e.g. building cleaning, window cleaning, web design, craft services",
     "wiz.help.selfActivity": "Short description of your self-employed activity or service.",
@@ -217,7 +217,7 @@ export const wizard: Bundle = {
     "wiz.stepOf": "Шаг {current} из {total} · {step}",
     "wiz.title": "Мастер настройки",
 
-    "wiz.welcome.title": "Добро пожаловать в MiniJob Companion",
+    "wiz.welcome.title": "Добро пожаловать в MiniJob Tracker",
     "wiz.welcome.cardTitle": "Кратко",
     "wiz.welcome.body":
       "Учитывайте смены, доход и лимит миниджоба — локально и с облачным резервом.",
@@ -242,7 +242,7 @@ export const wizard: Bundle = {
     "wiz.rate.hint": "Можно изменить для каждой работы и смены.",
     "wiz.rate.label": "Стандартная ставка в час (€)",
     "wiz.rate.self.title": "Ваша самостоятельная деятельность",
-    "wiz.rate.self.hint": "Какую деятельность вы хотите вести в MiniJob Companion?",
+    "wiz.rate.self.hint": "Какую деятельность вы хотите вести в MiniJob Tracker?",
     "wiz.rate.self.label": "Деятельность / услуга",
     "wiz.rate.self.placeholder": "напр. уборка зданий, мойка окон, веб-дизайн, ремесленные услуги",
     "wiz.help.selfActivity": "Краткое описание вашей самостоятельной деятельности или услуги.",
@@ -317,7 +317,7 @@ export const wizard: Bundle = {
     "wiz.stepOf": "Adım {current}/{total} · {step}",
     "wiz.title": "Kurulum sihirbazı",
 
-    "wiz.welcome.title": "MiniJob Companion'a hoş geldin",
+    "wiz.welcome.title": "MiniJob Tracker'a hoş geldin",
     "wiz.welcome.cardTitle": "Kısaca",
     "wiz.welcome.body":
       "Vardiyaları kaydet, kazancı ve minijob limitini takip et – yerelde, isteğe bağlı bulut yedekle.",
@@ -342,7 +342,7 @@ export const wizard: Bundle = {
     "wiz.rate.hint": "İşe ve vardiyaya göre ayarlanabilir.",
     "wiz.rate.label": "Varsayılan saatlik ücret (€)",
     "wiz.rate.self.title": "Serbest faaliyetin",
-    "wiz.rate.self.hint": "MiniJob Companion ile hangi faaliyeti yönetmek istiyorsun?",
+    "wiz.rate.self.hint": "MiniJob Tracker ile hangi faaliyeti yönetmek istiyorsun?",
     "wiz.rate.self.label": "Faaliyet / hizmet",
     "wiz.rate.self.placeholder": "örn. bina temizliği, cam temizliği, web tasarım, zanaat hizmetleri",
     "wiz.help.selfActivity": "Serbest faaliyetinin veya hizmetinin kısa açıklaması.",
@@ -417,7 +417,7 @@ export const wizard: Bundle = {
     "wiz.stepOf": "Krok {current} z {total} · {step}",
     "wiz.title": "Asystent konfiguracji",
 
-    "wiz.welcome.title": "Witamy w MiniJob Companion",
+    "wiz.welcome.title": "Witamy w MiniJob Tracker",
     "wiz.welcome.cardTitle": "W skrócie",
     "wiz.welcome.body":
       "Rejestruj zmiany, śledź zarobki i limit minijoba – lokalnie, z opcjonalną kopią w chmurze.",
@@ -442,7 +442,7 @@ export const wizard: Bundle = {
     "wiz.rate.hint": "Można dostosować dla każdej pracy i zmiany.",
     "wiz.rate.label": "Domyślna stawka godzinowa (€)",
     "wiz.rate.self.title": "Twoja działalność na własny rachunek",
-    "wiz.rate.self.hint": "Jaką działalność chcesz prowadzić w MiniJob Companion?",
+    "wiz.rate.self.hint": "Jaką działalność chcesz prowadzić w MiniJob Tracker?",
     "wiz.rate.self.label": "Działalność / usługa",
     "wiz.rate.self.placeholder": "np. sprzątanie budynków, mycie okien, webdesign, usługi rzemieślnicze",
     "wiz.help.selfActivity": "Krótki opis Twojej działalności lub usługi na własny rachunek.",

@@ -15,7 +15,9 @@
 ☐ Нужен ли Datenschutzbeauftragter (Art. 37 DSGVO, § 38 BDSG) — оценить.
 ☐ Заполнить поля `[[…]]` в `docs/legal/*_ENTWURF.md`, затем перенести тексты в `src/routes/impressum.tsx`, `datenschutz.tsx`, добавить страницу Nutzungsbedingungen и ссылку на неё.
 
-## B. Supabase (проект Production `jauzsejxdfpnlgdtohuv`)
+## B. Supabase (проект Production `<PROD_REF>`)
+
+> `<PROD_REF>` — идентификатор Production-проекта: Supabase Dashboard → Project Settings → General → Reference ID (то же значение — `project_id` в `supabase/config.toml`).
 
 Факт из метаданных: регион **eu-central-1 (Франкфурт)**.
 ☐ Подтвердить заключённый DPA (договор об обработке данных) и сохранить копию/дату.
@@ -29,7 +31,7 @@
 ☐ Подтвердить DPA с Vercel и механизм передачи данных в США (DPF-сертификация поставщика / SCC) (юрист).
 ☐ Рассмотреть перенос функций в регион ЕС (настройка региона функций в проекте) — решение оператора; влияет на раздел «передача в третьи страны».
 ☐ Проверить срок хранения логов (тариф Hobby: runtime-логи ≈ 1 час) и записать в Datenschutz.
-☐ Домены: определить пользовательский адрес; системные алиасы `-okean0807` и `-git-main` ведут на старый деплой — решить, что с ними делать.
+☐ Домены: определить пользовательский адрес; системные алиасы `-<TEAM>` и `-git-main` ведут на старый деплой — решить, что с ними делать.
 
 ## D. Google (Gemini API и вход через Google)
 

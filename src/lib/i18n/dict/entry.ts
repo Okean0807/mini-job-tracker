@@ -1,6 +1,6 @@
 import type { Bundle } from "../core";
 
-/** Schnellerfassung / erweiterte Angaben und Premium-Hinweise. */
+/** Schnellerfassung / erweiterte Angaben. */
 export const entry: Bundle = {
   de: {
     "entry.more": "Weitere Angaben",
@@ -72,16 +72,6 @@ export const entry: Bundle = {
       "Gespeicherter Eintrag mit Beginn = Ende – bleibt unverändert, solange Zeiten und Pause gleich bleiben.",
     "entry.legacyBreakTooLong":
       "Gespeicherter Eintrag: Die Pause ist nicht kürzer als die Arbeitszeit – bleibt unverändert, solange Zeiten und Pause gleich bleiben.",
-    "premium.badge": "Premium",
-    "premium.title": "Premium-Funktion",
-    "premium.multiJob": "Mehrere Arbeitgeber sind Teil von Premium.",
-    "premium.excel": "Excel-Export ist Teil von Premium.",
-    "premium.unlock": "Premium aktivieren",
-    "premium.settingsTitle": "Premium",
-    "premium.settingsDesc":
-      "Mehrere Arbeitgeber, KI-Analyse, Cloud-Sync, Excel-Export und erweiterte Berichte.",
-    "premium.active": "Premium aktiv",
-    "premium.activated": "Premium aktiviert",
   },
   en: {
     "entry.more": "More details",
@@ -152,16 +142,6 @@ export const entry: Bundle = {
       "Saved entry with start = end – kept as it is while the times and the break stay unchanged.",
     "entry.legacyBreakTooLong":
       "Saved entry: the break is not shorter than the working time – kept as it is while the times and the break stay unchanged.",
-    "premium.badge": "Premium",
-    "premium.title": "Premium feature",
-    "premium.multiJob": "Multiple employers are part of Premium.",
-    "premium.excel": "Excel export is part of Premium.",
-    "premium.unlock": "Activate Premium",
-    "premium.settingsTitle": "Premium",
-    "premium.settingsDesc":
-      "Multiple employers, AI analysis, cloud sync, Excel export and advanced reports.",
-    "premium.active": "Premium active",
-    "premium.activated": "Premium activated",
   },
   ru: {
     "entry.more": "Дополнительно",
@@ -232,16 +212,6 @@ export const entry: Bundle = {
       "Сохранённая запись с началом = окончанием — остаётся без изменений, пока время и перерыв не меняются.",
     "entry.legacyBreakTooLong":
       "Сохранённая запись: перерыв не короче рабочего времени — остаётся без изменений, пока время и перерыв не меняются.",
-    "premium.badge": "Premium",
-    "premium.title": "Функция Premium",
-    "premium.multiJob": "Несколько работодателей доступны в Premium.",
-    "premium.excel": "Экспорт в Excel доступен в Premium.",
-    "premium.unlock": "Активировать Premium",
-    "premium.settingsTitle": "Premium",
-    "premium.settingsDesc":
-      "Несколько работодателей, ИИ-анализ, облачная синхронизация, экспорт Excel и расширенные отчёты.",
-    "premium.active": "Premium активен",
-    "premium.activated": "Premium активирован",
   },
   tr: {
     "entry.more": "Diğer bilgiler",
@@ -311,16 +281,6 @@ export const entry: Bundle = {
       "Başlangıcı bitişine eşit kayıtlı giriş – saatler ve mola değişmediği sürece olduğu gibi kalır.",
     "entry.legacyBreakTooLong":
       "Kayıtlı giriş: mola çalışma süresinden kısa değil – saatler ve mola değişmediği sürece olduğu gibi kalır.",
-    "premium.badge": "Premium",
-    "premium.title": "Premium özellik",
-    "premium.multiJob": "Birden fazla işveren Premium kapsamındadır.",
-    "premium.excel": "Excel dışa aktarma Premium kapsamındadır.",
-    "premium.unlock": "Premium'u etkinleştir",
-    "premium.settingsTitle": "Premium",
-    "premium.settingsDesc":
-      "Birden fazla işveren, yapay zekâ analizi, bulut senkronizasyonu, Excel dışa aktarma ve gelişmiş raporlar.",
-    "premium.active": "Premium etkin",
-    "premium.activated": "Premium etkinleştirildi",
   },
   pl: {
     "entry.more": "Więcej danych",
@@ -391,15 +351,5 @@ export const entry: Bundle = {
       "Zapisany wpis z początkiem = końcem – pozostaje bez zmian, dopóki godziny i przerwa się nie zmienią.",
     "entry.legacyBreakTooLong":
       "Zapisany wpis: przerwa nie jest krótsza niż czas pracy – pozostaje bez zmian, dopóki godziny i przerwa się nie zmienią.",
-    "premium.badge": "Premium",
-    "premium.title": "Funkcja Premium",
-    "premium.multiJob": "Wielu pracodawców to część Premium.",
-    "premium.excel": "Eksport do Excela to część Premium.",
-    "premium.unlock": "Aktywuj Premium",
-    "premium.settingsTitle": "Premium",
-    "premium.settingsDesc":
-      "Wielu pracodawców, analiza AI, synchronizacja w chmurze, eksport Excel i rozszerzone raporty.",
-    "premium.active": "Premium aktywne",
-    "premium.activated": "Premium aktywowane",
   },
 };

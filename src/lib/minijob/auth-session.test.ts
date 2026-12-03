@@ -35,10 +35,25 @@ describe("sessionAfterAuthEvent", () => {
 
 describe("oauthRedirectTo", () => {
   it("targets /einstellungen on the app origin", () => {
-    expect(oauthRedirectTo("https://mini-job-tracker-blue.vercel.app")).toBe(
-      "https://mini-job-tracker-blue.vercel.app/einstellungen",
+    expect(oauthRedirectTo("https://app-example.vercel.app")).toBe(
+      "https://app-example.vercel.app/einstellungen",
     );
     expect(oauthRedirectTo("https://example.com/")).toBe("https://example.com/einstellungen");
+  });
+
+  it("keeps each Vercel Preview deployment on its own hostname (never localhost)", () => {
+    for (const origin of [
+      "https://mini-job-tracker-abc123-example-team.vercel.app",
+      "https://mini-job-tracker-git-example-branch-example-team.vercel.app",
+    ]) {
+      const target = oauthRedirectTo(origin);
+      expect(target).toBe(`${origin}/einstellungen`);
+      expect(target).not.toContain("localhost");
+    }
+  });
+
+  it("keeps local development on localhost with its port", () => {
+    expect(oauthRedirectTo("http://localhost:8080")).toBe("http://localhost:8080/einstellungen");
   });
 });
 
