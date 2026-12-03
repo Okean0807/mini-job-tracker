@@ -9,17 +9,22 @@ Supabase Branching / `db push`.
   so access is only via the SECURITY DEFINER function `consume_ai_rate_limit`.
   To apply: move back into `supabase/migrations/` with a new version newer than
   the latest applied remote version, after explicit approval.
-- `20261012160000_p2_documents_no_direct_client_write.sql` — MOVED to
-  `supabase/migrations/` (C-1 PR; applied to production on merge). Drops the direct
+- `20261012160000_p2_documents_no_direct_client_write.sql` — no longer pending: the
+  file lives in `supabase/migrations/` (C-1). It becomes part of the production chain
+  only when merged to `main` and applied through the normal Supabase migration
+  channel; until then production still has both policies (last read-only check:
+  see `docs/security/late-upload-after-account-deletion.md`). The SQL header line
+  "PENDING (NOT applied)" is historical and intentionally left unchanged (file hash
+  pinned by `src/lib/security/supabase-migrations-guard.test.ts`). Drops the direct
   client INSERT/UPDATE policies on `storage.objects` for bucket `documents`
   (late-upload window after account deletion; app uploads only via
-  `upload-document`). Live state 2026-10-12: both policies present. NOT applied.
+  `upload-document`).
   Rollback: `rollback/20261012160000_p2_documents_no_direct_client_write.rollback.sql`,
   applied through the same channel as the forward change (a new migration file in
   `supabase/migrations/` merged via PR), never as ad-hoc SQL.
 - `20261014100000_p2_ai_rate_limit_server_clock.sql` — no longer pending: moved to
   `supabase/migrations/` (F-1, t604) after the author DB run on an isolated, socket-only
-  PostgreSQL 17.6 (author run, t604; behaviour tests in this PR: `scripts/db-tests/pr140_run.sh`). `consume_ai_rate_limit` ignores
+  PostgreSQL 17.6 (`scripts/db-tests/f1_isolated_run.sh`). `consume_ai_rate_limit` ignores
   the caller-supplied `p_now_ms` and uses the server clock, read after the per-user row
   lock; stamps more than 1 s in the future are discarded. Signature, return type,
   SECURITY DEFINER, search_path and grants unchanged. It takes effect in production only

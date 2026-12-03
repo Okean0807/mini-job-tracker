@@ -48,7 +48,7 @@ import {
 import { DurationChips } from "./DurationChips";
 import { ObjectPicker } from "./ObjectPicker";
 import { PauseChips } from "./PauseChips";
-import { formatEuro, isoDate, shiftBreakdown } from "@/lib/minijob/calc";
+import { formatDate, formatEuro, isoDate, shiftBreakdown } from "@/lib/minijob/calc";
 import {
   extrasSummaryParts,
   formatExactRate,
@@ -75,11 +75,14 @@ import {
   validateEntry,
   type EntryIssue,
 } from "@/lib/minijob/entry-validate";
-import { shiftPayroll } from "@/lib/minijob/payroll";
+import { adjacentExplicitSickCase, shiftPayroll } from "@/lib/minijob/payroll";
+import { confirmedSickMonths, sickRuleForSave } from "@/lib/minijob/sick-confirmation";
 import { absenceDayTimes } from "@/lib/minijob/schedule";
 import { holidayName } from "@/lib/minijob/holidays";
 import { parseEditedRateInput, rateFieldValue, suggestedRate } from "@/lib/minijob/rate";
 import { ObjectDialog } from "@/components/minijob/ObjectDialog";
+import { RetroImpactDialog } from "@/components/minijob/RetroImpactDialog";
+import { needsRetroConfirmation, retroImpact, type RetroImpact } from "@/lib/minijob/retro-impact";
 import { persistDialogShift, removeShift, getShift } from "@/lib/minijob/service";
 import { getData, isPersistFailed } from "@/lib/minijob/store";
 import {
@@ -199,6 +202,9 @@ export function ShiftDialog({
   // K1-M1: Anzeige beim Befüllen – gleiche Anzeige nach dem Bearbeiten heißt "nichts geändert".
   const [rateSeedText, setRateSeedText] = useState(String(settings.defaultRate));
   const [note, setNote] = useState("");
+  // DECISIONS R3 Punkt 1: Zuordnung zu einem angrenzenden Krankheitsfall nur
+  // nach ausdrücklicher Bestätigung (Standard: getrennt, nie automatisch).
+  const [sickLink, setSickLink] = useState(false);
   const [overtime, setOvertime] = useState(false);
   const [customerId, setCustomerId] = useState<string | undefined>(undefined);
   const [projectId, setProjectId] = useState<string | undefined>(undefined);
@@ -235,6 +241,8 @@ export function ShiftDialog({
   const [continuation, setContinuation] = useState<ContinuationSuggestion | null>(null);
   // Befunde, die nur nach ausdrücklicher Bestätigung gespeichert werden dürfen.
   const [confirmIssues, setConfirmIssues] = useState<EntryIssue[] | null>(null);
+  // D3 (Owner R4): rückwirkende Auswirkung – erst nach Bestätigung speichern.
+  const [retro, setRetro] = useState<{ impact: RetroImpact; apply: () => void } | null>(null);
   const [entryDate, setEntryDate] = useState(date);
   const [objectId, setObjectId] = useState<string | undefined>(undefined);
   const [objectDialogOpen, setObjectDialogOpen] = useState(false);
@@ -398,6 +406,7 @@ export function ShiftDialog({
     setRateSource(initialRate);
     setRateDirty(false);
     setNote(source?.note ?? "");
+    setSickLink(false);
     setOvertime(source?.overtime ?? false);
     setCustomerId(source?.customerId);
     setProjectId(source?.projectId);
@@ -523,8 +532,16 @@ export function ShiftDialog({
   if (jobId) draft.jobId = jobId;
   // Ein bearbeiteter Krankheitstag gehört weiter zu seinem Krankheitsfall: ohne die Fall-ID würde die
   // Vorschau ihn als eigenen Fall (Tag 1) bewerten.
+  // Krankheitstage: Herkunft (DECISIONS R3 Punkt 1) und Fallzuordnung wie beim Speichern.
+  const draftSickRule = sickRuleForSave(kind, editSource);
+  if (draftSickRule) draft.sickRule = draftSickRule;
   const editedSickCaseId = keptSickCaseId(editSource, kind, jobId);
+  const sickLinkCandidate =
+    kind === "krank" && !editedSickCaseId
+      ? adjacentExplicitSickCase(draft, job, history ?? [])
+      : undefined;
   if (editedSickCaseId) draft.sickCaseId = editedSickCaseId;
+  else if (sickLinkCandidate && sickLink) draft.sickCaseId = sickLinkCandidate.caseId;
 
   // Work on a public holiday must pay hours×rate (optional surcharge). Kind "feiertag"
   // is only for not working. Preview uses payroll for absences and breakdown for work.
@@ -567,6 +584,7 @@ export function ShiftDialog({
     supplements: job?.supplements ?? settings.supplements,
     holiday: Boolean(holiday),
     defaultRate: settings.defaultRate,
+    sickContinuousConfirmed: confirmedSickMonths(settings),
     // Dieselbe Historie wie Liste und Monatsbetrag (ohne die gerade bearbeitete Fassung selbst).
     history: (history ?? getData().shifts).filter((s) => s.id !== resolvedShiftId),
   });
@@ -935,6 +953,22 @@ export function ShiftDialog({
     }
   }
 
+  function deleteEntry(id: string) {
+    const apply = () => {
+      removeShift(id);
+      toast.success(t("shift.deleted"));
+      onOpenChange(false);
+    };
+    const data = getData();
+    const after = data.shifts.filter((s) => s.id !== id);
+    const impact = retroImpact(data.shifts, after, data.jobs, data.settings, [id]);
+    if (needsRetroConfirmation(impact)) {
+      setRetro({ impact, apply });
+      return;
+    }
+    apply();
+  }
+
   function commitEntry(mode: "close" | "new") {
     setConfirmIssues(null);
     const editingId = editingIdRef.current;
@@ -959,6 +993,15 @@ export function ShiftDialog({
     );
     if (rateValue !== undefined) next.rate = rateValue;
     if (jobId) next.jobId = jobId;
+    // Krankheitstage: Herkunftsmerkmal (DECISIONS R3 Punkt 1). Eine bestehende
+    // Fallzuordnung bleibt beim Bearbeiten erhalten (vorher ging sie verloren);
+    // eine neue Zuordnung nur nach ausdrücklicher Bestätigung.
+    const nextSickRule = sickRuleForSave(kind, existing ?? undefined);
+    if (nextSickRule) next.sickRule = nextSickRule;
+    if (kind === "krank") {
+      if (existing?.sickCaseId) next.sickCaseId = existing.sickCaseId;
+      else if (sickLink && sickLinkCandidate) next.sickCaseId = sickLinkCandidate.caseId;
+    }
     if (note.trim()) next.note = note.trim();
     if (overtime) next.overtime = true;
     if (customerId) next.customerId = customerId;
@@ -1006,34 +1049,50 @@ export function ShiftDialog({
     // (sonst würde der Tag zu einem eigenen Fall und die 42-Tage-Frist begänne neu).
     const caseId = keptSickCaseId(existing ?? shift ?? undefined, kind, jobId);
     if (caseId) next.sickCaseId = caseId;
-    let saved: Shift;
-    try {
-      saved = persistDialogShift(next, editingId);
-    } catch (error) {
-      if (mode === "close") throw error;
-      // B5: nichts wurde gespeichert – das Formular bleibt unverändert offen.
-      toast.error(t("entry.saveFailed"));
-      return;
-    }
-    if (mode === "new") {
-      if (isPersistFailed()) {
-        // Der Speicher des Geräts hat abgelehnt (der Hinweis erscheint global). Der Eintrag liegt
-        // im Arbeitsspeicher: Das Formular bleibt offen und wird an DIESE Id gebunden, damit ein
-        // erneutes Speichern ihn aktualisiert statt zu verdoppeln.
-        editingIdRef.current = saved.id;
-        toast.error(t("entry.saveNotPersisted"));
+    const doSave = () => {
+      let saved: Shift;
+      try {
+        saved = persistDialogShift(next, editingId);
+      } catch (error) {
+        if (mode === "close") throw error;
+        // B5: nichts wurde gespeichert – das Formular bleibt unverändert offen.
+        toast.error(t("entry.saveFailed"));
         return;
       }
-      toast.success(t("entry.savedNew"));
-      clearDraftAfterSave();
-      nextEntryRef.current = { date: entryDate, jobId };
-      setResetNonce((n) => n + 1);
+      if (mode === "new") {
+        if (isPersistFailed()) {
+          // Der Speicher des Geräts hat abgelehnt (der Hinweis erscheint global). Der Eintrag liegt
+          // im Arbeitsspeicher: Das Formular bleibt offen und wird an DIESE Id gebunden, damit ein
+          // erneutes Speichern ihn aktualisiert statt zu verdoppeln.
+          editingIdRef.current = saved.id;
+          toast.error(t("entry.saveNotPersisted"));
+          return;
+        }
+        toast.success(t("entry.savedNew"));
+        clearDraftAfterSave();
+        nextEntryRef.current = { date: entryDate, jobId };
+        setResetNonce((n) => n + 1);
+        return;
+      }
+      toast.success(editingId ? t("shift.updated") : t("shift.saved"));
+      // B6: Hat der Gerätespeicher abgelehnt, bleibt der Entwurf als Sicherung erhalten.
+      if (!isPersistFailed()) clearDraftAfterSave();
+      onOpenChange(false);
+    };
+    // D3: Ändert das Speichern die Bewertung ANDERER Einträge (anderer Monate)
+    // oder hebt es eine O-2-Bestätigung auf → erst Vorher/Nachher zeigen.
+    const data = getData();
+    const pendingId = editingId || "__retro-pending__";
+    const candidate = { ...next, id: pendingId };
+    const after = editingId
+      ? data.shifts.map((s) => (s.id === editingId ? candidate : s))
+      : [...data.shifts, candidate];
+    const impact = retroImpact(data.shifts, after, data.jobs, data.settings, [pendingId]);
+    if (needsRetroConfirmation(impact)) {
+      setRetro({ impact, apply: doSave });
       return;
     }
-    toast.success(editingId ? t("shift.updated") : t("shift.saved"));
-    // B6: Hat der Gerätespeicher abgelehnt, bleibt der Entwurf als Sicherung erhalten.
-    if (!isPersistFailed()) clearDraftAfterSave();
-    onOpenChange(false);
+    doSave();
   }
 
   const selfEmployed = job?.mode === "selbststaendig";
@@ -2076,6 +2135,7 @@ export function ShiftDialog({
                 className="rounded-xl bg-card p-3 text-sm"
                 data-testid="entry-absence-preview"
                 data-hours={preview.hours}
+                data-pay-reason={absencePreview.reason}
               >
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">{t("shift.duration")}</span>
@@ -2087,6 +2147,38 @@ export function ShiftDialog({
                     {formatEuro(preview.total, locale)}
                   </span>
                 </div>
+                {absencePreview.notice ? (
+                  <p
+                    className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400"
+                    data-testid="entry-absence-notice"
+                    data-notice={absencePreview.notice}
+                  >
+                    {t(`pay.notice.${absencePreview.notice}`)}
+                  </p>
+                ) : null}
+                {sickLinkCandidate ? (
+                  <label
+                    className="mt-2 flex items-start gap-2 text-xs"
+                    data-testid="entry-sick-link"
+                    data-case-start={sickLinkCandidate.start}
+                  >
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 size-4"
+                      checked={sickLink}
+                      onChange={(e) => setSickLink(e.target.checked)}
+                    />
+                    <span>
+                      {t("sick.linkCase", {
+                        date: formatDate(sickLinkCandidate.start, locale),
+                      })}
+                    </span>
+                  </label>
+                ) : kind === "krank" && absencePreview.notice === "sick-case-ambiguous" ? (
+                  <p className="mt-1 text-xs" data-testid="entry-sick-ambiguous-help">
+                    {t("sick.ambiguousHelp")}
+                  </p>
+                ) : null}
               </div>
             ) : null}
 
@@ -2324,9 +2416,12 @@ export function ShiftDialog({
                 data-testid="entry-delete"
                 onClick={() => {
                   const id = editingIdRef.current ?? resolvedShiftId;
-                  if (id) removeShift(id);
-                  toast.success(t("shift.deleted"));
-                  onOpenChange(false);
+                  if (id) {
+                    deleteEntry(id);
+                  } else {
+                    toast.success(t("shift.deleted"));
+                    onOpenChange(false);
+                  }
                 }}
               >
                 <Trash2 className="size-4" /> {t("entry.deleteEntry")}
@@ -2440,6 +2535,15 @@ export function ShiftDialog({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <RetroImpactDialog
+        impact={retro?.impact ?? null}
+        onCancel={() => setRetro(null)}
+        onConfirm={() => {
+          const pending = retro;
+          setRetro(null);
+          pending?.apply();
+        }}
+      />
 
       <ObjectDialog
         open={objectDialogOpen}
