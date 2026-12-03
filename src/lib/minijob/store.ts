@@ -284,6 +284,30 @@ let knownRaw: string | null = null;
 let baseSnapshot: AppData = EMPTY_DATA;
 
 /**
+ * D-5 / D-19 („Wächter“ gegen veraltetes Lesen im anderen Tab): die letzte eigene Schreibung dieses Tabs – nur im Speicher,
+ * nie persistiert. `prev` = der Stand, auf dem sie aufbaut (Basis für den Dreiseiten-Merge), `at` = monotone Uhr.
+ */
+interface OwnWrite {
+  raw: string;
+  at: number;
+  prev: AppData;
+  data: AppData;
+}
+let lastOwnWrite: OwnWrite | null = null;
+
+/**
+ * Fenster, in dem ein storage-Event als Folge einer veralteten Lesung des anderen Tabs gelten kann. Gemessen in Chromium
+ * (docs/design/WEB_LOCKS_D5.md, 1.3): Sichtbarkeit einer Schreibung im anderen Prozess 0,3–4 ms (Maximum 4 ms bei 30
+ * Messungen). 200 ms lässt mehr als das Zehnfache Spielraum für belastete Rechner und liegt weit unter menschlichen
+ * Eingabeabständen, so dass bewusste Änderungen des anderen Tabs praktisch nie in das Fenster fallen.
+ */
+export const OWN_WRITE_GUARD_MS = 200;
+
+function monotonicNow(): number {
+  return typeof performance !== "undefined" ? performance.now() : Date.now();
+}
+
+/**
  * D-MT-2 / D-4: "Grabstein". Wird der Datenschlüssel des aktiven BENUTZER-Scopes von außen gelöscht, nachdem dieser Tab ihn
  * schon kannte (z. B. Kontolöschung in einem anderen Tab), gilt das Konto lokal als gelöscht: Der Tab leert seinen Stand,
  * schreibt nicht mehr in den Schlüssel (kein Speicherfehler) und gibt nichts mehr an den Sync, bis der Scope wechselt
@@ -302,6 +326,7 @@ function enterTombstone() {
   state = freshData(state.settings.language ?? detectLanguage());
   knownRaw = null;
   baseSnapshot = state;
+  lastOwnWrite = null;
   emit(false);
 }
 
@@ -329,6 +354,7 @@ function rememberStored(fallback: AppData) {
   const raw = readRawSafe(dataStorageKey());
   knownRaw = raw;
   baseSnapshot = (raw ? parseStoredRaw(raw) : null) ?? fallback;
+  lastOwnWrite = null;
 }
 
 function persist() {
@@ -340,11 +366,16 @@ function persist() {
       enterTombstone(); // Schlüssel von außen gelöscht: nichts wiederherstellen
       return;
     }
+    // D-5: Basis der folgenden Schreibung – der Stand, auf den `state` aufbaut (bei einem Merge der fremde Stand).
+    let writeBase = baseSnapshot;
     if (raw !== null && raw !== knownRaw) {
       // Ein anderer Tab hat geschrieben: dessen Änderungen übernehmen. Wirft das Zusammenführen, bleibt `state` unberührt.
       const theirs = parseStoredRaw(raw);
       // D-9 (a): nach dem Merge Bestätigungen prüfen (ohne `previous`, sonst greift die Kurzschluss-Prüfung).
-      if (theirs) state = withCurrentSickConfirmations(mergeAppData(baseSnapshot, state, theirs));
+      if (theirs) {
+        state = withCurrentSickConfirmations(mergeAppData(baseSnapshot, state, theirs));
+        writeBase = theirs;
+      }
     }
     if (!protectExistingValue(key, getActiveScope())) {
       setPersistFailed(true);
@@ -355,6 +386,7 @@ function persist() {
     lastWrittenRaw.set(key, serialized);
     knownRaw = serialized;
     baseSnapshot = state;
+    lastOwnWrite = { raw: serialized, at: monotonicNow(), prev: writeBase, data: state };
     setPersistFailed(false);
   } catch {
     /* Speicher voll oder blockiert – sichtbar melden statt still verwerfen */
@@ -593,6 +625,23 @@ export function activateScope(scope: StorageScope): boolean {
 }
 
 /**
+ * D-19 „Wächter“: Bedingungen (a) `oldValue` ist unsere letzte Schreibung (der andere Tab hat genau sie überschrieben),
+ * (b) höchstens OWN_WRITE_GUARD_MS her, (c) `theirs` enthält unsere Änderung nicht (der Merge ergibt etwas anderes als
+ * `theirs`). Liefert den gemergten Stand oder `null` (dann gilt das bisherige Verhalten).
+ */
+function rescueOwnWrite(oldValue: string | null, theirs: AppData): AppData | null {
+  const own = lastOwnWrite;
+  if (!own || oldValue !== own.raw) return null;
+  if (monotonicNow() - own.at > OWN_WRITE_GUARD_MS) return null;
+  try {
+    const merged = withCurrentSickConfirmations(mergeAppData(own.prev, own.data, theirs));
+    return stableEqual(merged, theirs) ? null : merged;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * D-MT-1: Änderung eines anderen Tabs am Datenschlüssel des aktiven Scopes übernehmen, ohne Neuladen. Das Event kommt
  * nie im schreibenden Tab an (und dort wäre `newValue === knownRaw`). Unlesbare Werte ändern nichts; ein gelöschter Schlüssel eines Benutzer-Scopes setzt den Grabstein.
  * Hat dieser Tab ungeschriebene Änderungen, werden sie mit dem fremden Stand zusammengeführt, geschrieben und synchronisiert.
@@ -612,6 +661,17 @@ function onStorageEvent(event: StorageEvent) {
   // Ohne ungeschriebene Änderungen (state == baseSnapshot, Schlüsselreihenfolge egal) gibt es nichts zu mergen und nichts
   // zu schreiben: den Stand des anderen Tabs übernehmen. Das verhindert gegenseitiges Überschreiben im Kreis.
   if (stableEqual(state, baseSnapshot)) {
+    // D-5 / D-19: Hat der andere Tab unsere letzte Schreibung veraltet gelesen und überschrieben, fehlt sie in `theirs`.
+    // Dann wird sie wieder hineingemergt (Basis = Stand vor unserer Schreibung) statt verworfen.
+    const rescued = rescueOwnWrite(event.oldValue, theirs);
+    if (rescued) {
+      state = rescued;
+      knownRaw = raw;
+      baseSnapshot = theirs;
+      persist(); // schreibt den gemergten Stand; `theirs` enthält danach alles → beim anderen Tab kein Rettungsfall (kein Ping-Pong)
+      emit(true);
+      return;
+    }
     state = theirs;
     knownRaw = raw;
     baseSnapshot = theirs;
