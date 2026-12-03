@@ -6,6 +6,13 @@ in a fresh `mktemp` directory, listens on a Unix socket only
 (`listen_addresses = ''`, peer auth, no TCP), and the runner aborts (exit 3)
 if the endpoint is not exactly that socket and data directory.
 
+> **Warning:** never run `pr140_run.sh` directly against a real local cluster. It creates a
+> database and executes `drop role if exists anon/authenticated/service_role/tester`. Start it
+> **only through `f1_isolated_run.sh`** (or the wrappers that call it), which creates the throwaway
+> cluster and passes `F1_ISOLATED_RUN_DIR`. Without that variable, or when the directory is not a
+> live `/tmp/f1run-*` run (marker + PID), `PGHOST` is not that run's socket, or the server's
+> `data_directory` is not inside it, the script refuses with exit 3 before changing anything.
+
 ## Requirements
 
 - PostgreSQL server binaries (`initdb`, `pg_ctl`, `postgres`) and `psql`;

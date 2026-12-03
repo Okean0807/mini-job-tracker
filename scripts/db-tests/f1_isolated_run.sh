@@ -54,6 +54,7 @@ CONF
 pg_ctl -D "$RUN_DIR/data" -w -t 60 start >/dev/null
 started=1
 export PGHOST="$RUN_DIR/sock" PGPORT=$PORT
+export F1_ISOLATED_RUN_DIR="$RUN_DIR"  # BL-9: lets pr140_run.sh verify it runs on this throwaway cluster
 INFO=$(psql -qXAt -U postgres -d postgres -c "select current_setting('server_version')||'|'||current_setting('listen_addresses')||'|'||current_setting('unix_socket_directories')||'|'||current_setting('data_directory')||'|'||coalesce(inet_server_addr()::text,'socket')")
 echo "endpoint: $INFO"
 IFS='|' read -r v la sd dd addr <<<"$INFO"
