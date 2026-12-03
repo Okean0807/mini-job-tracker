@@ -382,13 +382,13 @@ function StatsPage() {
       {/* S5 / E1: Woche | Monat | Jahr (Default Monat) */}
       <Tabs value={period} onValueChange={(v) => selectPeriod(v as PeriodKind)} className="mt-4">
         <TabsList className="w-full" aria-label={t("stats.title")}>
-          <TabsTrigger value="woche" className="flex-1">
+          <TabsTrigger value="woche" className="flex-1" aria-controls={undefined}>
             {t("stats.tab.week")}
           </TabsTrigger>
-          <TabsTrigger value="monat" className="flex-1">
+          <TabsTrigger value="monat" className="flex-1" aria-controls={undefined}>
             {t("stats.tab.month")}
           </TabsTrigger>
-          <TabsTrigger value="jahr" className="flex-1">
+          <TabsTrigger value="jahr" className="flex-1" aria-controls={undefined}>
             {t("stats.tab.year")}
           </TabsTrigger>
         </TabsList>

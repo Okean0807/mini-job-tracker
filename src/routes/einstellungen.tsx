@@ -314,7 +314,10 @@ function SettingsPage() {
                 ))}
               </select>
             </div>
-            <ul className="max-h-40 space-y-1 overflow-y-auto text-xs text-muted-foreground">
+            <ul
+              tabIndex={0}
+              className="max-h-40 space-y-1 overflow-y-auto text-xs text-muted-foreground"
+            >
               {holidaysFor(new Date().getFullYear(), settings.bundesland).map((h) => (
                 <li key={h.date} className="flex justify-between">
                   <span>{h.name}</span>

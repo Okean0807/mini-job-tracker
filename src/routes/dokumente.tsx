@@ -278,7 +278,7 @@ function DocumentsPage() {
                 <div className="space-y-1.5">
                   <Label>{t("doc.category")}</Label>
                   <Select value={category} onValueChange={setCategory}>
-                    <SelectTrigger>
+                    <SelectTrigger aria-label={t("doc.category")}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -293,7 +293,7 @@ function DocumentsPage() {
                 <div className="space-y-1.5">
                   <Label>{t("doc.job")}</Label>
                   <Select value={jobId} onValueChange={setJobId}>
-                    <SelectTrigger>
+                    <SelectTrigger aria-label={t("doc.job")}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -312,7 +312,7 @@ function DocumentsPage() {
                 <Label>{t("doc.folder")}</Label>
                 <div className="flex gap-2">
                   <Select value={folderId} onValueChange={setFolderId}>
-                    <SelectTrigger className="flex-1">
+                    <SelectTrigger aria-label={t("doc.folder")} className="flex-1">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -367,7 +367,7 @@ function DocumentsPage() {
             <div className="space-y-1.5">
               <Label>{t("doc.filterCategory")}</Label>
               <Select value={filterCategory} onValueChange={setFilterCategory}>
-                <SelectTrigger>
+                <SelectTrigger aria-label={t("doc.filterCategory")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
