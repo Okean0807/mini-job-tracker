@@ -31,6 +31,8 @@ interface LimitCardProps {
   o4Uncertain?: boolean;
   /** Monate ("YYYY-MM") mit unsicherem Status. */
   uncertainMonths?: readonly string[];
+  /** D2: Monat enthält geplante (zukünftige) Einträge, die nicht mitgezählt werden. */
+  actualOnlyNote?: boolean;
 }
 
 export function LimitCard({
@@ -44,6 +46,7 @@ export function LimitCard({
   causedByOtherMonths,
   o4Uncertain,
   uncertainMonths,
+  actualOnlyNote,
 }: LimitCardProps) {
   const { t } = useT();
   const titleId = useId();
@@ -152,6 +155,12 @@ export function LimitCard({
           }
         />
       )}
+
+      {actualOnlyNote ? (
+        <p className="mt-2 text-xs text-muted-foreground" data-testid="limit-actual-only">
+          {t("limit.actualOnly")}
+        </p>
+      ) : null}
 
       {usage.earningsShare >= 100 || usage.hoursShare >= 100 ? (
         <div className="mt-3 space-y-1 rounded-xl border border-destructive/30 bg-destructive/5 p-2.5">

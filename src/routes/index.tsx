@@ -1,3 +1,4 @@
+import { hasPlannedEntries } from "@/components/minijob/planned-entries";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AlertTriangle, Clock, Euro, LayoutGrid, Plus, TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -107,6 +108,8 @@ function DashboardPage() {
     () => payrollTotals(yearShifts, resolve, shifts),
     [yearShifts, resolve, shifts],
   );
+  // D2 (UI only): Verdienst zählt alle Monatseinträge, die Grenze nur bis heute.
+  const monthHasPlanned = useMemo(() => hasPlannedEntries(monthShifts), [monthShifts]);
   const hours = monthTotals.workedHours;
   const earnings = monthTotals.earnings;
   const yearEarnings = yearTotals.earnings;
@@ -197,7 +200,11 @@ function DashboardPage() {
         <StatCard
           label={t("dash.earnings")}
           value={formatEuro(earnings)}
-          hint={`${monthLabel} ${year}`}
+          hint={
+            monthHasPlanned
+              ? `${monthLabel} ${year} · ${t("dash.includesPlanned")}`
+              : `${monthLabel} ${year}`
+          }
           icon={Euro}
           highlight
         />
@@ -244,6 +251,7 @@ function DashboardPage() {
         notApplicable={!appliesMinijobLimit}
         multipleMinijobs={multiMinijobMonth}
         o4Uncertain={!!multiMinijob.monthUncertain}
+        actualOnlyNote={monthHasPlanned}
       />
     ),
     legalForecast: (

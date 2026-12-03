@@ -7,6 +7,7 @@ export const v2: Bundle = {
     "limit.earnings": "Verdienst genutzt",
     "limit.hours": "Stunden genutzt",
     "limit.leftAmount": "noch {amount}",
+    "limit.actualOnly": "Zählt nur Einträge bis heute – geplante Einträge sind nicht enthalten.",
     "limit.leftHours": "noch {hours}",
     "limit.autoHint": "{hours} bei {rate}/Std.",
     "limit.hoursNoBasis":
@@ -147,6 +148,7 @@ export const v2: Bundle = {
     "limit.earnings": "Earnings used",
     "limit.hours": "Hours used",
     "limit.leftAmount": "{amount} left",
+    "limit.actualOnly": "Counts entries up to today only – planned entries are not included.",
     "limit.leftHours": "{hours} left",
     "limit.autoHint": "{hours} at {rate}/hr",
     "limit.hoursNoBasis":
@@ -287,6 +289,8 @@ export const v2: Bundle = {
     "limit.earnings": "Заработок использован",
     "limit.hours": "Часы использованы",
     "limit.leftAmount": "осталось {amount}",
+    "limit.actualOnly":
+      "Учитываются только записи до сегодняшнего дня — запланированные не включены.",
     "limit.leftHours": "осталось {hours}",
     "limit.autoHint": "{hours} при {rate}/час",
     "limit.hoursNoBasis":
@@ -426,6 +430,8 @@ export const v2: Bundle = {
     "limit.earnings": "Kullanılan kazanç",
     "limit.hours": "Kullanılan saat",
     "limit.leftAmount": "{amount} kaldı",
+    "limit.actualOnly":
+      "Yalnızca bugüne kadarki kayıtlar sayılır – planlanan kayıtlar dahil değildir.",
     "limit.leftHours": "{hours} kaldı",
     "limit.autoHint": "{rate}/saat ile {hours}",
     "limit.hoursNoBasis":
@@ -566,6 +572,7 @@ export const v2: Bundle = {
     "limit.earnings": "Wykorzystany zarobek",
     "limit.hours": "Wykorzystane godziny",
     "limit.leftAmount": "pozostało {amount}",
+    "limit.actualOnly": "Liczone są tylko wpisy do dziś – zaplanowane wpisy nie są uwzględnione.",
     "limit.leftHours": "pozostało {hours}",
     "limit.autoHint": "{hours} przy {rate}/godz.",
     "limit.hoursNoBasis":
