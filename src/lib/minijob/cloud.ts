@@ -34,7 +34,13 @@ import { markBackup } from "./notify";
 
 import { mergeDeviceAuthFromLocal, stripDeviceAuthForCloud } from "./device-auth";
 import { isValidPayload } from "./payload";
-import { casWrite, nextToken, type BackupsTable } from "./cloud-cas";
+import {
+  casWrite,
+  nextToken,
+  resolvePendingWrite,
+  type BackupsTable,
+  type PendingWrite,
+} from "./cloud-cas";
 import { mergeSickConfirmationsForRestore } from "./sick-confirmation";
 import {
   activateScope,
@@ -511,6 +517,53 @@ function payloadOf(data: AppData) {
 }
 
 /**
+ * R6 (T-28): Ergebnis eines Schreibversuchs unklar (`ambiguous`, z. B. Antwort verloren). Nur im Speicher, gebunden an die
+ * Scope-Epoche; wird beim nächsten Abgleich anhand des Cloud-Stands geklärt (`settlePendingWrite`), nie persistiert.
+ */
+let pendingWrite: { scope: number; write: PendingWrite } | null = null;
+
+/** Inhalts-Fingerabdruck der vollen Nutzlast (nach JSON-Rundreise, Schlüsselreihenfolge egal). */
+function payloadFingerprint(payload: unknown): string {
+  return stableStringify(JSON.parse(JSON.stringify(payload)));
+}
+
+/**
+ * Klärt einen offenen `PendingWrite` gegen den frisch gelesenen Cloud-Stand (aufgerufen von `fetchRemote`, also vor jedem
+ * Abgleich und jeder Sicherung). Räumt ihn immer ab.
+ * `adopt` (Token UND Inhalt stimmen): unsere Schreibung ist angekommen – Metadaten wie nach `written` setzen, damit der
+ * Abgleich keinen Konflikt mit der eigenen Schreibung sieht; ist lokal seither nichts geändert, auch die Änderungsmarken löschen.
+ * Alles andere (`not-landed`, `conflict`, unklar): nichts tun – der normale Pfad entscheidet.
+ */
+function settlePendingWrite(
+  remote: { payload: AppData; updatedAt: number; token: string | null } | null,
+): void {
+  const pending = pendingWrite;
+  pendingWrite = null;
+  if (!pending || pending.scope !== scopeEpoch) return;
+  const remoteInfo =
+    remote && remote.token
+      ? { token: remote.token, fingerprint: payloadFingerprint(remote.payload) }
+      : null;
+  if (remote && !remoteInfo) return; // Token nicht lesbar: unklar → bisheriges Verhalten
+  if (resolvePendingWrite(pending.write, remoteInfo) !== "adopt" || !remote) return;
+  const local = getData();
+  const identical = payloadFingerprint(payloadOf(local)) === pending.write.fingerprint;
+  saveMeta({
+    lastSyncedAt: remote.updatedAt,
+    remoteSeenAt: remote.updatedAt,
+    ...(identical
+      ? {
+          localChangedAt: null,
+          localWorkChangedAt: null,
+          localWorkFingerprint: workFingerprint(local),
+        }
+      : {}),
+    wizardPendingFirstSync: false,
+  });
+  if (identical) markBackup();
+}
+
+/**
  * Race a cloud I/O promise against SYNC_TIMEOUT_MS so a hung network never
  * leaves UI status stuck on "syncing".
  */
@@ -588,12 +641,14 @@ async function push(
   // Phase 5.26 (R-4): bedingtes Schreiben (Compare-and-Swap) statt blindem `upsert`: ein vorhandener Stand wird nur
   // ersetzt, wenn `updated_at` noch genau dem beobachteten Token entspricht; ohne beobachtete Zeile wird eingefügt.
   // Ältere App-Versionen und direkte API-Aufrufer schreiben weiterhin blind (siehe cloud-cas.ts, GRENZEN).
+  const payload = payloadOf(data);
+  const token = nextToken(observedToken);
   const outcome = await casWrite({
     table: supabase.from("backups") as unknown as BackupsTable,
     userId,
     observedToken,
-    payload: payloadOf(data),
-    token: nextToken(observedToken),
+    payload,
+    token,
   });
   // Post-await-Guard: Konto/Scope gewechselt oder der Sync-Lauf wurde bereits
   // abgebrochen (z. B. Timeout) → keine Meta, kein markBackup, kein "synced".
@@ -602,6 +657,18 @@ async function push(
   if (outcome.kind === "account-gone") {
     accountGoneScope = scopeEpoch;
     throw new AccountGoneError();
+  }
+  if (outcome.kind === "ambiguous") {
+    // R6: Ergebnis unklar – merken, damit der nächste Abgleich die eigene Schreibung nicht als Konflikt wertet.
+    pendingWrite = {
+      scope: scopeEpoch,
+      write: {
+        observedToken,
+        attemptedToken: token,
+        fingerprint: payloadFingerprint(payload),
+        at: Date.now(),
+      },
+    };
   }
   if (outcome.kind !== "written") throw new Error(t("error.sync"), { cause: outcome });
   const ts = outcome.updatedAtMs;
@@ -636,19 +703,26 @@ async function fetchRemote(): Promise<{
   token: string | null;
 } | null> {
   if (!userId) throw new Error(t("error.notSignedIn"));
+  const scopeAtStart = scopeEpoch;
   const { data, error } = await supabase
     .from("backups")
     .select("payload, updated_at")
     .eq("user_id", userId)
     .maybeSingle();
   if (error) throw error;
-  if (!data?.payload) return null;
-  if (!isValidPayload(data.payload)) throw new Error(t("error.syncPayload"));
-  return {
-    payload: data.payload as unknown as AppData,
-    updatedAt: data.updated_at ? new Date(data.updated_at).getTime() : 0,
-    token: typeof data.updated_at === "string" && data.updated_at !== "" ? data.updated_at : null,
-  };
+  const remote =
+    data?.payload && isValidPayload(data.payload)
+      ? {
+          payload: data.payload as unknown as AppData,
+          updatedAt: data.updated_at ? new Date(data.updated_at).getTime() : 0,
+          token:
+            typeof data.updated_at === "string" && data.updated_at !== "" ? data.updated_at : null,
+        }
+      : null;
+  if (data?.payload && !remote) throw new Error(t("error.syncPayload"));
+  // R6: ein offener, zuvor unklarer Schreibversuch wird hier geklärt – nur, wenn der Scope seit Beginn des Lesens gleich blieb.
+  if (scopeAtStart === scopeEpoch) settlePendingWrite(remote);
+  return remote;
 }
 
 
@@ -1148,6 +1222,7 @@ function switchLocalScope(scope: StorageScope): void {
   const changed = activateScope(scope);
   if (!changed && metaKey === metaKeyFor(scope)) return;
   scopeEpoch += 1;
+  pendingWrite = null; // R6: ein unklarer Schreibversuch gehört nur zum bisherigen Scope
   cancelPendingSync();
   loadMetaForActiveScope();
   setState({ status: "idle", pending: false, message: null, lastSyncedAt: meta.lastSyncedAt });
@@ -1168,6 +1243,7 @@ function releaseSession(event: string): void {
     leaveAccountScope();
   } else if (hadUser) {
     scopeEpoch += 1;
+    pendingWrite = null; // R6: ein unklarer Schreibversuch gehört nur zum bisherigen Scope
     cancelPendingSync();
   }
 }
