@@ -56,7 +56,6 @@ import {
   type WeekPeriod,
 } from "@/lib/minijob/period";
 import { payrollTotals } from "@/lib/minijob/payroll";
-import { canExport, type ExportFormat } from "@/lib/minijob/premium";
 import { sollHoursFor, summarizeHours } from "@/lib/minijob/hours-summary";
 import { makeResolver } from "@/lib/minijob/resolve";
 import { avgHourlyRate } from "@/lib/minijob/stats-avg-rate";
@@ -100,6 +99,8 @@ export const Route = createFileRoute("/statistik")({
 
 type PeriodKind = "woche" | "monat" | "jahr";
 type ChartMode = "stunden" | "verdienst";
+
+type ExportFormat = "pdf" | "xlsx";
 
 function StatsPage() {
   const { t } = useT();
@@ -227,19 +228,11 @@ function StatsPage() {
     ...sickExportFields(settings, shifts),
   };
 
-  /** Eine Regel für alle Exporte: Excel (Liste und Jahresbericht) nur mit Premium, PDF frei. */
-  function exportAllowed(format: ExportFormat): boolean {
-    if (canExport(settings, format)) return true;
-    toast.error(t("premium.title"), { description: t("premium.excel") });
-    return false;
-  }
-
   function doExport(kind: ExportFormat, list: Shift[], title: string, soll: number | null) {
     if (list.length === 0) {
       toast.error(t("stats.toast.noData"));
       return;
     }
-    if (!exportAllowed(kind)) return;
     const exportCtx = { ...ctx, sollHours: soll };
     if (kind === "xlsx") exportXlsx(list, title, exportCtx);
     else exportPdf(list, title, exportCtx);
@@ -251,7 +244,6 @@ function StatsPage() {
       toast.error(t("stats.toast.noData"));
       return;
     }
-    if (!exportAllowed(kind)) return;
     if (kind === "pdf") exportAnnualPdf(annualReport);
     else exportAnnualXlsx(annualReport);
     toast.success(t("stats.toast.exportSuccess"));

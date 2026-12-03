@@ -57,8 +57,6 @@ const SAME_AS_DE: Record<"ru" | "tr" | "pl", Record<string, string>> = {
   ru: {
     "app.name": "Eigenname",
     "label.none": "Gedankenstrich",
-    "premium.badge": "Produktname",
-    "premium.settingsTitle": "Produktname",
     "job.percent": "Symbol %",
     "stats.week.compare.percentValue": "Zahl + %",
     "stats.axis.earnings": "Symbol €",
@@ -66,8 +64,6 @@ const SAME_AS_DE: Record<"ru" | "tr" | "pl", Record<string, string>> = {
   tr: {
     "app.name": "Eigenname",
     "label.none": "Gedankenstrich",
-    "premium.badge": "Produktname",
-    "premium.settingsTitle": "Produktname",
     "job.percent": "Symbol %",
     "stats.axis.earnings": "Symbol €",
     "a11y.size.m": "tr: „Normal“ gleich geschrieben",
@@ -80,8 +76,6 @@ const SAME_AS_DE: Record<"ru" | "tr" | "pl", Record<string, string>> = {
   pl: {
     "app.name": "Eigenname",
     "label.none": "Gedankenstrich",
-    "premium.badge": "Produktname",
-    "premium.settingsTitle": "Produktname",
     "job.percent": "Symbol %",
     "stats.axis.earnings": "Symbol €",
     "stats.axis.hours": "Einheit h",

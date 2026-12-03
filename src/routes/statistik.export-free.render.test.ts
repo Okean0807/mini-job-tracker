@@ -1,9 +1,6 @@
 /**
- * Einheitliche Exportregel in der Statistik: Excel (Monatsliste, Jahresliste, Jahresbericht) nur
- * mit Premium, PDF immer. Geprüft am echten Aufrufort (StatsPage) mit den echten Klick-Handlern.
- *
- * Hinweis: `settings.premium` ist ein lokales Flag – diese Regel ist eine Produktregel der Oberfläche,
- * kein serverseitiger Schutz (die Dateien entstehen im Browser).
+ * D-23: Premium ist entfernt – Excel (Monatsliste, Jahresliste, Jahresbericht) und PDF laufen immer,
+ * unabhängig vom veralteten Flag `settings.premium`. Geprüft am echten Aufrufort (StatsPage).
  */
 import { act, createElement, type ComponentType } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -34,7 +31,6 @@ vi.mock("@/lib/minijob/store", async (importOriginal) => {
 import { tl } from "@/lib/i18n";
 import { exportAnnualPdf, exportAnnualXlsx } from "@/lib/minijob/annual-export";
 import { exportPdf, exportXlsx } from "@/lib/minijob/export";
-import { canExport } from "@/lib/minijob/premium";
 import { B4_JOBS, B4_SETTINGS, work } from "@/lib/minijob/__fixtures__/stats-legal-limit";
 import { Route } from "./statistik";
 
@@ -104,53 +100,32 @@ afterEach(() => {
   container.remove();
 });
 
-describe("canExport (reine Regel)", () => {
-  it("PDF immer, Excel nur mit Premium", () => {
-    expect(canExport({ premium: false }, "pdf")).toBe(true);
-    expect(canExport({}, "pdf")).toBe(true);
-    expect(canExport({ premium: false }, "xlsx")).toBe(false);
-    expect(canExport({}, "xlsx")).toBe(false);
-    expect(canExport({ premium: true }, "xlsx")).toBe(true);
-  });
-});
-
-describe("ohne Premium: jeder Excel-Export blockiert, mit sichtbarem Hinweis; PDF läuft", () => {
-  it("Monat: Listen-Excel blockiert, Listen-PDF erlaubt", () => {
+describe("Export ist immer frei (auch bei settings.premium=false)", () => {
+  it("Monat: Listen-Excel und Listen-PDF laufen, kein Hinweis", () => {
     render(false);
     click(LIST_XLSX);
-    expect(exportXlsx).not.toHaveBeenCalled();
-    expect(toastMock.error).toHaveBeenCalledWith(t("premium.title"), {
-      description: t("premium.excel"),
-    });
+    expect(exportXlsx).toHaveBeenCalledTimes(1);
     click(LIST_PDF);
     expect(exportPdf).toHaveBeenCalledTimes(1);
+    expect(toastMock.error).not.toHaveBeenCalled();
   });
 
-  it("Jahr: Listen-Excel UND Jahresbericht-Excel blockiert, beide PDF erlaubt", () => {
+  it("Jahr: Listen-Excel und Jahresbericht-Excel/PDF laufen", () => {
     render(false);
     openYear();
     click(LIST_XLSX);
     click(ANNUAL_XLSX);
-    expect(exportXlsx).not.toHaveBeenCalled();
-    expect(exportAnnualXlsx).not.toHaveBeenCalled();
-    expect(toastMock.error).toHaveBeenCalledTimes(2);
-    click(LIST_PDF);
     click(ANNUAL_PDF);
-    expect(exportPdf).toHaveBeenCalledTimes(1);
+    expect(exportXlsx).toHaveBeenCalledTimes(1);
+    expect(exportAnnualXlsx).toHaveBeenCalledTimes(1);
     expect(exportAnnualPdf).toHaveBeenCalledTimes(1);
+    expect(toastMock.error).not.toHaveBeenCalled();
   });
-});
 
-describe("mit Premium: alle Exporte laufen", () => {
-  it("Monat und Jahr", () => {
+  it("veraltetes Flag premium=true ändert nichts", () => {
     render(true);
     click(LIST_XLSX);
     expect(exportXlsx).toHaveBeenCalledTimes(1);
-    openYear();
-    click(LIST_XLSX);
-    click(ANNUAL_XLSX);
-    expect(exportXlsx).toHaveBeenCalledTimes(2);
-    expect(exportAnnualXlsx).toHaveBeenCalledTimes(1);
     expect(toastMock.error).not.toHaveBeenCalled();
   });
 });

@@ -400,7 +400,7 @@ export interface Settings {
   biometricCredentialId?: string;
   autoBackup: boolean;
   language: Lang;
-  /** Premium freigeschaltet (mehrere Jobs, KI, Cloud, Excel) */
+  /** @deprecated D-23, ignoriert. Premium ist entfernt; alte Daten mit diesem Feld werden ohne Migration geladen. */
   premium?: boolean;
   onboarded: boolean;
   /**

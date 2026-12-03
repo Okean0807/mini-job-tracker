@@ -177,8 +177,7 @@ describe("Statistik (Seite): Jahresgrenze unabhängig vom Job-Filter", () => {
   });
 
   it("Jahresbericht-Export (PDF/XLSX) bleibt gefiltert; keine Bericht-Tab-UI", () => {
-    // Excel ist Premium (einheitliche Exportregel) – für den XLSX-Aufruf Premium aktivieren.
-    setData({ settings: { ...B4_SETTINGS, premium: true } });
+    setData({});
     render();
     openTab(t("stats.tab.year"));
     const tabs = [...container.querySelectorAll('[role="tab"]')].map((el) =>
@@ -190,7 +189,6 @@ describe("Statistik (Seite): Jahresgrenze unabhängig vom Job-Filter", () => {
     expect(tabs).not.toContain(t("stats.tab.jobs"));
 
     const resolve = makeResolver(B4_JOBS, B4_SETTINGS);
-    const premiumSettings = { ...B4_SETTINGS, premium: true };
     const cases = [
       [t("stats.allJobs"), "alle"],
       ["Minijob A", "MA"],
@@ -206,7 +204,7 @@ describe("Statistik (Seite): Jahresgrenze unabhängig vom Job-Filter", () => {
       const shown = jobId === "alle" ? B4_SHIFTS : B4_SHIFTS.filter((s) => s.jobId === jobId);
       // Der Bericht (inkl. Soll) folgt dem Job-Filter.
       const scope = jobId === "alle" ? B4_JOBS : B4_JOBS.filter((j) => j.id === jobId);
-      const base = buildAnnualReport(shown, scope, premiumSettings, 2026, resolve);
+      const base = buildAnnualReport(shown, scope, B4_SETTINGS, 2026, resolve);
       expect(vi.mocked(exportAnnualPdf)).toHaveBeenCalledTimes(1);
       expect(vi.mocked(exportAnnualXlsx)).toHaveBeenCalledTimes(1);
       // Werte bleiben gefiltert; nur das O4-Flag kommt aus den ungefilterten Daten

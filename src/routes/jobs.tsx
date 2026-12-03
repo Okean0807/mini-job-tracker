@@ -25,7 +25,6 @@ import {
   updateSettings,
   useAppData,
 } from "@/lib/minijob/store";
-import { canAddJob } from "@/lib/minijob/premium";
 import { primaryWorkMode } from "@/lib/minijob/work-mode";
 import { needsEmploymentTypeReview } from "@/lib/minijob/legal/employment";
 import { type Job } from "@/lib/minijob/types";
@@ -154,20 +153,11 @@ function JobsPage() {
           <Button
             className="w-full"
             onClick={() => {
-              if (!canAddJob(settings, jobs.length)) {
-                toast.error(t("premium.title"), { description: t("premium.multiJob") });
-                return;
-              }
               setEditing(null);
               setOpen(true);
             }}
           >
             <Plus className="size-4" /> {t("job.add")}
-            {!canAddJob(settings, jobs.length) ? (
-              <span className="rounded-full bg-primary-foreground px-2 py-0.5 text-[10px] font-semibold text-primary">
-                {t("premium.badge")}
-              </span>
-            ) : null}
           </Button>
         </TabsContent>
 
