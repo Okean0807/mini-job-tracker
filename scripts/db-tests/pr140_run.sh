@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Behavioural tests for PR #140 (consume_ai_rate_limit). NOT part of CI.
-# Runs ONLY against an isolated local PostgreSQL reached via a unix socket
-# (PGHOST must be a directory; TCP hosts are refused). Never point this at prod.
-# Usage: PGHOST=/tmp/pg140/sock PGPORT=55417 scripts/db-tests/pr140_run.sh [function.sql]
+# Runs ONLY against the throwaway cluster created by f1_isolated_run.sh (BL-9): it creates a database and DROPS the
+# roles anon/authenticated/service_role/tester, which is destructive on a real local cluster. Start it through
+# scripts/db-tests/f1_isolated_run.sh; a direct run is refused (exit 3) before any change.
+# Direct use is only possible by exporting F1_ISOLATED_RUN_DIR of a live f1_isolated_run.sh run (see README).
 #   ONLY_CONCURRENCY=1 skips the functional cases (e.g. to compare an older body).
 #   function.sql defaults to supabase/migrations/20261014100000_p2_ai_rate_limit_server_clock.sql (F-1)
 set -euo pipefail
@@ -10,6 +11,19 @@ cd "$(git rev-parse --show-toplevel)"
 : "${PGHOST:?set PGHOST to the local socket directory}"
 [[ -d "$PGHOST" ]] || { echo "refusing: PGHOST must be a local socket directory"; exit 2; }
 export PGUSER=postgres
+
+# BL-9 guard: refuse to run unless started by f1_isolated_run.sh on its own cluster (exit 3, nothing changed).
+refuse() { echo "REFUSED (exit 3): $1"; echo "pr140_run.sh drops roles and creates databases; run it only via scripts/db-tests/f1_isolated_run.sh"; exit 3; }
+RUN_DIR=${F1_ISOLATED_RUN_DIR:-}
+[[ -n "$RUN_DIR" ]] || refuse "F1_ISOLATED_RUN_DIR is not set (not started by f1_isolated_run.sh)"
+[[ "$RUN_DIR" == /tmp/f1run-* && "$RUN_DIR" != *..* && -d "$RUN_DIR" ]] || refuse "F1_ISOLATED_RUN_DIR is not an existing /tmp/f1run-* directory"
+[[ -f "$RUN_DIR/.f1run-marker" ]] || refuse "run marker missing in $RUN_DIR"
+read -r M_ID M_PID _ < "$RUN_DIR/.f1run-marker" || true
+[[ "$M_ID" == "$(basename "$RUN_DIR")" && "$M_PID" =~ ^[0-9]+$ ]] || refuse "run marker does not match $RUN_DIR"
+kill -0 "$M_PID" 2>/dev/null || refuse "the run that created $RUN_DIR is no longer alive (pid $M_PID)"
+[[ "$PGHOST" == "$RUN_DIR/sock" ]] || refuse "PGHOST is not the socket of $RUN_DIR"
+DATA_DIR=$(psql -qXAt -d postgres -c "select current_setting('data_directory')" 2>/dev/null) || refuse "cannot read data_directory from the server"
+[[ "$DATA_DIR" == "$RUN_DIR/data" ]] || refuse "server data_directory ($DATA_DIR) is not inside $RUN_DIR"
 FUNC=${1:-supabase/migrations/20261014100000_p2_ai_rate_limit_server_clock.sql}
 DB=pr140_$$
 D=scripts/db-tests
