@@ -40,12 +40,7 @@ export function GoalsCard({ goals, jobs }: { goals: GoalProgress[]; jobs: Job[] 
         <ul className="mt-3 space-y-4">
           {goals.map((g) => (
             <li key={g.goal.id}>
-              <button
-                type="button"
-                onClick={() => openEdit(g.goal)}
-                className="w-full text-left"
-                aria-label={g.goal.name}
-              >
+              <button type="button" onClick={() => openEdit(g.goal)} className="w-full text-left">
                 <div className="flex items-baseline justify-between gap-2 text-sm">
                   <span className="truncate font-medium">
                     {g.goal.name}
@@ -63,6 +58,7 @@ export function GoalsCard({ goals, jobs }: { goals: GoalProgress[]; jobs: Job[] 
                   </span>
                 </div>
                 <Progress
+                  aria-label={g.goal.name}
                   value={Math.min(100, Math.round(g.share))}
                   className={cn("mt-1.5 h-2.5", g.reached && "[&>div]:bg-primary")}
                 />
@@ -82,9 +78,7 @@ export function GoalsCard({ goals, jobs }: { goals: GoalProgress[]; jobs: Job[] 
                 </p>
                 {!g.reached && g.daysLeft !== undefined ? (
                   <p className="text-xs text-muted-foreground tabular-nums">
-                    {g.daysLeft < 0
-                      ? t("goal.overdue")
-                      : t("goal.daysLeft", { days: g.daysLeft })}
+                    {g.daysLeft < 0 ? t("goal.overdue") : t("goal.daysLeft", { days: g.daysLeft })}
                     {g.perMonth
                       ? ` · ${t("goal.perMonth", { amount: formatEuro(g.perMonth) })}`
                       : ""}

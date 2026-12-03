@@ -16,8 +16,14 @@ import { signInWithOAuthProvider } from "@/lib/minijob/oauth-sign-in";
 import { deleteMyAccount } from "@/lib/minijob/account-delete";
 import { markOAuthPending } from "@/lib/minijob/storage-scope";
 import { LocalDataImportSection } from "@/components/minijob/LocalDataImport";
-import { formatDateDE, formatEuro, formatHours, isoDate } from "@/lib/minijob/calc";
-import { monthlyHoursLimit, monthlyLimitOf, yearlyLimitOf } from "@/lib/minijob/limits";
+import { formatDate, formatDateDE, formatEuro, formatHours, isoDate } from "@/lib/minijob/calc";
+import { defaultRateBelowMinimum } from "@/lib/minijob/wage-compliance";
+import {
+  minijobHoursLimits,
+  monthlyHoursLimit,
+  monthlyLimitOf,
+  yearlyLimitOf,
+} from "@/lib/minijob/limits";
 import {
   backupNow,
   forceFailStuckSync,
@@ -30,7 +36,7 @@ import {
 } from "@/lib/minijob/cloud";
 
 import { downloadText, shiftsToCsv } from "@/lib/minijob/csv";
-import { exportXlsx } from "@/lib/minijob/export";
+import { exportXlsx, sickExportFields } from "@/lib/minijob/export";
 import { holidaysFor } from "@/lib/minijob/holidays";
 import {
   getLastBackupAt,
@@ -89,8 +95,10 @@ export const Route = createFileRoute("/einstellungen")({
 });
 
 function SettingsPage() {
-  const { settings, shifts } = useAppData();
+  const { settings, shifts, jobs } = useAppData();
   const { t } = useT();
+  // Stundengrenze je Minijob nach eigenem Satz; ohne Minijob nur Orientierung am Standardsatz.
+  const perJobHours = minijobHoursLimits(jobs, settings);
   const [pinSetupOpen, setPinSetupOpen] = useState(false);
   const [pinDraft, setPinDraft] = useState("");
   const [pinConfirm, setPinConfirm] = useState("");
@@ -150,6 +158,7 @@ function SettingsPage() {
               step="0.5"
               onCommit={(v) => updateSettings({ defaultRate: v })}
             />
+            <DefaultRateMinimumNote rate={settings.defaultRate} />
             {settings.limitAuto ? (
               <div className="rounded-xl border bg-muted/40 p-3">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
@@ -197,12 +206,29 @@ function SettingsPage() {
                   <Lock className="size-3.5" />
                   {t("set.limits.auto")}
                 </div>
-                <div className="mt-2 flex items-center justify-between gap-2 text-sm">
-                  <span className="text-muted-foreground">{t("set.defaults.hoursLimit")}</span>
-                  <span className="font-semibold tabular-nums">
-                    {formatHours(monthlyHoursLimit(settings))}
-                  </span>
-                </div>
+                {perJobHours.length > 0 ? (
+                  <ul className="mt-2 space-y-1 text-sm" aria-label={t("set.limits.hoursPerJob")}>
+                    {perJobHours.map((h) => (
+                      <li key={h.jobId} className="flex items-center justify-between gap-2">
+                        <span className="min-w-0 truncate text-muted-foreground">
+                          {t("set.limits.hoursForJob", { job: h.name, rate: formatEuro(h.rate) })}
+                        </span>
+                        <span className="font-semibold tabular-nums">{formatHours(h.hours)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="mt-2 flex items-center justify-between gap-2 text-sm">
+                    <span className="text-muted-foreground">
+                      {t("set.limits.hoursAtDefaultRate", {
+                        rate: formatEuro(settings.defaultRate),
+                      })}
+                    </span>
+                    <span className="font-semibold tabular-nums">
+                      {formatHours(monthlyHoursLimit(settings))}
+                    </span>
+                  </div>
+                )}
               </div>
             ) : (
               <NumberField
@@ -231,7 +257,11 @@ function SettingsPage() {
                       : {
                           hoursLimitMonthly:
                             settings.hoursLimitMonthly ||
-                            Math.round(monthlyHoursLimit(settings) * 100) / 100,
+                            Math.round(
+                              (perJobHours.length === 1
+                                ? perJobHours[0]!.hours
+                                : monthlyHoursLimit(settings)) * 100,
+                            ) / 100,
                         }),
                   })
                 }
@@ -284,7 +314,10 @@ function SettingsPage() {
                 ))}
               </select>
             </div>
-            <ul className="max-h-40 space-y-1 overflow-y-auto text-xs text-muted-foreground">
+            <ul
+              tabIndex={0}
+              className="max-h-40 space-y-1 overflow-y-auto text-xs text-muted-foreground"
+            >
               {holidaysFor(new Date().getFullYear(), settings.bundesland).map((h) => (
                 <li key={h.date} className="flex justify-between">
                   <span>{h.name}</span>
@@ -1345,6 +1378,8 @@ function DataMigration({ shiftCount }: { shiftCount: number }) {
               bundesland: settings.bundesland,
               defaultRate: settings.defaultRate,
               supplements: settings.supplements,
+              // Volle Historie + O-2-Bestätigungen wie in der App (QA P3-R3-144-a).
+              ...sickExportFields(settings, shifts),
             });
             toast.success(t("set.migration.excelExported"));
           }}
@@ -1354,5 +1389,27 @@ function DataMigration({ shiftCount }: { shiftCount: number }) {
       </div>
       <p className="text-xs text-muted-foreground">{t("set.migration.importUnavailable")}</p>
     </Section>
+  );
+}
+
+/**
+ * QA P3-INT-143-c: Nur ein Hinweis – der gespeicherte Standard-Stundenlohn
+ * wird nie automatisch angepasst (B6-1: bestehende Sätze bleiben unverändert).
+ */
+function DefaultRateMinimumNote({ rate }: { rate: number }) {
+  const { t } = useT();
+  const below = defaultRateBelowMinimum(rate, isoDate(new Date()));
+  if (!below) return null;
+  return (
+    <p
+      className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-900 dark:text-amber-200"
+      data-testid="default-rate-below-minimum"
+      data-from={below.from}
+    >
+      {t("set.defaults.rateBelowMinimum", {
+        date: formatDate(below.from),
+        min: formatEuro(below.minimum),
+      })}
+    </p>
   );
 }

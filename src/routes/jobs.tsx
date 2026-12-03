@@ -97,53 +97,57 @@ function JobsPage() {
           {jobs.map((job) => {
             const count = shifts.filter((s) => s.jobId === job.id).length;
             return (
-              <button
+              <div
                 key={job.id}
-                type="button"
-                onClick={() => {
-                  setEditing(job);
-                  setOpen(true);
-                }}
-                className="flex w-full items-center gap-3 rounded-2xl border bg-card p-4 text-left shadow-card"
+                className="flex w-full items-center gap-3 rounded-2xl border bg-card p-4 shadow-card"
               >
-                <span
-                  className="size-10 shrink-0 rounded-xl"
-                  style={{ backgroundColor: job.color }}
-                  aria-hidden
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{job.name}</p>
-                  {needsEmploymentTypeReview(job) ? (
-                    <Badge variant="outline" className="mt-1 border-accent text-accent-foreground">
-                      {t("job.employmentTypeMissing")}
-                    </Badge>
-                  ) : null}
-                  <p className="truncate text-xs text-muted-foreground">
-                    {t("mode." + job.mode)} · {formatEuro(job.rate ?? settings.defaultRate)}
-                    {t("job.perHour")}
-                    {job.mode === "fest"
-                      ? ` · ${t("job.hoursPerWeek", { hours: weeklyPlanHours(job).toFixed(1) })}`
-                      : ""}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {t(count === 1 ? "job.entries_one" : "job.entries_other", { count })}
-                    {settings.activeJobId === job.id ? t("job.activeSuffix") : ""}
-                  </p>
-                </div>
-                <span
-                  role="button"
-                  tabIndex={0}
-                  onClick={(e) => {
-                    e.stopPropagation();
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditing(job);
+                    setOpen(true);
+                  }}
+                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                >
+                  <span
+                    className="size-10 shrink-0 rounded-xl"
+                    style={{ backgroundColor: job.color }}
+                    aria-hidden
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{job.name}</p>
+                    {needsEmploymentTypeReview(job) ? (
+                      <Badge
+                        variant="outline"
+                        className="mt-1 border-accent text-accent-foreground"
+                      >
+                        {t("job.employmentTypeMissing")}
+                      </Badge>
+                    ) : null}
+                    <p className="truncate text-xs text-muted-foreground">
+                      {t("mode." + job.mode)} · {formatEuro(job.rate ?? settings.defaultRate)}
+                      {t("job.perHour")}
+                      {job.mode === "fest"
+                        ? ` · ${t("job.hoursPerWeek", { hours: weeklyPlanHours(job).toFixed(1) })}`
+                        : ""}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {t(count === 1 ? "job.entries_one" : "job.entries_other", { count })}
+                      {settings.activeJobId === job.id ? t("job.activeSuffix") : ""}
+                    </p>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
                     updateSettings({ activeJobId: job.id });
                     toast.success(t("job.setActiveToast", { name: job.name }));
                   }}
-                  onKeyDown={(e) => e.stopPropagation()}
-                  className="rounded-lg border px-2 py-1 text-xs"
+                  className="shrink-0 rounded-lg border px-2 py-1 text-xs"
                 >
                   {t("job.setActive")}
-                </span>
-              </button>
+                </button>
+              </div>
             );
           })}
 
@@ -160,7 +164,7 @@ function JobsPage() {
           >
             <Plus className="size-4" /> {t("job.add")}
             {!canAddJob(settings, jobs.length) ? (
-              <span className="rounded-full bg-primary-foreground/20 px-2 py-0.5 text-[10px] font-semibold">
+              <span className="rounded-full bg-primary-foreground px-2 py-0.5 text-[10px] font-semibold text-primary">
                 {t("premium.badge")}
               </span>
             ) : null}

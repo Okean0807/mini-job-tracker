@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 
 // Static guard for the F-1 migration (moved into supabase/migrations after the
 // isolated PG 17.6 author DB run, t604). Behaviour (limits, boundaries, races) is
-// verified against an isolated PostgreSQL by
-// scripts/db-tests/pr140_run.sh (not CI).
+// verified against an isolated PostgreSQL by scripts/db-tests/f1_isolated_run.sh /
+// pr140_run.sh (not CI).
 const FILE = "supabase/migrations/20261014100000_p2_ai_rate_limit_server_clock.sql";
 const raw = readFileSync(FILE, "utf8");
 

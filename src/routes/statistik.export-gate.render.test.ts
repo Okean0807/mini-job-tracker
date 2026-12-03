@@ -21,7 +21,11 @@ vi.mock("@/lib/minijob/annual-export", () => ({
   exportAnnualPdf: vi.fn(),
   exportAnnualXlsx: vi.fn(),
 }));
-vi.mock("@/lib/minijob/export", () => ({ exportPdf: vi.fn(), exportXlsx: vi.fn() }));
+vi.mock("@/lib/minijob/export", async (importOriginal) => {
+  // sickExportFields (G5) bleibt echt: Statistik baut damit den Export-Kontext.
+  const actual = await importOriginal<typeof import("@/lib/minijob/export")>();
+  return { ...actual, exportPdf: vi.fn(), exportXlsx: vi.fn() };
+});
 vi.mock("@/lib/minijob/store", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/minijob/store")>();
   return { ...actual, useAppData: () => state.data };
