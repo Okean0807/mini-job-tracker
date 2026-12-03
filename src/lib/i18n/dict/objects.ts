@@ -5,7 +5,7 @@ export const objectsDict: Bundle = {
   de: {
     "object.title": "Objekte",
     "object.empty": "Noch kein Objekt. Speichere Adressen für den schnellen Zugriff.",
-    "object.new": "+ Neues Objekt",
+    "object.new": "Neues Objekt",
     "object.edit": "Objekt bearbeiten",
     "object.name": "Name",
     "object.namePh": "z. B. Objekt Nord",
@@ -29,7 +29,7 @@ export const objectsDict: Bundle = {
   en: {
     "object.title": "Sites",
     "object.empty": "No sites yet. Save addresses for quick reuse.",
-    "object.new": "+ New site",
+    "object.new": "New site",
     "object.edit": "Edit site",
     "object.name": "Name",
     "object.namePh": "e.g. North site",
@@ -53,7 +53,7 @@ export const objectsDict: Bundle = {
   ru: {
     "object.title": "Объекты",
     "object.empty": "Объектов пока нет. Сохраните адреса для быстрого выбора.",
-    "object.new": "+ Новый объект",
+    "object.new": "Новый объект",
     "object.edit": "Изменить объект",
     "object.name": "Название",
     "object.namePh": "напр. Объект Север",
@@ -76,7 +76,7 @@ export const objectsDict: Bundle = {
   tr: {
     "object.title": "Nesneler",
     "object.empty": "Henüz nesne yok. Hızlı seçim için adresleri kaydedin.",
-    "object.new": "+ Yeni nesne",
+    "object.new": "Yeni nesne",
     "object.edit": "Nesneyi düzenle",
     "object.name": "Ad",
     "object.namePh": "örn. Kuzey nesnesi",
@@ -99,7 +99,7 @@ export const objectsDict: Bundle = {
   pl: {
     "object.title": "Obiekty",
     "object.empty": "Brak obiektów. Zapisz adresy do szybkiego wyboru.",
-    "object.new": "+ Nowy obiekt",
+    "object.new": "Nowy obiekt",
     "object.edit": "Edytuj obiekt",
     "object.name": "Nazwa",
     "object.namePh": "np. Obiekt Północ",

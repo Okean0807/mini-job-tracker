@@ -219,7 +219,7 @@ function DashboardPage() {
             <StatCard
               label={t("dash.avgRate")}
               value={formatEuro(avg)}
-              hint={t("label.entries", { count: monthShifts.length })}
+              hint={t("dash.avgRateHint", { count: monthShifts.length })}
               icon={TrendingUp}
             />
             <StatCard

@@ -1764,7 +1764,7 @@ export function ShiftDialog({
                         data-testid="object-create"
                         onClick={() => openObjectDialog(null)}
                       >
-                        {t("object.new")}
+                        <Plus className="size-4" aria-hidden /> {t("object.new")}
                       </Button>
                     )}
                     {hasObjectData ? (
