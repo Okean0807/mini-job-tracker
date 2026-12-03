@@ -1,4 +1,4 @@
-# ai_rate_limits — RLS audit (read-only, Production `jauzsejxdfpnlgdtohuv`, 2026-10-12)
+# ai_rate_limits — RLS audit (read-only, Production `<PROD_REF>`, 2026-10-12)
 
 Status: finding documented; fix already exists as
 `supabase/pending/20260930220000_p1_ai_rate_limit_rls.sql` (NOT applied). No new migration.

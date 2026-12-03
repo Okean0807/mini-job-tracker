@@ -1,6 +1,6 @@
 # delete-account — Production validation (PR #133)
 
-Project `jauzsejxdfpnlgdtohuv`, commit `f65e5c8076e02ef660fe101d74da9f78d639b76e`.
+Project `<PROD_REF>`, commit `f65e5c8076e02ef660fe101d74da9f78d639b76e`.
 No secrets, tokens or personal data in this file.
 
 ## Deployed state (re-read 2026-10-12)

@@ -5,7 +5,7 @@ Status: migration `20261012160000_p2_documents_no_direct_client_write.sql` is in
 and the regular migration apply; production state is recorded below with the date of
 each read-only check.
 
-## Facts (read-only, Production `jauzsejxdfpnlgdtohuv`, 2026-10-12)
+## Facts (read-only, Production `<PROD_REF>`, 2026-10-12)
 
 - `storage.objects` policies for bucket `documents` (role `authenticated`):
   SELECT / INSERT / UPDATE / DELETE, all `auth.uid()::text = (storage.foldername(name))[1]`.
@@ -76,7 +76,7 @@ but not the current definition). The test checks rollback == 192515 (whitespace-
   `supabase.storage.from(BUCKET).upload(...)` + client insert to `functions.invoke("upload-document")`.
 - After applying the migration, only builds **older than a8d5023** (e.g. a stale PWA cache or an
   old Vercel deployment URL) would get **403** on upload. Current builds are unaffected.
-- Evidence (author-claimed, not re-verified by QA): the current production bundle of `mini-job-tracker-blue.vercel.app` (48 JS chunks
+- Evidence (author-claimed, not re-verified by QA): the current production bundle of `<PROD_ALIAS>` (48 JS chunks
   fetched read-only, 2026-10-12) references `upload-document` (chunk `dokumente-*.js`) and contains
   no `.from(x).upload(` / `createSignedUploadUrl` / `uploadToSignedUrl` call.
 - Old deployment URLs were not enumerated; whether any is still served/cached is UNKNOWN.
