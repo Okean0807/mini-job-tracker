@@ -139,7 +139,7 @@ export async function reverseGeocodeGerman(
       headers: {
         Accept: "application/json",
         // Nominatim usage policy: identify the application.
-        "User-Agent": "MiniJobCompanion/1.0 (UX reverse-geocode; local app)",
+        "User-Agent": "MiniJobTracker/1.0 (UX reverse-geocode; local app)",
       },
     });
     if (!res.ok) return null;
