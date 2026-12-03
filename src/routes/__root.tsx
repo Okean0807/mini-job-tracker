@@ -33,7 +33,7 @@ import {
   useAppData,
 } from "../lib/minijob/store";
 import { useT } from "@/lib/i18n";
-import { applyAppearance } from "../lib/minijob/theme";
+import { applyAppearance, applyDocumentLang } from "../lib/minijob/theme";
 import { visible, type Feature } from "../lib/minijob/uimode";
 import { useAiAvailability } from "@/hooks/use-ai-availability";
 import { isNavItemAvailable } from "@/lib/ai/availability";
@@ -310,6 +310,12 @@ function RootComponent() {
     settings.reduceMotion,
     settings.uiMode,
   ]);
+
+  // BL-17: lang des Dokuments folgt der Oberflächensprache (Start, Wechsel in den Einstellungen, anderer Tab).
+  // SSR liefert weiterhin lang="de" (RootShell); der Wert wird erst nach der Hydration im Effekt gesetzt.
+  useEffect(() => {
+    applyDocumentLang(settings.language);
+  }, [settings.language]);
 
   const onLegalPage = isLegalPath(useRouterState({ select: (state) => state.location.pathname }));
 
