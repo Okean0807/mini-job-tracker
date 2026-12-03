@@ -216,6 +216,17 @@ export function mergeAppData(base: AppData, ours: AppData, theirs: AppData): App
     string,
     unknown
   >;
+  // BL-16: activeJobId darf nicht auf ein durch das Zusammenführen entfernte Job zeigen (Job im anderen Tab gelöscht) –
+  // Schlüssel entfernen, wie `deleteJob` es ohne Ersatz-Job tut; Verbraucher fallen dann auf das erste Job zurück.
+  // Ein Job, das in keinem Stand (base/ours) je existierte, ist nicht Ergebnis des Zusammenführens → unverändert.
+  const activeJobId = settings["activeJobId"];
+  if (
+    typeof activeJobId === "string" &&
+    !collections.jobs.some((j) => j.id === activeJobId) &&
+    [...base.jobs, ...ours.jobs].some((j) => j.id === activeJobId)
+  ) {
+    delete settings["activeJobId"];
+  }
   const confirmations = mergeSickConfirmationList(
     base.settings.sickContinuousConfirmations,
     ours.settings.sickContinuousConfirmations,
