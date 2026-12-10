@@ -76,6 +76,10 @@ describe("v1.0 ohne Cloud (D-29)", () => {
     expect(text).not.toContain(tl("de", "set.tabs.account"));
     expect(text).not.toContain(tl("de", "set.account.signIn.google"));
     expect(container.querySelector('[role="tab"][data-state]')).not.toBeNull();
+    // C5/D-31: dauerhafter Datenhinweis + Standort-Einwilligung in den Einstellungen
+    expect(container.querySelector('[data-testid="local-data-notice"]')).not.toBeNull();
+    expect(text).toContain(tl("de", "set.localData.hint"));
+    expect(container.querySelector('[data-testid="geo-consent-status"]')).not.toBeNull();
     expect(supabaseTouched.count).toBe(0);
   });
 

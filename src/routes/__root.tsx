@@ -25,6 +25,7 @@ import { shouldShowOnboardingWizard } from "@/lib/minijob/wizard-flow";
 import { initCloudSync, useSyncState } from "../lib/minijob/cloud";
 import { isCloudEnabled } from "../lib/minijob/feature-flags";
 import { initNotifications } from "../lib/minijob/notify";
+import { requestPersistentStorage } from "../lib/minijob/persist-storage";
 import {
   getData,
   isPersistFailed,
@@ -283,6 +284,7 @@ function RootComponent() {
       // D-29 (v1.0): ohne Cloud kein Abgleich, kein Supabase-Zugriff beim Start.
       if (isCloudEnabled()) initCloudSync();
       initNotifications();
+      void requestPersistentStorage();
       registerServiceWorker();
       setShowWizard(shouldShowOnboardingWizard(loaded, data.jobs));
     } catch (error) {
