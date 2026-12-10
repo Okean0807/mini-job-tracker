@@ -19,21 +19,30 @@ export interface FeatureOverrides {
   voice?: boolean;
 }
 
-let overrides: FeatureOverrides = {};
+/**
+ * Die Überschreibungen liegen auf `globalThis`, damit sie ein `vi.resetModules()`
+ * in Tests überstehen (frische Modulinstanz sieht dieselben Overrides).
+ */
+const OVERRIDES_KEY = "__mjFeatureOverridesForTest";
+type OverrideHost = { [OVERRIDES_KEY]?: FeatureOverrides };
+
+function currentOverrides(): FeatureOverrides {
+  return (globalThis as OverrideHost)[OVERRIDES_KEY] ?? {};
+}
 
 /** Nur für Tests: überschreibt Flags; `setFeatureOverridesForTest({})` stellt den Release-Stand wieder her. */
 export function setFeatureOverridesForTest(next: FeatureOverrides): void {
-  overrides = { ...next };
+  (globalThis as OverrideHost)[OVERRIDES_KEY] = { ...next };
 }
 
 export function isCloudEnabled(): boolean {
-  return overrides.cloud ?? CLOUD_FEATURES_ENABLED;
+  return currentOverrides().cloud ?? CLOUD_FEATURES_ENABLED;
 }
 
 export function isSickPayEstimateEnabled(): boolean {
-  return overrides.sickPay ?? SICK_PAY_ESTIMATE_ENABLED;
+  return currentOverrides().sickPay ?? SICK_PAY_ESTIMATE_ENABLED;
 }
 
 export function isVoiceInputEnabled(): boolean {
-  return overrides.voice ?? VOICE_INPUT_ENABLED;
+  return currentOverrides().voice ?? VOICE_INPUT_ENABLED;
 }

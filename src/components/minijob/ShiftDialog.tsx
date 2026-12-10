@@ -2141,12 +2141,21 @@ export function ShiftDialog({
                   <span className="text-muted-foreground">{t("shift.duration")}</span>
                   <span className="font-semibold tabular-nums">{durationText}</span>
                 </div>
-                <div className="mt-1 flex justify-between">
-                  <span className="text-muted-foreground">{t("label.earnings")}</span>
-                  <span className="font-semibold tabular-nums">
-                    {formatEuro(preview.total, locale)}
-                  </span>
-                </div>
+                {absencePreview.estimateSuppressed ? (
+                  <p
+                    className="mt-1 text-xs text-muted-foreground"
+                    data-testid="entry-sick-no-estimate"
+                  >
+                    {t("sick.noEstimate")}
+                  </p>
+                ) : (
+                  <div className="mt-1 flex justify-between">
+                    <span className="text-muted-foreground">{t("label.earnings")}</span>
+                    <span className="font-semibold tabular-nums">
+                      {formatEuro(preview.total, locale)}
+                    </span>
+                  </div>
+                )}
                 {absencePreview.notice ? (
                   <p
                     className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400"

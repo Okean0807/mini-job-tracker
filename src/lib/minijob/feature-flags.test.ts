@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   CLOUD_FEATURES_ENABLED,
@@ -10,10 +10,12 @@ import {
   setFeatureOverridesForTest,
 } from "./feature-flags";
 
-afterEach(() => setFeatureOverridesForTest({}));
+afterEach(() => setFeatureOverridesForTest({ sickPay: true }));
 
 describe("v1.0 Release-Flags (D-29, D-30, D-31)", () => {
   it("sind im Release-Stand alle aus", () => {
+    // Die Test-Setup-Datei schaltet sickPay für Alt-Tests ein → Release-Stand herstellen.
+    setFeatureOverridesForTest({});
     expect(CLOUD_FEATURES_ENABLED).toBe(false);
     expect(SICK_PAY_ESTIMATE_ENABLED).toBe(false);
     expect(VOICE_INPUT_ENABLED).toBe(false);
@@ -29,5 +31,12 @@ describe("v1.0 Release-Flags (D-29, D-30, D-31)", () => {
     expect(isSickPayEstimateEnabled()).toBe(false);
     setFeatureOverridesForTest({});
     expect(isCloudEnabled()).toBe(false);
+  });
+
+  it("Overrides überstehen vi.resetModules()", async () => {
+    setFeatureOverridesForTest({ sickPay: true });
+    vi.resetModules();
+    const fresh = await import("./feature-flags");
+    expect(fresh.isSickPayEstimateEnabled()).toBe(true);
   });
 });

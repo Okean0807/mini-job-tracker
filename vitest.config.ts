@@ -17,6 +17,7 @@ export default defineConfig({
           environment: "happy-dom",
           include: ["src/**/*.test.ts"],
           exclude: ["src/**/*.tz-la.test.ts"],
+          setupFiles: ["./src/test/legacy-sick-pay-setup.ts"],
         },
       },
       {
@@ -26,6 +27,7 @@ export default defineConfig({
           environment: "happy-dom",
           include: ["src/**/*.tz-la.test.ts"],
           env: { TZ: "America/Los_Angeles" },
+          setupFiles: ["./src/test/legacy-sick-pay-setup.ts"],
         },
       },
     ],

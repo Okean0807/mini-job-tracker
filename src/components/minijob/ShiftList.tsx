@@ -74,9 +74,13 @@ export function ShiftList({ shifts, jobs, resolve, onSelect, history }: ShiftLis
                 ) : null}
                 {s.kind !== "arbeit" ? (
                   <p className="mt-1 text-[11px] text-muted-foreground">
-                    {`${pay.paid ? t("pay.absencePaid") : t("pay.absenceUnpaid")} · ${t(`pay.reason.${pay.reason}`)}`}
-                    {pay.paid ? ` · ${formatHours(pay.paidAbsenceHours)} ${t("pay.absenceHours")}` : ""}
-                    {pay.estimated ? ` · ${t("pay.estimate")}` : ""}
+                    {pay.estimateSuppressed
+                      ? t("sick.noEstimate.short")
+                      : `${pay.paid ? t("pay.absencePaid") : t("pay.absenceUnpaid")} · ${t(`pay.reason.${pay.reason}`)}`}
+                    {pay.paid && !pay.estimateSuppressed
+                      ? ` · ${formatHours(pay.paidAbsenceHours)} ${t("pay.absenceHours")}`
+                      : ""}
+                    {pay.estimated && !pay.estimateSuppressed ? ` · ${t("pay.estimate")}` : ""}
                   </p>
                 ) : null}
                 {pay.notice ? (
@@ -88,7 +92,9 @@ export function ShiftList({ shifts, jobs, resolve, onSelect, history }: ShiftLis
                     {t(`pay.notice.${pay.notice}`)}
                   </p>
                 ) : null}
-                {s.note ? <p className="mt-1 truncate text-xs text-muted-foreground">{s.note}</p> : null}
+                {s.note ? (
+                  <p className="mt-1 truncate text-xs text-muted-foreground">{s.note}</p>
+                ) : null}
               </div>
               <div className="shrink-0 text-right">
                 <p className="font-semibold tabular-nums">{formatEuro(pay.earnings)}</p>
