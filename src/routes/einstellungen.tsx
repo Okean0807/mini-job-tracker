@@ -51,6 +51,7 @@ import {
   type BiometricCapability,
 } from "@/lib/minijob/biometric";
 import { setupBiometricInScope } from "@/lib/minijob/biometric-setup";
+import { setGeoConsent } from "@/lib/minijob/geo-consent";
 import { restoreLocalBackupFile } from "@/lib/minijob/local-backup-restore";
 import { syncActionErrorMessage } from "@/lib/minijob/sync-action-error";
 import { isValidPin, validatePinConfirm } from "@/lib/minijob/pin";
@@ -144,6 +145,8 @@ function SettingsPage() {
         </TabsList>
 
         <TabsContent value="allgemein" className="mt-4 space-y-4 pb-6">
+          <LocalDataNotice />
+
           <Section title={t("set.defaults.title")}>
             <div className="grid gap-1.5">
               <Label htmlFor="mitarbeiter-name">{t("worklog.employeeName")}</Label>
@@ -519,6 +522,8 @@ function SettingsPage() {
           <DataMigration shiftCount={shifts.length} />
 
           <LocalBackup shiftCount={shifts.length} />
+
+          <PrivacyLocation granted={settings.geoConsent?.granted === true} />
 
           <Section title={t("set.setup.title")}>
             <p className="text-xs text-muted-foreground">{t("set.setup.desc")}</p>
@@ -957,19 +962,65 @@ function NumberField({
   );
 }
 
+/** Lokale JSON-Sicherung herunterladen (gemeinsam für Backup-Bereich und Datenhinweis). */
+function downloadLocalBackup(t: (key: string) => string) {
+  const blob = new Blob([JSON.stringify(getData(), null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `minijob-backup-${isoDate(new Date())}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast.success(t("set.localBackup.created"));
+}
+
+/** D-31/C5: dauerhafter Hinweis – Daten liegen nur auf diesem Gerät. */
+function LocalDataNotice() {
+  const { t } = useT();
+  return (
+    <section
+      className="space-y-3 rounded-2xl border border-primary/30 bg-primary/5 p-4"
+      data-testid="local-data-notice"
+    >
+      <p className="text-sm">{t("set.localData.hint")}</p>
+      <Button variant="outline" onClick={() => downloadLocalBackup(t)}>
+        {t("set.localBackup.export")}
+      </Button>
+    </section>
+  );
+}
+
+/** D-31: Einwilligung zur Standortabfrage einsehen und widerrufen. */
+function PrivacyLocation({ granted }: { granted: boolean }) {
+  const { t } = useT();
+  return (
+    <Section title={t("set.privacy.title")}>
+      <p className="text-xs text-muted-foreground">{t("set.privacy.geoDesc")}</p>
+      <p className="text-sm font-medium" data-testid="geo-consent-status">
+        {granted ? t("set.privacy.geoOn") : t("set.privacy.geoOff")}
+      </p>
+      {granted ? (
+        <Button
+          variant="outline"
+          data-testid="geo-consent-revoke"
+          onClick={() => {
+            setGeoConsent(false);
+            toast.success(t("set.privacy.geoRevoked"));
+          }}
+        >
+          {t("set.privacy.geoRevoke")}
+        </Button>
+      ) : (
+        <p className="text-xs text-muted-foreground">{t("set.privacy.geoAskLater")}</p>
+      )}
+    </Section>
+  );
+}
+
 function LocalBackup({ shiftCount }: { shiftCount: number }) {
   const { t } = useT();
 
-  function download() {
-    const blob = new Blob([JSON.stringify(getData(), null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `minijob-backup-${isoDate(new Date())}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success(t("set.localBackup.created"));
-  }
+  const download = () => downloadLocalBackup(t);
 
   function upload(file: File) {
     // Datei wird async gelesen: nur in den Namensraum schreiben, der beim Start aktiv war.
