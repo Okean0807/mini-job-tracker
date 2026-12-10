@@ -3,6 +3,7 @@ import { Download, FileText, FolderPlus, Pencil, Trash2, Upload } from "lucide-r
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useAuthSession } from "@/hooks/use-auth-session";
+import { isCloudEnabled } from "@/lib/minijob/feature-flags";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 
@@ -258,7 +259,7 @@ function DocumentsPage() {
         <>
           {authStatus === "signed_out" ? (
             <div className="mt-4 rounded-2xl border border-dashed p-4 text-center text-sm text-muted-foreground">
-              {t("doc.signedOutUploads")}
+              {isCloudEnabled() ? t("doc.signedOutUploads") : t("doc.localOnly")}
             </div>
           ) : null}
 
@@ -450,7 +451,9 @@ function DocumentsPage() {
                             {t(`doc.cat.${doc.category}`)} · {t("doc.source.generated")} ·{" "}
                             {formatSize(doc.size)}
                             {createdDay ? ` · ${formatDate(createdDay)}` : ""}
-                            {doc.payloadStatus === "downloaded_only" ? ` · ${t("doc.downloadedOnly")}` : ""}
+                            {doc.payloadStatus === "downloaded_only"
+                              ? ` · ${t("doc.downloadedOnly")}`
+                              : ""}
                           </p>
                         </button>
                         <Button

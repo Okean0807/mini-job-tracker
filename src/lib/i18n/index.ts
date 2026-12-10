@@ -10,6 +10,7 @@ import { docsDict } from "./dict/docs";
 import { entry } from "./dict/entry";
 import { goalsDict } from "./dict/goals";
 import { hoursDict } from "./dict/hours";
+import { v1LegalDict } from "./dict/v1-legal";
 import { ordersDict } from "./dict/orders";
 import { objectsDict } from "./dict/objects";
 import { jobsDict } from "./dict/jobs";
@@ -44,6 +45,7 @@ const BUNDLE: Bundle = mergeBundles([
   entry,
   localDataDict,
   hoursDict,
+  v1LegalDict,
 ]);
 
 export type Vars = Record<string, string | number>;

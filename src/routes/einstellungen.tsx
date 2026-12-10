@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuthSession } from "@/hooks/use-auth-session";
+import { isCloudEnabled } from "@/lib/minijob/feature-flags";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LegalLinks } from "@/components/minijob/LegalLinks";
 import { signInWithOAuthProvider } from "@/lib/minijob/oauth-sign-in";
@@ -135,9 +136,11 @@ function SettingsPage() {
           <TabsTrigger value="lohn" className="flex-1">
             {t("set.tabs.wage")}
           </TabsTrigger>
-          <TabsTrigger value="konto" className="flex-1">
-            {t("set.tabs.account")}
-          </TabsTrigger>
+          {isCloudEnabled() ? (
+            <TabsTrigger value="konto" className="flex-1">
+              {t("set.tabs.account")}
+            </TabsTrigger>
+          ) : null}
         </TabsList>
 
         <TabsContent value="allgemein" className="mt-4 space-y-4 pb-6">
@@ -769,13 +772,15 @@ function SettingsPage() {
           />
         </TabsContent>
 
-        <TabsContent value="konto" className="mt-4 space-y-4 pb-6">
-          <CloudSync
-            autoBackup={settings.autoBackup}
-            localDemoMode={settings.localDemoMode === true}
-          />
-          <LocalDataImportSection />
-        </TabsContent>
+        {isCloudEnabled() ? (
+          <TabsContent value="konto" className="mt-4 space-y-4 pb-6">
+            <CloudSync
+              autoBackup={settings.autoBackup}
+              localDemoMode={settings.localDemoMode === true}
+            />
+            <LocalDataImportSection />
+          </TabsContent>
+        ) : null}
       </Tabs>
 
       <div className="mb-6 mt-6" id="rechtliches">
@@ -1061,18 +1066,28 @@ function SyncStatusRow({ busy, setBusy }: { busy: boolean; setBusy: (value: bool
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-medium">{t("set.account.cloud.sync.status")}</p>
         <span className="text-[11px] text-muted-foreground">
-          {sync.lastSyncedAt ? new Date(sync.lastSyncedAt).toLocaleString() : t("set.account.cloud.sync.never")}
+          {sync.lastSyncedAt
+            ? new Date(sync.lastSyncedAt).toLocaleString()
+            : t("set.account.cloud.sync.never")}
         </span>
       </div>
       <p className={`mt-1 text-xs ${tone}`}>{label}</p>
       <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] text-muted-foreground">
         <div className="rounded-lg border bg-background/70 p-2">
           <div className="font-medium text-foreground">{t("set.account.cloud.sync.device")}</div>
-          <div>{sync.pending ? t("set.account.cloud.sync.localChanges") : t("set.account.cloud.sync.localReady")}</div>
+          <div>
+            {sync.pending
+              ? t("set.account.cloud.sync.localChanges")
+              : t("set.account.cloud.sync.localReady")}
+          </div>
         </div>
         <div className="rounded-lg border bg-background/70 p-2">
           <div className="font-medium text-foreground">{t("set.account.cloud.sync.cloud")}</div>
-          <div>{sync.lastSyncedAt ? t("set.account.cloud.sync.cloudAvailable") : t("set.account.cloud.sync.cloudUnknown")}</div>
+          <div>
+            {sync.lastSyncedAt
+              ? t("set.account.cloud.sync.cloudAvailable")
+              : t("set.account.cloud.sync.cloudUnknown")}
+          </div>
         </div>
       </div>
       {sync.status === "conflict" ? (
@@ -1180,14 +1195,28 @@ function CloudSync({
       <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
         <p className="text-xs font-medium">{t("set.account.cloud.backupStatus")}</p>
         <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
-          <div><span className="text-muted-foreground">{t("set.account.cloud.lastBackup")}</span><br />
-            <span className="font-medium">{lastBackupAt ? new Date(lastBackupAt).toLocaleString() : t("set.account.cloud.notYet")}</span>
+          <div>
+            <span className="text-muted-foreground">{t("set.account.cloud.lastBackup")}</span>
+            <br />
+            <span className="font-medium">
+              {lastBackupAt
+                ? new Date(lastBackupAt).toLocaleString()
+                : t("set.account.cloud.notYet")}
+            </span>
           </div>
-          <div><span className="text-muted-foreground">{t("set.account.cloud.cloudCopy")}</span><br />
-            <span className="font-medium">{sync.lastSyncedAt ? t("set.account.cloud.available") : t("set.account.cloud.notAvailable")}</span>
+          <div>
+            <span className="text-muted-foreground">{t("set.account.cloud.cloudCopy")}</span>
+            <br />
+            <span className="font-medium">
+              {sync.lastSyncedAt
+                ? t("set.account.cloud.available")
+                : t("set.account.cloud.notAvailable")}
+            </span>
           </div>
         </div>
-        <p className="mt-2 text-[11px] text-muted-foreground">{t("set.account.cloud.backupWhat")}</p>
+        <p className="mt-2 text-[11px] text-muted-foreground">
+          {t("set.account.cloud.backupWhat")}
+        </p>
       </div>
 
       <ToggleRow
