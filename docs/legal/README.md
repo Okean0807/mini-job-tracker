@@ -9,6 +9,7 @@ keine Rechtsberatung und keine fertigen Rechtstexte.
 | `Impressum_ENTWURF.md` | Entwurf für Anbieterkennzeichnung (§ 5 DDG), Betreiber = natürliche Person |
 | `Datenschutzerklaerung_ENTWURF.md` | Entwurf nach Art. 13 DSGVO, abgestimmt auf die tatsächliche Architektur |
 | `Nutzungsbedingungen_ENTWURF.md` | Entwurf der Nutzungsbedingungen (zunächst kostenlos, spätere Monetarisierung offen) |
+| `DATENSCHUTZ.md` | **FINAL (v1.0, nur lokal, Stand 10.12.2026)** – Wortlaut der Seite `/datenschutz`; `src/routes/datenschutz.tsx` entspricht ihm Wort für Wort (Test `legal-readiness.test.ts`) |
 | `BETREIBER_CHECKLISTE.md` | Was der Betreiber bestätigen, abschließen oder entscheiden muss (Russisch) |
 
 ## Regeln

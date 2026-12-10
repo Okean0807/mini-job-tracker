@@ -23,6 +23,14 @@ describe("requestPersistentStorage", () => {
     setStorage(undefined);
     await expect(requestPersistentStorage()).resolves.toBe(false);
   });
+  it("still, wenn persist() synchron wirft (z. B. Safari/private Tabs)", async () => {
+    setStorage({
+      persist: () => {
+        throw new Error("denied");
+      },
+    });
+    await expect(requestPersistentStorage()).resolves.toBe(false);
+  });
   it("still bei Fehler (kein Throw)", async () => {
     setStorage({ persist: vi.fn().mockRejectedValue(new Error("x")) });
     await expect(requestPersistentStorage()).resolves.toBe(false);

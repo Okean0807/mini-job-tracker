@@ -29,6 +29,8 @@ const shotDir = process.argv[2];
 if (shotDir) mkdirSync(shotDir, { recursive: true });
 const STUB_PORT = 5992;
 const DEV_PORT = 5195;
+// V1_CHECK_MODE=preview: gegen den gebauten Bundle (`npm run build` vorher) über `scripts/serve-vercel-output.mjs` (`vite preview` kann den Nitro-Vercel-Build nicht ausliefern), mit aktivem Service Worker.
+const PREVIEW = process.env.V1_CHECK_MODE === "preview";
 const KEY = "minijob-tracker-v1:guest";
 const stubHits = [];
 const stub = createServer((req, res) => {
@@ -118,11 +120,17 @@ const data = {
   ],
 };
 
-const dev = spawn(
-  "npx",
-  ["vite", "dev", "--port", String(DEV_PORT), "--host", "127.0.0.1", "--strictPort"],
-  { env, stdio: "ignore", detached: true },
-);
+const dev = PREVIEW
+  ? spawn("node", ["scripts/serve-vercel-output.mjs", String(DEV_PORT)], {
+      env,
+      stdio: "ignore",
+      detached: true,
+    })
+  : spawn(
+      "npx",
+      ["vite", "dev", "--port", String(DEV_PORT), "--host", "127.0.0.1", "--strictPort"],
+      { env, stdio: "ignore", detached: true },
+    );
 const base = `http://127.0.0.1:${DEV_PORT}`;
 const phone = {
   locale: "de-DE",
@@ -216,7 +224,21 @@ try {
         ["/statistik", "statistik"],
         ["/dokumente", "dokumente"],
         ["/einstellungen", "einstellungen"],
+        ["/datenschutz", "datenschutz"],
       ];
+      if (PREVIEW) {
+        await page.goto(`${base}/`, { waitUntil: "networkidle" });
+        const swActive = await page.evaluate(() =>
+          Promise.race([
+            navigator.serviceWorker.ready.then((r) => Boolean(r.active)),
+            new Promise((res) => setTimeout(() => res(false), 20000)),
+          ]),
+        );
+        check("Service Worker ist aktiv (Preview des Builds)", swActive === true, String(swActive));
+        await page.reload({ waitUntil: "networkidle" }); // ab jetzt vom Service Worker kontrolliert
+        const controlled = await page.evaluate(() => Boolean(navigator.serviceWorker.controller));
+        check("Seite wird vom Service Worker kontrolliert", controlled, String(controlled));
+      }
       for (const [path, name] of routes) {
         await page.goto(`${base}${path}`, { waitUntil: "networkidle" });
         await page.waitForTimeout(500);
@@ -236,6 +258,14 @@ try {
           check(
             "Einstellungen: Standort-Einwilligung sichtbar",
             /Standortabfrage: nicht erlaubt/.test(body),
+            body.slice(0, 200),
+          );
+        }
+        if (path === "/datenschutz") {
+          check(
+            "Datenschutz: finale lokale Fassung, keine Cloud-Dienste",
+            /Stand: 10\.12\.2026/.test(body) &&
+              !/Supabase|Gemini|Tavily|Anmeldung per Google/.test(body),
             body.slice(0, 200),
           );
         }
