@@ -18,7 +18,15 @@ import {
   isAbsenceKind,
   type AbsenceKind,
 } from "@/lib/minijob/absence-range";
-import { addAbsence, removeAbsenceRange, saveAbsenceEdit } from "@/lib/minijob/service";
+import { planAbsenceEdit } from "@/lib/minijob/absence-plan";
+import { RetroImpactDialog } from "@/components/minijob/RetroImpactDialog";
+import {
+  absenceRangeChange,
+  needsRetroConfirmation,
+  retroImpact,
+  type RetroImpact,
+} from "@/lib/minijob/retro-impact";
+import { applyShiftChanges, getData } from "@/lib/minijob/store";
 import type { Job, Shift, ShiftKind } from "@/lib/minijob/types";
 import { cn } from "@/lib/utils";
 
@@ -55,6 +63,8 @@ export function AbsenceDialog({
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const editing = Boolean(seed && isAbsenceKind(seed.kind));
+  // D3 (Owner R4): rückwirkende Auswirkung – erst nach Bestätigung speichern.
+  const [retro, setRetro] = useState<{ impact: RetroImpact; apply: () => void } | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -77,120 +87,219 @@ export function AbsenceDialog({
   const job = activeJobs.find((j) => j.id === jobId);
   const invalid = !job || !from || !to || from > to;
 
+  /**
+   * D3: Änderung (Entfernen + Anlegen/Ändern) berechnen, Auswirkung auf ANDERE Einträge prüfen;
+   * bei Auswirkung erst nach Bestätigung in EINEM Store-Schritt speichern, sonst sofort.
+   */
+  function guarded(
+    removeIds: string[],
+    upserts: Shift[],
+    done: () => void,
+    own?: { previousIds: readonly string[]; created: readonly Shift[] },
+  ) {
+    const apply = () => {
+      if (removeIds.length || upserts.length) applyShiftChanges(removeIds, upserts);
+      done();
+      onOpenChange(false);
+    };
+    const data = getData();
+    const gone = new Set(removeIds);
+    const replaced = new Set(upserts.map((s) => s.id));
+    const after = [
+      ...data.shifts.filter((s) => !gone.has(s.id) && !replaced.has(s.id)),
+      ...upserts,
+    ];
+    const others = retroImpact(data.shifts, after, data.jobs, data.settings, [
+      ...removeIds,
+      ...upserts.map((s) => s.id),
+    ]);
+    // G5(1): beim Bearbeiten zusätzlich Vorher/Nachher des eigenen Zeitraums (D-13).
+    const range = own
+      ? absenceRangeChange(
+          data.shifts,
+          after,
+          data.jobs,
+          data.settings,
+          { previousIds: own.previousIds, deleteIds: removeIds, created: own.created },
+          { from, to },
+        )
+      : null;
+    const impact: RetroImpact = range ? { ...others, range } : others;
+    if (needsRetroConfirmation(impact)) {
+      setRetro({ impact, apply });
+      return;
+    }
+    apply();
+  }
+
   function save() {
     if (!job || invalid) return;
+    const data = getData();
     if (editing && seed && isAbsenceKind(seed.kind)) {
       // Nur die Differenz speichern: Einträge im neuen Zeitraum behalten ID und Notiz.
       const prev = contiguousAbsenceRange(seed, shifts);
-      const result = saveAbsenceEdit(job, kind, from, to, prev.ids);
-      const changed = result.created + result.updated + result.deleted;
-      if (changed === 0) toast.message(t("absence.unchanged"));
-      else toast.success(t("absence.updated", { count: changed }));
+      const plan = planAbsenceEdit({
+        job,
+        kind,
+        from,
+        to,
+        bundesland: data.settings.bundesland,
+        previousIds: prev.ids,
+        existing: data.shifts,
+      });
+      const changed = plan.created.length + plan.updated.length + plan.deleteIds.length;
+      guarded(
+        plan.deleteIds,
+        [...plan.updated, ...plan.created],
+        () => {
+          if (changed === 0) toast.message(t("absence.unchanged"));
+          else toast.success(t("absence.updated", { count: changed }));
+        },
+        { previousIds: prev.ids, created: plan.created },
+      );
     } else {
-      const created = addAbsence(job, kind, from, to);
-      if (created.length === 0) {
-        toast.message(t("absence.noneCreated"));
-      } else {
-        toast.success(t("absence.created", { count: created.length }));
-      }
+      const plan = planAbsenceEdit({
+        job,
+        kind,
+        from,
+        to,
+        bundesland: data.settings.bundesland,
+        existing: data.shifts,
+      });
+      guarded([], plan.created, () => {
+        if (plan.created.length === 0) {
+          toast.message(t("absence.noneCreated"));
+        } else {
+          toast.success(t("absence.created", { count: plan.created.length }));
+        }
+      });
     }
-    onOpenChange(false);
   }
 
   function removeRange() {
     if (!job || invalid) return;
-    const n = removeAbsenceRange(job.id, kind, from, to);
-    toast.success(t("absence.deleted", { count: n }));
-    onOpenChange(false);
+    const data = getData();
+    const targets = data.shifts.filter(
+      (s) =>
+        (kind === "urlaub" || kind === "krank") &&
+        s.kind === kind &&
+        (s.jobId ?? "") === job.id &&
+        s.date >= from &&
+        s.date <= to,
+    );
+    guarded(
+      targets.map((s) => s.id),
+      [],
+      () => toast.success(t("absence.deleted", { count: targets.length })),
+    );
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{editing ? t("absence.editTitle") : t("absence.newTitle")}</DialogTitle>
-          <DialogDescription>{t("absence.description")}</DialogDescription>
-        </DialogHeader>
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{editing ? t("absence.editTitle") : t("absence.newTitle")}</DialogTitle>
+            <DialogDescription>{t("absence.description")}</DialogDescription>
+          </DialogHeader>
 
-        <div className="space-y-4">
-          {activeJobs.length > 1 ? (
+          <div className="space-y-4">
+            {activeJobs.length > 1 ? (
+              <div className="grid gap-2">
+                <Label>{t("label.job")}</Label>
+                <div className="flex flex-wrap gap-2">
+                  {activeJobs.map((j) => (
+                    <button
+                      key={j.id}
+                      type="button"
+                      onClick={() => setJobId(j.id)}
+                      className={cn(
+                        "flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium",
+                        jobId === j.id ? "border-primary bg-primary/10" : "bg-card",
+                      )}
+                    >
+                      <span
+                        className="size-2.5 rounded-full"
+                        style={{ backgroundColor: j.color }}
+                      />
+                      {j.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
             <div className="grid gap-2">
-              <Label>{t("label.job")}</Label>
-              <div className="flex flex-wrap gap-2">
-                {activeJobs.map((j) => (
+              <Label>{t("label.kind")}</Label>
+              <div className="grid grid-cols-2 gap-1.5">
+                {ABSENCE_KINDS.map((k) => (
                   <button
-                    key={j.id}
+                    key={k}
                     type="button"
-                    onClick={() => setJobId(j.id)}
+                    onClick={() => setKind(k)}
                     className={cn(
-                      "flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium",
-                      jobId === j.id ? "border-primary bg-primary/10" : "bg-card",
+                      "rounded-lg border px-2 py-1.5 text-xs font-medium",
+                      kind === k ? "border-primary bg-primary/10" : "bg-card",
                     )}
                   >
-                    <span className="size-2.5 rounded-full" style={{ backgroundColor: j.color }} />
-                    {j.name}
+                    {t("kind." + k)}
                   </button>
                 ))}
               </div>
             </div>
-          ) : null}
 
-          <div className="grid gap-2">
-            <Label>{t("label.kind")}</Label>
-            <div className="grid grid-cols-2 gap-1.5">
-              {ABSENCE_KINDS.map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => setKind(k)}
-                  className={cn(
-                    "rounded-lg border px-2 py-1.5 text-xs font-medium",
-                    kind === k ? "border-primary bg-primary/10" : "bg-card",
-                  )}
-                >
-                  {t("kind." + k)}
-                </button>
-              ))}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-2">
+                <Label htmlFor="absence-from">{t("absence.from")}</Label>
+                <Input
+                  id="absence-from"
+                  type="date"
+                  value={from}
+                  onChange={(e) => setFrom(e.target.value)}
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="absence-to">{t("absence.to")}</Label>
+                <Input
+                  id="absence-to"
+                  type="date"
+                  value={to}
+                  onChange={(e) => setTo(e.target.value)}
+                />
+              </div>
             </div>
+
+            <p className="text-xs text-muted-foreground">{t("absence.hint")}</p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="grid gap-2">
-              <Label htmlFor="absence-from">{t("absence.from")}</Label>
-              <Input
-                id="absence-from"
-                type="date"
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="absence-to">{t("absence.to")}</Label>
-              <Input
-                id="absence-to"
-                type="date"
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <p className="text-xs text-muted-foreground">{t("absence.hint")}</p>
-        </div>
-
-        <DialogFooter className="mt-2 gap-2 sm:justify-between">
-          {editing ? (
-            <Button variant="ghost" className="text-destructive" onClick={removeRange}>
-              {t("absence.deleteRange")}
+          <DialogFooter className="mt-2 gap-2 sm:justify-between">
+            {editing ? (
+              <Button
+                data-testid="absence-remove"
+                variant="ghost"
+                className="text-destructive"
+                onClick={removeRange}
+              >
+                {t("absence.deleteRange")}
+              </Button>
+            ) : (
+              <span />
+            )}
+            <Button data-testid="absence-save" onClick={save} disabled={invalid}>
+              {t("action.save")}
             </Button>
-          ) : (
-            <span />
-          )}
-          <Button onClick={save} disabled={invalid}>
-            {t("action.save")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <RetroImpactDialog
+        impact={retro?.impact ?? null}
+        onCancel={() => setRetro(null)}
+        onConfirm={() => {
+          const pending = retro;
+          setRetro(null);
+          pending?.apply();
+        }}
+      />
+    </>
   );
 }

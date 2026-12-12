@@ -22,7 +22,16 @@ const {
     return new Proxy(
       {},
       {
-        get: (_t, key) => (key === "output" ? output : key === "text" ? text : vi.fn()),
+        get: (_t, key) =>
+          key === "output"
+            ? output
+            : key === "text"
+              ? text
+              : key === "internal"
+                ? { pageSize: { getWidth: () => 210 } }
+                : key === "splitTextToSize"
+                  ? (s: string) => [s]
+                  : vi.fn(),
       },
     );
   });

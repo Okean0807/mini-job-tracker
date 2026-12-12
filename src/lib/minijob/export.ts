@@ -9,7 +9,8 @@ import { saveAndRegisterBytes } from "./generated-docs";
 import { shiftPayroll } from "./payroll";
 import { isHoliday } from "./holidays";
 import { effectiveShiftRate } from "./rate";
-import type { Job, Shift, Supplements } from "./types";
+import { confirmedSickMonths } from "./sick-confirmation";
+import type { Job, Settings, Shift, Supplements } from "./types";
 
 export interface ExportContext {
   jobs: Job[];
@@ -30,6 +31,8 @@ export interface ExportContext {
    * der Bericht zeigt dann "–" statt einer erfundenen Zahl.
    */
   sollHours?: number | null | undefined;
+  /** Bestätigte Neuberechnungs-Monate (settings.sickContinuousConfirmations, O-2). */
+  sickContinuousConfirmed?: readonly string[] | undefined;
 }
 
 function resolve(shift: Shift, ctx: ExportContext, exported: Shift[] = []) {
@@ -39,6 +42,7 @@ function resolve(shift: Shift, ctx: ExportContext, exported: Shift[] = []) {
     supplements: ctx.supplements,
     holiday: isHoliday(shift.date, ctx.bundesland),
     defaultRate: ctx.defaultRate,
+    sickContinuousConfirmed: ctx.sickContinuousConfirmed,
     history: ctx.history ?? exported,
   });
 }
@@ -70,8 +74,11 @@ function isUnpaidAbsence(p: { kind: string; paid: boolean }) {
 }
 
 /** Vergütungsgrund (z. B. "6-Wochen-Frist je Krankheitsfall überschritten"); leer bei Arbeit. */
-function payStatus(p: { kind: string; reason: string }) {
-  return p.kind === "arbeit" ? "" : td(`pay.reason.${p.reason}`);
+function payStatus(p: { kind: string; reason: string; estimateSuppressed?: true }) {
+  if (p.kind === "arbeit") return "";
+  // D-30: Krankheitstag ohne Betrag der Entgeltfortzahlung.
+  if (p.estimateSuppressed) return td("sick.noEstimate.short");
+  return td(`pay.reason.${p.reason}`);
 }
 
 const SOLL_NA = "–";
@@ -270,4 +277,16 @@ export function exportPdf(shifts: Shift[], title: string, ctx: ExportContext) {
     category: "report_pdf",
     mimeType: "application/pdf",
   });
+}
+
+/**
+ * Krankheitsfall-relevante Export-Felder aus dem App-Stand: volle Historie
+ * (QA P1-144-a) und dieselben O-2-Bestätigungen wie in der App (QA P3-R3-144-a).
+ * Einzige Quelle für Statistik- UND Einstellungen-Export.
+ */
+export function sickExportFields(
+  settings: Pick<Settings, "sickContinuousConfirmations">,
+  shifts: Shift[],
+): Pick<ExportContext, "history" | "sickContinuousConfirmed"> {
+  return { history: shifts, sickContinuousConfirmed: confirmedSickMonths(settings) };
 }

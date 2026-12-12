@@ -15,6 +15,7 @@ import {
   sortProofShifts,
 } from "./arbeitsnachweis";
 import { saveAndRegisterBytes } from "./generated-docs";
+import { GeoConsentRequiredError, hasGeoConsent } from "./geo-consent";
 import type { Job, Shift } from "./types";
 
 const TEAL: [number, number, number] = [16, 122, 110];
@@ -69,6 +70,11 @@ export async function compressPhoto(file: File, max = 900, quality = 0.6): Promi
 
 export async function currentPosition(): Promise<{ lat: number; lng: number }> {
   return new Promise((resolve, reject) => {
+    // D-31: ohne Einwilligung keine Standortabfrage.
+    if (!hasGeoConsent()) {
+      reject(new GeoConsentRequiredError());
+      return;
+    }
     if (!("geolocation" in navigator)) {
       reject(new Error("unsupported"));
       return;

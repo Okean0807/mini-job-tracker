@@ -1,3 +1,4 @@
+import { isVoiceInputEnabled } from "@/lib/minijob/feature-flags";
 import { currentLang, currentLocale, tl } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n/core";
 
@@ -14,7 +15,13 @@ interface SpeechRecognitionLike {
   onend: (() => void) | null;
 }
 
+/**
+ * D-31: In v1.0 ist die Spracheingabe aus (VOICE_INPUT_ENABLED = false). Dann wird
+ * weder die Web Speech API angefasst noch ein Mikrofon-Knopf angeboten; die
+ * Auswertung gesprochener Befehle (`parseVoice`) bleibt für v1.1 erhalten.
+ */
 export function voiceSupported(): boolean {
+  if (!isVoiceInputEnabled()) return false;
   if (typeof window === "undefined") return false;
   const w = window as unknown as Record<string, unknown>;
   return Boolean(w["SpeechRecognition"] || w["webkitSpeechRecognition"]);
@@ -22,6 +29,10 @@ export function voiceSupported(): boolean {
 
 export function listenOnce(): Promise<string> {
   return new Promise((resolve, reject) => {
+    if (!isVoiceInputEnabled()) {
+      reject(new Error(tl(currentLang(), "voice.error.unsupported")));
+      return;
+    }
     const w = window as unknown as Record<string, unknown>;
     const Ctor = (w["SpeechRecognition"] || w["webkitSpeechRecognition"]) as
       (new () => SpeechRecognitionLike) | undefined;

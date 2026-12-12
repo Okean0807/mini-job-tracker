@@ -3,6 +3,7 @@ import { Download, FileText, FolderPlus, Pencil, Trash2, Upload } from "lucide-r
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useAuthSession } from "@/hooks/use-auth-session";
+import { isCloudEnabled } from "@/lib/minijob/feature-flags";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 
@@ -258,7 +259,7 @@ function DocumentsPage() {
         <>
           {authStatus === "signed_out" ? (
             <div className="mt-4 rounded-2xl border border-dashed p-4 text-center text-sm text-muted-foreground">
-              {t("doc.signedOutUploads")}
+              {isCloudEnabled() ? t("doc.signedOutUploads") : t("doc.localOnly")}
             </div>
           ) : null}
 
@@ -278,7 +279,7 @@ function DocumentsPage() {
                 <div className="space-y-1.5">
                   <Label>{t("doc.category")}</Label>
                   <Select value={category} onValueChange={setCategory}>
-                    <SelectTrigger>
+                    <SelectTrigger aria-label={t("doc.category")}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -293,7 +294,7 @@ function DocumentsPage() {
                 <div className="space-y-1.5">
                   <Label>{t("doc.job")}</Label>
                   <Select value={jobId} onValueChange={setJobId}>
-                    <SelectTrigger>
+                    <SelectTrigger aria-label={t("doc.job")}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -312,7 +313,7 @@ function DocumentsPage() {
                 <Label>{t("doc.folder")}</Label>
                 <div className="flex gap-2">
                   <Select value={folderId} onValueChange={setFolderId}>
-                    <SelectTrigger className="flex-1">
+                    <SelectTrigger aria-label={t("doc.folder")} className="flex-1">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -367,7 +368,7 @@ function DocumentsPage() {
             <div className="space-y-1.5">
               <Label>{t("doc.filterCategory")}</Label>
               <Select value={filterCategory} onValueChange={setFilterCategory}>
-                <SelectTrigger>
+                <SelectTrigger aria-label={t("doc.filterCategory")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -450,7 +451,9 @@ function DocumentsPage() {
                             {t(`doc.cat.${doc.category}`)} · {t("doc.source.generated")} ·{" "}
                             {formatSize(doc.size)}
                             {createdDay ? ` · ${formatDate(createdDay)}` : ""}
-                            {doc.payloadStatus === "downloaded_only" ? ` · ${t("doc.downloadedOnly")}` : ""}
+                            {doc.payloadStatus === "downloaded_only"
+                              ? ` · ${t("doc.downloadedOnly")}`
+                              : ""}
                           </p>
                         </button>
                         <Button

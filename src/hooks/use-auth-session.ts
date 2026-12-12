@@ -2,6 +2,7 @@ import type { Session } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
+import { isCloudEnabled } from "@/lib/minijob/feature-flags";
 import {
   authSessionStatus,
   bindAuthSession,
@@ -21,9 +22,15 @@ export type AuthSessionState = {
  */
 export function useAuthSession(): AuthSessionState {
   const [session, setSession] = useState<Session | null>(null);
+  // D-29 (v1.0): ohne Cloud nie ein Supabase-Zugriff; immer „nicht angemeldet“.
+  const cloud = isCloudEnabled();
   const [phase, setPhase] = useState<"pending" | "ready">("pending");
 
   useEffect(() => {
+    if (!cloud) {
+      setPhase("ready");
+      return undefined;
+    }
     try {
       return bindAuthSession(supabase, (next) => {
         setSession(next);
@@ -35,7 +42,7 @@ export function useAuthSession(): AuthSessionState {
       setPhase("ready");
       return undefined;
     }
-  }, []);
+  }, [cloud]);
 
   return { status: authSessionStatus(phase, session), session };
 }

@@ -49,7 +49,7 @@ const PINNED_SHA256: Record<string, string> = {
   // byte-identical to the QA-reviewed supabase/pending file at 4bbab7a
   "20261012160000_p2_documents_no_direct_client_write.sql":
     "e990bda08787f279ddb6fbf3e616c450d4a9bd1ea76e3a16c33bc9ea81c342bf",
-  // F-1 migration bytes (author run PG 17.6, t604); behaviour: scripts/db-tests/pr140_run.sh
+  // the exact bytes exercised by scripts/db-tests/f1_isolated_run.sh (PG 17.6, t604)
   "20261014100000_p2_ai_rate_limit_server_clock.sql":
     "f6ea596997a98430c298916de8873809c3991a4875bab017b47f3566c30d30da",
 };

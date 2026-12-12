@@ -10,14 +10,21 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuthSession } from "@/hooks/use-auth-session";
+import { isCloudEnabled } from "@/lib/minijob/feature-flags";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LegalLinks } from "@/components/minijob/LegalLinks";
 import { signInWithOAuthProvider } from "@/lib/minijob/oauth-sign-in";
 import { deleteMyAccount } from "@/lib/minijob/account-delete";
 import { markOAuthPending } from "@/lib/minijob/storage-scope";
 import { LocalDataImportSection } from "@/components/minijob/LocalDataImport";
-import { formatDateDE, formatEuro, formatHours, isoDate } from "@/lib/minijob/calc";
-import { monthlyHoursLimit, monthlyLimitOf, yearlyLimitOf } from "@/lib/minijob/limits";
+import { formatDate, formatDateDE, formatEuro, formatHours, isoDate } from "@/lib/minijob/calc";
+import { defaultRateBelowMinimum } from "@/lib/minijob/wage-compliance";
+import {
+  minijobHoursLimits,
+  monthlyHoursLimit,
+  monthlyLimitOf,
+  yearlyLimitOf,
+} from "@/lib/minijob/limits";
 import {
   backupNow,
   forceFailStuckSync,
@@ -30,7 +37,7 @@ import {
 } from "@/lib/minijob/cloud";
 
 import { downloadText, shiftsToCsv } from "@/lib/minijob/csv";
-import { exportXlsx } from "@/lib/minijob/export";
+import { exportXlsx, sickExportFields } from "@/lib/minijob/export";
 import { holidaysFor } from "@/lib/minijob/holidays";
 import {
   getLastBackupAt,
@@ -44,6 +51,7 @@ import {
   type BiometricCapability,
 } from "@/lib/minijob/biometric";
 import { setupBiometricInScope } from "@/lib/minijob/biometric-setup";
+import { setGeoConsent } from "@/lib/minijob/geo-consent";
 import { restoreLocalBackupFile } from "@/lib/minijob/local-backup-restore";
 import { syncActionErrorMessage } from "@/lib/minijob/sync-action-error";
 import { isValidPin, validatePinConfirm } from "@/lib/minijob/pin";
@@ -89,8 +97,10 @@ export const Route = createFileRoute("/einstellungen")({
 });
 
 function SettingsPage() {
-  const { settings, shifts } = useAppData();
+  const { settings, shifts, jobs } = useAppData();
   const { t } = useT();
+  // Stundengrenze je Minijob nach eigenem Satz; ohne Minijob nur Orientierung am Standardsatz.
+  const perJobHours = minijobHoursLimits(jobs, settings);
   const [pinSetupOpen, setPinSetupOpen] = useState(false);
   const [pinDraft, setPinDraft] = useState("");
   const [pinConfirm, setPinConfirm] = useState("");
@@ -127,12 +137,16 @@ function SettingsPage() {
           <TabsTrigger value="lohn" className="flex-1">
             {t("set.tabs.wage")}
           </TabsTrigger>
-          <TabsTrigger value="konto" className="flex-1">
-            {t("set.tabs.account")}
-          </TabsTrigger>
+          {isCloudEnabled() ? (
+            <TabsTrigger value="konto" className="flex-1">
+              {t("set.tabs.account")}
+            </TabsTrigger>
+          ) : null}
         </TabsList>
 
         <TabsContent value="allgemein" className="mt-4 space-y-4 pb-6">
+          <LocalDataNotice />
+
           <Section title={t("set.defaults.title")}>
             <div className="grid gap-1.5">
               <Label htmlFor="mitarbeiter-name">{t("worklog.employeeName")}</Label>
@@ -150,6 +164,7 @@ function SettingsPage() {
               step="0.5"
               onCommit={(v) => updateSettings({ defaultRate: v })}
             />
+            <DefaultRateMinimumNote rate={settings.defaultRate} />
             {settings.limitAuto ? (
               <div className="rounded-xl border bg-muted/40 p-3">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
@@ -197,12 +212,29 @@ function SettingsPage() {
                   <Lock className="size-3.5" />
                   {t("set.limits.auto")}
                 </div>
-                <div className="mt-2 flex items-center justify-between gap-2 text-sm">
-                  <span className="text-muted-foreground">{t("set.defaults.hoursLimit")}</span>
-                  <span className="font-semibold tabular-nums">
-                    {formatHours(monthlyHoursLimit(settings))}
-                  </span>
-                </div>
+                {perJobHours.length > 0 ? (
+                  <ul className="mt-2 space-y-1 text-sm" aria-label={t("set.limits.hoursPerJob")}>
+                    {perJobHours.map((h) => (
+                      <li key={h.jobId} className="flex items-center justify-between gap-2">
+                        <span className="min-w-0 truncate text-muted-foreground">
+                          {t("set.limits.hoursForJob", { job: h.name, rate: formatEuro(h.rate) })}
+                        </span>
+                        <span className="font-semibold tabular-nums">{formatHours(h.hours)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="mt-2 flex items-center justify-between gap-2 text-sm">
+                    <span className="text-muted-foreground">
+                      {t("set.limits.hoursAtDefaultRate", {
+                        rate: formatEuro(settings.defaultRate),
+                      })}
+                    </span>
+                    <span className="font-semibold tabular-nums">
+                      {formatHours(monthlyHoursLimit(settings))}
+                    </span>
+                  </div>
+                )}
               </div>
             ) : (
               <NumberField
@@ -231,7 +263,11 @@ function SettingsPage() {
                       : {
                           hoursLimitMonthly:
                             settings.hoursLimitMonthly ||
-                            Math.round(monthlyHoursLimit(settings) * 100) / 100,
+                            Math.round(
+                              (perJobHours.length === 1
+                                ? perJobHours[0]!.hours
+                                : monthlyHoursLimit(settings)) * 100,
+                            ) / 100,
                         }),
                   })
                 }
@@ -284,7 +320,10 @@ function SettingsPage() {
                 ))}
               </select>
             </div>
-            <ul className="max-h-40 space-y-1 overflow-y-auto text-xs text-muted-foreground">
+            <ul
+              tabIndex={0}
+              className="max-h-40 space-y-1 overflow-y-auto text-xs text-muted-foreground"
+            >
               {holidaysFor(new Date().getFullYear(), settings.bundesland).map((h) => (
                 <li key={h.date} className="flex justify-between">
                   <span>{h.name}</span>
@@ -483,6 +522,8 @@ function SettingsPage() {
           <DataMigration shiftCount={shifts.length} />
 
           <LocalBackup shiftCount={shifts.length} />
+
+          <PrivacyLocation granted={settings.geoConsent?.granted === true} />
 
           <Section title={t("set.setup.title")}>
             <p className="text-xs text-muted-foreground">{t("set.setup.desc")}</p>
@@ -736,21 +777,15 @@ function SettingsPage() {
           />
         </TabsContent>
 
-        <TabsContent value="konto" className="mt-4 space-y-4 pb-6">
-          <Section title={t("premium.settingsTitle")}>
-            <ToggleRow
-              title={settings.premium ? t("premium.active") : t("premium.unlock")}
-              description={t("premium.settingsDesc")}
-              checked={settings.premium === true}
-              onChange={(v) => updateSettings({ premium: v })}
+        {isCloudEnabled() ? (
+          <TabsContent value="konto" className="mt-4 space-y-4 pb-6">
+            <CloudSync
+              autoBackup={settings.autoBackup}
+              localDemoMode={settings.localDemoMode === true}
             />
-          </Section>
-          <CloudSync
-            autoBackup={settings.autoBackup}
-            localDemoMode={settings.localDemoMode === true}
-          />
-          <LocalDataImportSection />
-        </TabsContent>
+            <LocalDataImportSection />
+          </TabsContent>
+        ) : null}
       </Tabs>
 
       <div className="mb-6 mt-6" id="rechtliches">
@@ -927,19 +962,65 @@ function NumberField({
   );
 }
 
+/** Lokale JSON-Sicherung herunterladen (gemeinsam für Backup-Bereich und Datenhinweis). */
+function downloadLocalBackup(t: (key: string) => string) {
+  const blob = new Blob([JSON.stringify(getData(), null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `minijob-backup-${isoDate(new Date())}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast.success(t("set.localBackup.created"));
+}
+
+/** D-31/C5: dauerhafter Hinweis – Daten liegen nur auf diesem Gerät. */
+function LocalDataNotice() {
+  const { t } = useT();
+  return (
+    <section
+      className="space-y-3 rounded-2xl border border-primary/30 bg-primary/5 p-4"
+      data-testid="local-data-notice"
+    >
+      <p className="text-sm">{t("set.localData.hint")}</p>
+      <Button variant="outline" onClick={() => downloadLocalBackup(t)}>
+        {t("set.localBackup.export")}
+      </Button>
+    </section>
+  );
+}
+
+/** D-31: Einwilligung zur Standortabfrage einsehen und widerrufen. */
+function PrivacyLocation({ granted }: { granted: boolean }) {
+  const { t } = useT();
+  return (
+    <Section title={t("set.privacy.title")}>
+      <p className="text-xs text-muted-foreground">{t("set.privacy.geoDesc")}</p>
+      <p className="text-sm font-medium" data-testid="geo-consent-status">
+        {granted ? t("set.privacy.geoOn") : t("set.privacy.geoOff")}
+      </p>
+      {granted ? (
+        <Button
+          variant="outline"
+          data-testid="geo-consent-revoke"
+          onClick={() => {
+            setGeoConsent(false);
+            toast.success(t("set.privacy.geoRevoked"));
+          }}
+        >
+          {t("set.privacy.geoRevoke")}
+        </Button>
+      ) : (
+        <p className="text-xs text-muted-foreground">{t("set.privacy.geoAskLater")}</p>
+      )}
+    </Section>
+  );
+}
+
 function LocalBackup({ shiftCount }: { shiftCount: number }) {
   const { t } = useT();
 
-  function download() {
-    const blob = new Blob([JSON.stringify(getData(), null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `minijob-backup-${isoDate(new Date())}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success(t("set.localBackup.created"));
-  }
+  const download = () => downloadLocalBackup(t);
 
   function upload(file: File) {
     // Datei wird async gelesen: nur in den Namensraum schreiben, der beim Start aktiv war.
@@ -1036,18 +1117,28 @@ function SyncStatusRow({ busy, setBusy }: { busy: boolean; setBusy: (value: bool
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-medium">{t("set.account.cloud.sync.status")}</p>
         <span className="text-[11px] text-muted-foreground">
-          {sync.lastSyncedAt ? new Date(sync.lastSyncedAt).toLocaleString() : t("set.account.cloud.sync.never")}
+          {sync.lastSyncedAt
+            ? new Date(sync.lastSyncedAt).toLocaleString()
+            : t("set.account.cloud.sync.never")}
         </span>
       </div>
       <p className={`mt-1 text-xs ${tone}`}>{label}</p>
       <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] text-muted-foreground">
         <div className="rounded-lg border bg-background/70 p-2">
           <div className="font-medium text-foreground">{t("set.account.cloud.sync.device")}</div>
-          <div>{sync.pending ? t("set.account.cloud.sync.localChanges") : t("set.account.cloud.sync.localReady")}</div>
+          <div>
+            {sync.pending
+              ? t("set.account.cloud.sync.localChanges")
+              : t("set.account.cloud.sync.localReady")}
+          </div>
         </div>
         <div className="rounded-lg border bg-background/70 p-2">
           <div className="font-medium text-foreground">{t("set.account.cloud.sync.cloud")}</div>
-          <div>{sync.lastSyncedAt ? t("set.account.cloud.sync.cloudAvailable") : t("set.account.cloud.sync.cloudUnknown")}</div>
+          <div>
+            {sync.lastSyncedAt
+              ? t("set.account.cloud.sync.cloudAvailable")
+              : t("set.account.cloud.sync.cloudUnknown")}
+          </div>
         </div>
       </div>
       {sync.status === "conflict" ? (
@@ -1155,14 +1246,28 @@ function CloudSync({
       <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
         <p className="text-xs font-medium">{t("set.account.cloud.backupStatus")}</p>
         <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
-          <div><span className="text-muted-foreground">{t("set.account.cloud.lastBackup")}</span><br />
-            <span className="font-medium">{lastBackupAt ? new Date(lastBackupAt).toLocaleString() : t("set.account.cloud.notYet")}</span>
+          <div>
+            <span className="text-muted-foreground">{t("set.account.cloud.lastBackup")}</span>
+            <br />
+            <span className="font-medium">
+              {lastBackupAt
+                ? new Date(lastBackupAt).toLocaleString()
+                : t("set.account.cloud.notYet")}
+            </span>
           </div>
-          <div><span className="text-muted-foreground">{t("set.account.cloud.cloudCopy")}</span><br />
-            <span className="font-medium">{sync.lastSyncedAt ? t("set.account.cloud.available") : t("set.account.cloud.notAvailable")}</span>
+          <div>
+            <span className="text-muted-foreground">{t("set.account.cloud.cloudCopy")}</span>
+            <br />
+            <span className="font-medium">
+              {sync.lastSyncedAt
+                ? t("set.account.cloud.available")
+                : t("set.account.cloud.notAvailable")}
+            </span>
           </div>
         </div>
-        <p className="mt-2 text-[11px] text-muted-foreground">{t("set.account.cloud.backupWhat")}</p>
+        <p className="mt-2 text-[11px] text-muted-foreground">
+          {t("set.account.cloud.backupWhat")}
+        </p>
       </div>
 
       <ToggleRow
@@ -1345,6 +1450,8 @@ function DataMigration({ shiftCount }: { shiftCount: number }) {
               bundesland: settings.bundesland,
               defaultRate: settings.defaultRate,
               supplements: settings.supplements,
+              // Volle Historie + O-2-Bestätigungen wie in der App (QA P3-R3-144-a).
+              ...sickExportFields(settings, shifts),
             });
             toast.success(t("set.migration.excelExported"));
           }}
@@ -1354,5 +1461,27 @@ function DataMigration({ shiftCount }: { shiftCount: number }) {
       </div>
       <p className="text-xs text-muted-foreground">{t("set.migration.importUnavailable")}</p>
     </Section>
+  );
+}
+
+/**
+ * QA P3-INT-143-c: Nur ein Hinweis – der gespeicherte Standard-Stundenlohn
+ * wird nie automatisch angepasst (B6-1: bestehende Sätze bleiben unverändert).
+ */
+function DefaultRateMinimumNote({ rate }: { rate: number }) {
+  const { t } = useT();
+  const below = defaultRateBelowMinimum(rate, isoDate(new Date()));
+  if (!below) return null;
+  return (
+    <p
+      className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-900 dark:text-amber-200"
+      data-testid="default-rate-below-minimum"
+      data-from={below.from}
+    >
+      {t("set.defaults.rateBelowMinimum", {
+        date: formatDate(below.from),
+        min: formatEuro(below.minimum),
+      })}
+    </p>
   );
 }

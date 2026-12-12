@@ -3,6 +3,7 @@
  * Rechenlogik ausschließlich in `stats-week.ts` (S1-Helper + unveränderte Payroll).
  * Keine Jahresgrenze, keine Exporte, keine Zahlungen in der Woche.
  */
+import { isSickPayEstimateEnabled } from "@/lib/minijob/feature-flags";
 import { CalendarDays, Clock, Euro, TrendingUp } from "lucide-react";
 import { useMemo } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -106,7 +107,10 @@ export function StatsWeekView({
 
   const earningsDetails = [
     t("stats.week.ofWork", { amount: formatEuro(actual.workEarnings) }),
-    t("stats.week.ofAbsence", { amount: formatEuro(actual.absenceEarnings) }),
+    // D-30: ohne Entgeltfortzahlungs-Schätzung keine „davon Abwesenheit: 0 €“-Zeile.
+    ...(isSickPayEstimateEnabled() || actual.absenceEarnings > 0
+      ? [t("stats.week.ofAbsence", { amount: formatEuro(actual.absenceEarnings) })]
+      : []),
     ...(planned.entries > 0 && planned.earnings !== 0
       ? [t("stats.week.planned", { value: formatEuro(planned.earnings) })]
       : []),

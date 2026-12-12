@@ -3,7 +3,14 @@ import { useSyncExternalStore } from "react";
 import { LANGUAGES, detectLanguage } from "@/lib/i18n/core";
 
 import { normalizeDashboard } from "./dashboard";
+import { mergeAppData, stableEqual } from "./cross-tab-merge";
 import { isPlainRecord } from "./payload";
+import {
+  SICK_RULE_CONTINUOUS,
+  sanitizeLapsedMonths,
+  sanitizeSickConfirmations,
+  withCurrentSickConfirmations,
+} from "./sick-confirmation";
 import { isValidPin, withConsistentPinSettings } from "./pin";
 import { KNOWN_LEGAL_MONTHLY_LIMITS, minimumWageFor } from "./legal";
 import {
@@ -148,7 +155,8 @@ export function onDataChange(hook: ((data: AppData) => void) | null) {
 
 function emit(sync = true) {
   listeners.forEach((l) => l());
-  if (sync && changeHook) changeHook(state);
+  // Unter einem Grabstein (siehe `scopeTombstone`) wird nichts an den Sync übergeben.
+  if (sync && changeHook && !scopeTombstone) changeHook(state);
 }
 
 /**
@@ -174,10 +182,174 @@ function setPersistFailed(failed: boolean) {
   persistListeners.forEach((l) => l(failed));
 }
 
-function persist() {
-  if (typeof window === "undefined") return;
+/**
+ * Phase 5.26 (R-1): Ein vorhandener, aber NICHT lesbarer Stand (kaputtes JSON, kein Objekt) wird beim Laden wie "leer"
+ * behandelt; das nächste Speichern hätte ihn still überschrieben. Vor dem ersten Schreiben eines Schlüssels wird deshalb
+ * einmal geprüft: ist der vorhandene Wert unlesbar, wird sein Originaltext unverändert in einen Nebenschlüssel gesichert
+ * (`minijob-tracker-corrupt-v1:<scope>`, höchstens drei verschiedene Texte, wiederholtes Sichern desselben Textes ist
+ * wirkungslos). Gelingt die Sicherung nicht (Speicher voll/blockiert), wird NICHT überschrieben: der Fehler wird wie jeder
+ * andere Speicherfehler gemeldet (`isPersistFailed`), der unlesbare Wert bleibt unberührt. Kein neuer Speicher, keine
+ * Änderung für lesbare oder fehlende Stände.
+ */
+export const CORRUPT_KEY_BASE = "minijob-tracker-corrupt-v1";
+const MAX_PRESERVED_UNREADABLE = 3;
+
+export interface PreservedUnreadable {
+  /** Zeitpunkt der Sicherung (ms). */
+  at: number;
+  /** Originaltext des unlesbaren Wertes, unverändert. */
+  raw: string;
+}
+
+/**
+ * Text, den dieser Store zuletzt selbst in einen Datenschlüssel geschrieben hat. Steht beim nächsten Speichern noch genau
+ * dieser Text dort, ist er lesbar und muss nicht erneut geparst werden. Jede Abweichung (anderer Tab, Erweiterung,
+ * DevTools, abgebrochener Schreibvorgang) wird dagegen vor dem Überschreiben geprüft (Phase 5.26.3, Einschränkung L3).
+ */
+const lastWrittenRaw = new Map<string, string>();
+
+function isReadableDocument(raw: string): boolean {
   try {
-    window.localStorage.setItem(dataStorageKey(), JSON.stringify(state));
+    const parsed: unknown = JSON.parse(raw);
+    if (!isPlainRecord(parsed)) return false;
+    normalize(parsed as Partial<AppData>);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function readPreservedList(storageKey: string): PreservedUnreadable[] | null {
+  const existing = window.localStorage.getItem(storageKey);
+  if (!existing) return [];
+  try {
+    const parsed: unknown = JSON.parse(existing);
+    if (!Array.isArray(parsed)) return null;
+    const list: PreservedUnreadable[] = [];
+    for (const entry of parsed) {
+      if (
+        isPlainRecord(entry) &&
+        typeof entry["raw"] === "string" &&
+        typeof entry["at"] === "number"
+      ) {
+        list.push({ at: entry["at"], raw: entry["raw"] });
+      } else {
+        return null;
+      }
+    }
+    return list;
+  } catch {
+    return null;
+  }
+}
+
+/** Gesicherte unlesbare Stände eines Scopes (nur Lesen; leer, wenn keine oder nicht lesbar). */
+export function readPreservedUnreadable(scope: StorageScope): PreservedUnreadable[] {
+  if (typeof window === "undefined") return [];
+  try {
+    return readPreservedList(scopedKey(CORRUPT_KEY_BASE, scope)) ?? [];
+  } catch {
+    return [];
+  }
+}
+
+/** `true`, wenn der Originaltext danach gesichert ist (auch: war schon gesichert). Wirft bei Speicherfehlern. */
+function preserveUnreadable(scope: StorageScope, raw: string): boolean {
+  const storageKey = scopedKey(CORRUPT_KEY_BASE, scope);
+  const list = readPreservedList(storageKey);
+  // Eine selbst unlesbare Sicherungsliste wird nie überschrieben (sonst ginge der ältere Stand verloren).
+  if (list === null) return false;
+  if (list.some((entry) => entry.raw === raw)) return true;
+  const next = [...list, { at: Date.now(), raw }];
+  while (next.length > MAX_PRESERVED_UNREADABLE) next.shift();
+  window.localStorage.setItem(storageKey, JSON.stringify(next));
+  return true;
+}
+
+/** Vor jedem Schreiben eines Schlüssels: unlesbaren Bestand sichern. `false` = nicht überschreiben. */
+function protectExistingValue(key: string, scope: StorageScope): boolean {
+  const raw = window.localStorage.getItem(key);
+  if (!raw) return true;
+  if (lastWrittenRaw.get(key) === raw) return true; // unverändert seit unserem letzten Schreiben: lesbar, kein Parsen
+  return isReadableDocument(raw) || preserveUnreadable(scope, raw);
+}
+
+/**
+ * D-MT-1 (mehrere Tabs): "bekannter Stand" des Speicherschlüssels des aktiven Scopes – der Rohtext, den dieser Tab
+ * zuletzt gelesen oder geschrieben hat (`null` = Schlüssel war leer), und der dazu passende Datenstand. Steht beim
+ * Speichern etwas anderes im Schlüssel, hat ein anderer Tab geschrieben: dessen Änderungen werden dreiseitig
+ * (base = `baseSnapshot`, ours = `state`, theirs = Speicher) übernommen statt überschrieben.
+ */
+let knownRaw: string | null = null;
+let baseSnapshot: AppData = EMPTY_DATA;
+
+/**
+ * D-MT-2 / D-4: "Grabstein". Wird der Datenschlüssel des aktiven BENUTZER-Scopes von außen gelöscht, nachdem dieser Tab ihn
+ * schon kannte (z. B. Kontolöschung in einem anderen Tab), gilt das Konto lokal als gelöscht: Der Tab leert seinen Stand,
+ * schreibt nicht mehr in den Schlüssel (kein Speicherfehler) und gibt nichts mehr an den Sync, bis der Scope wechselt
+ * (`activateScope` auf einen anderen Scope) oder neu geladen wird. Guest/Demo: unverändert (Schlüssel wird neu angelegt).
+ */
+let scopeTombstone = false;
+
+function enterTombstone() {
+  scopeTombstone = true;
+  lastWrittenRaw.delete(dataStorageKey());
+  state = freshData(state.settings.language ?? detectLanguage());
+  knownRaw = null;
+  baseSnapshot = state;
+  emit(false);
+}
+
+function readRawSafe(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/** Lesbarer, normalisierter Stand aus einem Rohtext; `null`, wenn unlesbar. */
+function parseStoredRaw(raw: string): AppData | null {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!isPlainRecord(parsed)) return null;
+    return normalize(parsed as Partial<AppData>);
+  } catch {
+    return null;
+  }
+}
+
+/** Bekannten Stand auf den aktuellen Speicherinhalt des aktiven Scopes setzen (`fallback` bei leer/unlesbar). */
+function rememberStored(fallback: AppData) {
+  const raw = readRawSafe(dataStorageKey());
+  knownRaw = raw;
+  baseSnapshot = (raw ? parseStoredRaw(raw) : null) ?? fallback;
+}
+
+function persist() {
+  if (typeof window === "undefined" || scopeTombstone) return;
+  try {
+    const key = dataStorageKey();
+    const raw = window.localStorage.getItem(key);
+    if (raw === null && knownRaw !== null && getActiveScope().kind === "user") {
+      enterTombstone(); // Schlüssel von außen gelöscht: nichts wiederherstellen
+      return;
+    }
+    if (raw !== null && raw !== knownRaw) {
+      // Ein anderer Tab hat geschrieben: dessen Änderungen übernehmen. Wirft das Zusammenführen, bleibt `state` unberührt.
+      const theirs = parseStoredRaw(raw);
+      // D-9 (a): nach dem Merge Bestätigungen prüfen (ohne `previous`, sonst greift die Kurzschluss-Prüfung).
+      if (theirs) state = withCurrentSickConfirmations(mergeAppData(baseSnapshot, state, theirs));
+    }
+    if (!protectExistingValue(key, getActiveScope())) {
+      setPersistFailed(true);
+      return;
+    }
+    const serialized = JSON.stringify(state);
+    window.localStorage.setItem(key, serialized);
+    lastWrittenRaw.set(key, serialized);
+    knownRaw = serialized;
+    baseSnapshot = state;
     setPersistFailed(false);
   } catch {
     /* Speicher voll oder blockiert – sichtbar melden statt still verwerfen */
@@ -186,7 +358,9 @@ function persist() {
 }
 
 function commit(next: AppData, sync = true) {
-  state = next;
+  // DECISIONS R3 Punkt 4: nach jeder Datenänderung/jedem Import prüfen, ob die
+  // O-2-Bestätigungen noch aktuell sind (sonst verwerfen → erneut anbieten).
+  state = withCurrentSickConfirmations(next, state);
   persist();
   emit(sync);
 }
@@ -227,6 +401,27 @@ export function normalize(input: Partial<AppData>): AppData {
       (item): item is string => typeof item === "string" && item.trim().length > 0,
     );
   }
+  // D-31: geoConsent nur in gültiger Form behalten (Backup-Import); sonst = keine Einwilligung.
+  if (settings.geoConsent !== undefined) {
+    const gc = settings.geoConsent as unknown;
+    const valid =
+      typeof gc === "object" &&
+      gc !== null &&
+      typeof (gc as { granted?: unknown }).granted === "boolean" &&
+      typeof (gc as { at?: unknown }).at === "string";
+    if (!valid) delete settings.geoConsent;
+  }
+  // O-2-Bestätigungen: Typprüfung (Backup-Import/Sync, QA P3-R3-144-d).
+  if (settings.sickContinuousConfirmations !== undefined) {
+    const confirmations = sanitizeSickConfirmations(settings.sickContinuousConfirmations);
+    if (confirmations.length) settings.sickContinuousConfirmations = confirmations;
+    else delete settings.sickContinuousConfirmations;
+  }
+  if (settings.sickConfirmationsLapsed !== undefined) {
+    const lapsed = sanitizeLapsedMonths(settings.sickConfirmationsLapsed);
+    if (lapsed.length) settings.sickConfirmationsLapsed = lapsed;
+    else delete settings.sickConfirmationsLapsed;
+  }
   if (Array.isArray(settings.workCodes)) {
     settings.workCodes = settings.workCodes.filter((item): item is WorkCodeDef =>
       Boolean(
@@ -248,12 +443,8 @@ export function normalize(input: Partial<AppData>): AppData {
   const orderRows = (Array.isArray(raw.orders) ? raw.orders : []).filter(isPlainRecord);
   const objectRows = (Array.isArray(raw.objects) ? raw.objects : []).filter(isPlainRecord);
 
-  return {
-    shifts: shiftRows.map((s) => ({
-      ...(s as unknown as Shift),
-      kind: (s as { kind?: Shift["kind"] }).kind ?? "arbeit",
-      breakMinutes: (s as { breakMinutes?: number }).breakMinutes ?? 0,
-    })),
+  return withCurrentSickConfirmations({
+    shifts: shiftRows.map((s) => normalizeShiftRow(s as unknown as Record<string, unknown>)),
     // Kompatibilität: Ein gespeicherter Job-Satz 0 stammte bisher aus einem leeren
     // Formularfeld und wurde in der Lohnauflösung schon immer als "nicht gesetzt"
     // behandelt. Er wird daher auf undefined gehoben. Schicht-Sätze bleiben unverändert,
@@ -272,7 +463,24 @@ export function normalize(input: Partial<AppData>): AppData {
     objects: objectRows as unknown as WorkObject[],
     settings,
     timer: raw.timer ?? null,
+  });
+}
+
+function normalizeShiftRow(row: Record<string, unknown>): Shift {
+  const shift: Shift = {
+    ...(row as unknown as Shift),
+    kind: (row as { kind?: Shift["kind"] }).kind ?? "arbeit",
+    breakMinutes: (row as { breakMinutes?: number }).breakMinutes ?? 0,
   };
+  // Herkunftsmerkmal nur mit bekanntem Wert und nur an Krankheitstagen
+  // (DECISIONS R3 Punkt 1; Import-Typprüfung).
+  if (
+    shift.sickRule !== undefined &&
+    (shift.sickRule !== SICK_RULE_CONTINUOUS || shift.kind !== "krank")
+  ) {
+    delete shift.sickRule;
+  }
+  return shift;
 }
 
 /** Liest und normalisiert den gespeicherten Stand eines Scopes (null = nichts/ungültig). */
@@ -338,19 +546,23 @@ function loadScopeState(
 export function loadFromStorage() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
+  scopeTombstone = false;
   // Start im zuletzt aktiven Scope; Auth bestätigt/korrigiert ihn danach (cloud.ts).
   const scope = readScopePointer();
   setActiveScopeInternal(scope);
+  ensureStorageListener();
   const stored = readScopeData(scope);
   if (stored) {
     const next = loadScopeState(scope, stored.settings.language);
     state = next.data;
+    rememberStored(stored);
     if (next.filled) persist();
     emit(false);
     return;
   }
   // Erststart: Sprache aus dem Browser übernehmen (später manuell änderbar)
   state = freshData(detectLanguage());
+  rememberStored(state);
   emit(false);
 }
 
@@ -364,10 +576,17 @@ export function loadFromStorage() {
 export function activateScope(scope: StorageScope): boolean {
   if (loaded && sameScope(scope, getActiveScope())) return false;
   loaded = true;
+  scopeTombstone = false;
+  // Gemerkten Text des verlassenen Namensraums freigeben (noch ist `activeScope` der alte): Kontodaten sollen nach
+  // Logout, Kontowechsel oder Löschung nicht im Arbeitsspeicher bleiben. Beim Wiedereintritt wird der gespeicherte Text
+  // beim ersten Speichern einmal neu geprüft.
+  lastWrittenRaw.delete(dataStorageKey());
   const languageSeed = state.settings.language ?? detectLanguage();
   const next = loadScopeState(scope, languageSeed);
   state = next.data;
   setActiveScopeInternal(scope);
+  ensureStorageListener();
+  rememberStored(state);
   if (next.filled) persist();
   emit(false);
   try {
@@ -376,6 +595,54 @@ export function activateScope(scope: StorageScope): boolean {
     /* DOM nicht verfügbar */
   }
   return true;
+}
+
+/**
+ * D-MT-1: Änderung eines anderen Tabs am Datenschlüssel des aktiven Scopes übernehmen, ohne Neuladen. Das Event kommt
+ * nie im schreibenden Tab an (und dort wäre `newValue === knownRaw`). Unlesbare Werte ändern nichts; ein gelöschter Schlüssel eines Benutzer-Scopes setzt den Grabstein.
+ * Hat dieser Tab ungeschriebene Änderungen, werden sie mit dem fremden Stand zusammengeführt, geschrieben und synchronisiert.
+ */
+function onStorageEvent(event: StorageEvent) {
+  if (event.key !== dataStorageKey()) return;
+  if (event.storageArea && event.storageArea !== window.localStorage) return;
+  if (scopeTombstone) return;
+  const raw = event.newValue;
+  if (raw === null) {
+    if (knownRaw !== null && getActiveScope().kind === "user") enterTombstone();
+    return;
+  }
+  if (raw === knownRaw) return;
+  const theirs = parseStoredRaw(raw);
+  if (!theirs) return;
+  // Ohne ungeschriebene Änderungen (state == baseSnapshot, Schlüsselreihenfolge egal) gibt es nichts zu mergen und nichts
+  // zu schreiben: den Stand des anderen Tabs übernehmen. Das verhindert gegenseitiges Überschreiben im Kreis.
+  if (stableEqual(state, baseSnapshot)) {
+    state = theirs;
+    knownRaw = raw;
+    baseSnapshot = theirs;
+    emit(false); // kein Sync: den hat der schreibende Tab bereits ausgelöst
+    return;
+  }
+  let merged: AppData;
+  try {
+    // D-9 (a): wie in persist() – gemergte Bestätigungen gegen die gemergten Einträge prüfen.
+    merged = withCurrentSickConfirmations(mergeAppData(baseSnapshot, state, theirs));
+  } catch {
+    return;
+  }
+  state = merged;
+  knownRaw = raw;
+  baseSnapshot = theirs;
+  persist();
+  emit(true);
+}
+
+let storageListenerRegistered = false;
+
+function ensureStorageListener() {
+  if (storageListenerRegistered || typeof window === "undefined") return;
+  storageListenerRegistered = true;
+  window.addEventListener("storage", onStorageEvent);
 }
 
 function subscribe(listener: () => void) {
@@ -491,6 +758,22 @@ export function saveShifts(list: Shift[]) {
 
 export function deleteShift(id: string) {
   commit({ ...state, shifts: state.shifts.filter((s) => s.id !== id) });
+}
+
+/**
+ * D3 (Owner R4): Entfernen + Anlegen in EINEM Schritt (z. B. Abwesenheits-
+ * zeitraum ändern). Kein Zwischenstand, in dem O-2-Bestätigungen fälschlich
+ * aufgehoben würden.
+ */
+export function applyShiftChanges(removeIds: readonly string[], upserts: Shift[]) {
+  const remove = new Set(removeIds);
+  const learned = learnObjectsFromShifts(upserts, state.objects);
+  const map = new Map(state.shifts.filter((s) => !remove.has(s.id)).map((s) => [s.id, s]));
+  for (const s of learned.shifts) map.set(s.id, s);
+  const shifts = [...map.values()].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  let settings = state.settings;
+  for (const s of learned.shifts) settings = withLearnedCatalogs(settings, s);
+  commit({ ...state, shifts, objects: learned.objects, settings });
 }
 
 /* ---------- Jobs ---------- */

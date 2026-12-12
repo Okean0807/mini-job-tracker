@@ -12,16 +12,11 @@ import { cn } from "@/lib/utils";
 
 interface ShiftListProps {
   shifts: Shift[];
+  /** Alle Einträge (für Krankheitsfälle über Monatsgrenzen); Default = shifts. */
+  history?: Shift[];
   jobs: Job[];
   resolve: (shift: Shift) => ResolveOptions;
   onSelect: (shift: Shift) => void;
-  /**
-   * ALLE bekannten Einträge für die Payroll-Bewertung (Krankheitsfall-Beginn, 13-Wochen-Muster).
-   * `shifts` ist oft nur der angezeigte Monat; ein Krankheitsfall, der im Vormonat begann, würde
-   * sonst erst im angezeigten Monat „beginnen“ und der Tag nach dem 42. Tag fälschlich als bezahlt
-   * erscheinen, während der Monatsbetrag (volle Historie) ihn nicht zählt.
-   */
-  history?: Shift[];
 }
 
 export function ShiftList({ shifts, jobs, resolve, onSelect, history }: ShiftListProps) {
@@ -79,12 +74,27 @@ export function ShiftList({ shifts, jobs, resolve, onSelect, history }: ShiftLis
                 ) : null}
                 {s.kind !== "arbeit" ? (
                   <p className="mt-1 text-[11px] text-muted-foreground">
-                    {`${pay.paid ? t("pay.absencePaid") : t("pay.absenceUnpaid")} · ${t(`pay.reason.${pay.reason}`)}`}
-                    {pay.paid ? ` · ${formatHours(pay.paidAbsenceHours)} ${t("pay.absenceHours")}` : ""}
-                    {pay.estimated ? ` · ${t("pay.estimate")}` : ""}
+                    {pay.estimateSuppressed
+                      ? t("sick.noEstimate.short")
+                      : `${pay.paid ? t("pay.absencePaid") : t("pay.absenceUnpaid")} · ${t(`pay.reason.${pay.reason}`)}`}
+                    {pay.paid && !pay.estimateSuppressed
+                      ? ` · ${formatHours(pay.paidAbsenceHours)} ${t("pay.absenceHours")}`
+                      : ""}
+                    {pay.estimated && !pay.estimateSuppressed ? ` · ${t("pay.estimate")}` : ""}
                   </p>
                 ) : null}
-                {s.note ? <p className="mt-1 truncate text-xs text-muted-foreground">{s.note}</p> : null}
+                {pay.notice ? (
+                  <p
+                    className="mt-1 text-[11px] font-medium text-amber-700 dark:text-amber-400"
+                    data-testid="shift-pay-notice"
+                    data-notice={pay.notice}
+                  >
+                    {t(`pay.notice.${pay.notice}`)}
+                  </p>
+                ) : null}
+                {s.note ? (
+                  <p className="mt-1 truncate text-xs text-muted-foreground">{s.note}</p>
+                ) : null}
               </div>
               <div className="shrink-0 text-right">
                 <p className="font-semibold tabular-nums">{formatEuro(pay.earnings)}</p>
