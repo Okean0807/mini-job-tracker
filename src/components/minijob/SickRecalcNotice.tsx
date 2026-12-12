@@ -13,6 +13,7 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n";
 import { formatEuro, monthNames } from "@/lib/minijob/calc";
+import { isSickPayEstimateEnabled } from "@/lib/minijob/feature-flags";
 import { sickRecalcPreview } from "@/lib/minijob/payroll";
 import type { ResolveOptions } from "@/lib/minijob/resolve";
 import type { Shift } from "@/lib/minijob/types";
@@ -40,7 +41,7 @@ export function SickRecalcNotice({
     [preview],
   );
 
-  if (preview.length === 0 || hiddenFor === previewKey) return null;
+  if (!isSickPayEstimateEnabled() || preview.length === 0 || hiddenFor === previewKey) return null;
   const selected = preview.map((m) => m.month).filter((m) => !deselected.has(m));
   const label = (key: string) => {
     const [y, m] = key.split("-").map(Number);

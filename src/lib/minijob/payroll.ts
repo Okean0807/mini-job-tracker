@@ -17,6 +17,7 @@
  */
 import { shiftBreakdown, shiftHours } from "./calc";
 import { weekForDate } from "./fest-time-account";
+import { isSickPayEstimateEnabled } from "./feature-flags";
 import { effectiveShiftRate } from "./rate";
 import type { ResolveOptions } from "./resolve";
 import type { Job, Shift, ShiftKind } from "./types";
@@ -131,6 +132,11 @@ export interface ShiftPayroll {
   basis: PayBasis;
   /** true = Berechnungsbasis ist eine nachvollziehbare Schätzung, kein exakter Wert. */
   estimated: boolean;
+  /**
+   * v1.0 (D-30): Krankheitstag zählt als Tag, die Entgeltfortzahlung wird aber
+   * nicht in € geschätzt (SICK_PAY_ESTIMATE_ENABLED = false) → earnings/base = 0.
+   */
+  estimateSuppressed?: true;
   /** Hinweis zur Krankheitsfall-Zuordnung (nur gesetzt, wenn relevant). */
   notice?: SickCaseNotice;
 }
@@ -633,17 +639,20 @@ export function shiftPayroll(shift: Shift, options: PayrollOptions = {}): ShiftP
         }
       }
     }
+    // D-30: Ohne € -Schätzung gibt es nichts neu zu berechnen → keine Fallhinweise (O-2).
+    const suppressed = !isSickPayEstimateEnabled();
     if (daysBetween(caseStart, shift.date) >= SICK_MAX_DAYS) {
-      return { ...unpaid("sick-exceeded"), ...(notice ? { notice } : {}) };
+      return { ...unpaid("sick-exceeded"), ...(notice && !suppressed ? { notice } : {}) };
     }
     const { hours, basis } = regularHoursFor(shift, job, history);
     return {
-      ...(notice ? { notice } : {}),
+      ...(notice && !suppressed ? { notice } : {}),
+      ...(suppressed ? { estimateSuppressed: true as const } : {}),
       kind: shift.kind,
       workedHours: 0,
       paidAbsenceHours: hours,
-      earnings: hours * rate,
-      base: hours * rate,
+      earnings: suppressed ? 0 : hours * rate,
+      base: suppressed ? 0 : hours * rate,
       bonus: 0,
       paid: true,
       reason: "sick-pay",
@@ -792,6 +801,7 @@ export function sickRecalcPreview(
   shifts: Shift[],
   resolve: (shift: Shift) => ResolveOptions,
 ): SickRecalcMonth[] {
+  if (!isSickPayEstimateEnabled()) return [];
   const affected = new Map<string, number>();
   for (const s of sickLegacyDiscrepancies(shifts, resolve, shifts)) {
     const key = monthKey(s.date);

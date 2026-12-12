@@ -110,6 +110,7 @@ import {
   normalizeWorkCode,
   snapshotWorkCodeLabel,
 } from "@/lib/minijob/catalog";
+import { hasGeoConsent, setGeoConsent } from "@/lib/minijob/geo-consent";
 import { listenOnce, parseVoice, voiceSupported } from "@/lib/minijob/voice";
 import {
   applyReverseOrKeep,
@@ -219,6 +220,7 @@ export function ShiftDialog({
   const [city, setCity] = useState("");
   const [gpsBusy, setGpsBusy] = useState(false);
   // Position waiting for the user's decision on the (third-party) address lookup.
+  const [geoConsentOpen, setGeoConsentOpen] = useState(false);
   const [geoPrompt, setGeoPrompt] = useState<{ lat: number; lng: number } | null>(null);
   const geoPromptRef = useRef<{ lat: number; lng: number } | null>(null);
   const [floor, setFloor] = useState("");
@@ -1258,6 +1260,21 @@ export function ShiftDialog({
     </div>
   );
 
+  async function captureGps() {
+    setGpsBusy(true);
+    try {
+      const pos = await currentPosition();
+      setGps(pos);
+      // The address lookup sends the coordinates to a third party
+      // (Nominatim): ask the user first; declining keeps the GPS only.
+      promptGeoLookup(pos);
+    } catch {
+      toast.error(t("worklog.gpsError"));
+    } finally {
+      setGpsBusy(false);
+    }
+  }
+
   function promptGeoLookup(pos: { lat: number; lng: number }) {
     geoPromptRef.current = pos;
     setGeoPrompt(pos);
@@ -2141,12 +2158,21 @@ export function ShiftDialog({
                   <span className="text-muted-foreground">{t("shift.duration")}</span>
                   <span className="font-semibold tabular-nums">{durationText}</span>
                 </div>
-                <div className="mt-1 flex justify-between">
-                  <span className="text-muted-foreground">{t("label.earnings")}</span>
-                  <span className="font-semibold tabular-nums">
-                    {formatEuro(preview.total, locale)}
-                  </span>
-                </div>
+                {absencePreview.estimateSuppressed ? (
+                  <p
+                    className="mt-1 text-xs text-muted-foreground"
+                    data-testid="entry-sick-no-estimate"
+                  >
+                    {t("sick.noEstimate")}
+                  </p>
+                ) : (
+                  <div className="mt-1 flex justify-between">
+                    <span className="text-muted-foreground">{t("label.earnings")}</span>
+                    <span className="font-semibold tabular-nums">
+                      {formatEuro(preview.total, locale)}
+                    </span>
+                  </div>
+                )}
                 {absencePreview.notice ? (
                   <p
                     className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400"
@@ -2370,19 +2396,13 @@ export function ShiftDialog({
                           variant="ghost"
                           className="h-11 bg-card px-3.5"
                           disabled={gpsBusy}
-                          onClick={async () => {
-                            setGpsBusy(true);
-                            try {
-                              const pos = await currentPosition();
-                              setGps(pos);
-                              // The address lookup sends the coordinates to a third party
-                              // (Nominatim): ask the user first; declining keeps the GPS only.
-                              promptGeoLookup(pos);
-                            } catch {
-                              toast.error(t("worklog.gpsError"));
-                            } finally {
-                              setGpsBusy(false);
+                          onClick={() => {
+                            // D-31: erst eigene Einwilligung, dann die Standortabfrage.
+                            if (!hasGeoConsent()) {
+                              setGeoConsentOpen(true);
+                              return;
                             }
+                            void captureGps();
                           }}
                         >
                           <MapPin className="size-4" />
@@ -2467,6 +2487,42 @@ export function ShiftDialog({
           </div>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={geoConsentOpen} onOpenChange={setGeoConsentOpen}>
+        <AlertDialogContent data-testid="geo-consent-dialog">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("geoConsent.title")}</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2 text-sm text-muted-foreground">
+                <p>{t("geoConsent.why")}</p>
+                <p>{t("geoConsent.stored")}</p>
+                <p>{t("geoConsent.address")}</p>
+                <p>{t("geoConsent.revoke")}</p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              data-testid="geo-consent-deny"
+              onClick={() => {
+                setGeoConsent(false);
+                toast.message(t("geoConsent.denied"));
+              }}
+            >
+              {t("geoConsent.deny")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              data-testid="geo-consent-allow"
+              onClick={() => {
+                setGeoConsent(true);
+                void captureGps();
+              }}
+            >
+              {t("geoConsent.allow")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog
         open={geoPrompt !== null}

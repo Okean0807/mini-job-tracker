@@ -74,8 +74,11 @@ function isUnpaidAbsence(p: { kind: string; paid: boolean }) {
 }
 
 /** Vergütungsgrund (z. B. "6-Wochen-Frist je Krankheitsfall überschritten"); leer bei Arbeit. */
-function payStatus(p: { kind: string; reason: string }) {
-  return p.kind === "arbeit" ? "" : td(`pay.reason.${p.reason}`);
+function payStatus(p: { kind: string; reason: string; estimateSuppressed?: true }) {
+  if (p.kind === "arbeit") return "";
+  // D-30: Krankheitstag ohne Betrag der Entgeltfortzahlung.
+  if (p.estimateSuppressed) return td("sick.noEstimate.short");
+  return td(`pay.reason.${p.reason}`);
 }
 
 const SOLL_NA = "–";

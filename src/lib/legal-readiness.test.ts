@@ -198,6 +198,67 @@ describe("account deletion removes local personal data of the account", () => {
   });
 });
 
+// v1.0 (D-29): Cloud abgeschaltet → die Seite nennt „Konto löschen“ nicht mehr. Die Wortlaut-Prüfung
+// gilt wieder, sobald die Cloud-Beschreibung für v1.1 zurückkehrt (dann enthält die Seite den Eintrag).
+describe("v1.0 Datenschutz-Seite = docs/legal/DATENSCHUTZ.md (final, nur lokal)", () => {
+  const page = read("src/routes/datenschutz.tsx");
+  const doc = read("docs/legal/DATENSCHUTZ.md");
+  const flat = (s: string) => s.replace(/\s+/g, " ").trim();
+  // JSX → Text: Tags, {" "} und Entities entfernen
+  const pageText = flat(
+    page
+      .replace(/\{" "\}/g, " ")
+      .replace(/<[^>]+>/g, "")
+      .replace(/\(\s+/g, "(") // JSX trimmt Zeilenumbruch nach "(" vor einem Inline-Element
+      .replace(/&amp;/g, "&"),
+  );
+  const cleaned = (line: string) =>
+    flat(
+      line
+        .replace(/^#+\s*/, "")
+        .replace(/^\*\s+/, "")
+        .replace(/\*\*|`/g, ""),
+    );
+  const lines = doc
+    .split("\n")
+    .filter((l) => l.trim() && l.trim() !== "---" && !l.startsWith("|"))
+    .map(cleaned);
+
+  it("jede Textzeile der Markdown-Datei steht unverändert auf der Seite", () => {
+    expect(lines.length).toBeGreaterThan(40);
+    for (const line of lines) expect(pageText, line).toContain(line);
+  });
+
+  it("Tabellenzellen stehen auf der Seite", () => {
+    const cells = doc
+      .split("\n")
+      .filter((l) => l.startsWith("|") && !/^\|[\s|:-]+$/.test(l))
+      .flatMap((l) =>
+        l
+          .trim()
+          .replace(/^\||\|$/g, "")
+          .split("|"),
+      )
+      .map(cleaned)
+      .filter(Boolean);
+    expect(cells.length).toBeGreaterThan(20);
+    for (const c of cells) expect(pageText, c).toContain(c);
+  });
+
+  it("ist final: kein Entwurfs-/Platzhaltertext und keine Zwischenstand-Box", () => {
+    expect(page).not.toMatch(/noch keine endgültige|\[PRÜFEN\]|ENTWURF|\[\[AUSFÜLLEN/);
+    expect(doc).not.toMatch(/\[PRÜFEN\]|ENTWURF|\[\[AUSFÜLLEN|\[Datum/);
+  });
+
+  it("nennt keine abgeschalteten Dienste als aktiv und beschreibt Standort-Widerruf und persist()", () => {
+    expect(page).not.toMatch(/Supabase|Gemini|Tavily|Konto löschen|Anmeldung per Google/);
+    expect(pageText).toContain("Einstellungen → Datenschutz · Standort");
+    expect(pageText).toContain("navigator.storage.persist()");
+  });
+});
+
+const PAGE_HAS_ACCOUNT_DELETE = read("src/routes/datenschutz.tsx").includes("„Konto löschen“");
+const pageIt = PAGE_HAS_ACCOUNT_DELETE ? it : it.skip;
 describe("public deletion wording matches what the code guarantees", () => {
   const page = read("src/routes/datenschutz.tsx").replace(/\s+/g, " ");
   const handler = read("supabase/functions/delete-account/handler.ts");
@@ -205,7 +266,7 @@ describe("public deletion wording matches what the code guarantees", () => {
   const start = page.indexOf("„Konto löschen“");
   const item = page.slice(start, page.indexOf("</li>", start));
 
-  it("separates app cloud copies from the provider's technical backups", () => {
+  pageIt("separates app cloud copies from the provider's technical backups", () => {
     expect(item).toContain(
       "Cloud-Sicherungen deiner App-Daten (technische Sicherungskopien des Anbieters sind davon nicht umfasst)",
     );
@@ -213,13 +274,13 @@ describe("public deletion wording matches what the code guarantees", () => {
     expect(item).not.toMatch(/\bBackups\b/);
   });
 
-  it("makes no blanket or guaranteed-erasure promise", () => {
+  pageIt("makes no blanket or guaranteed-erasure promise", () => {
     expect(item).not.toMatch(
       /alle (deine )?Daten|sämtliche|vollständig|restlos|unwiderruflich|sofort|garantiert/i,
     );
   });
 
-  it("every item named on the page is deleted by the server function", () => {
+  pageIt("every item named on the page is deleted by the server function", () => {
     // Dokumente (Storage objects + rows), Ordner, Cloud-Sicherungen (= backups table), Konto (Auth user)
     expect(handler).toMatch(/BUCKET = ["']documents["']/);
     expect(handler).toMatch(/\[\s*"documents",\s*"document_folders",\s*"backups"\s*\] as const/);
@@ -259,11 +320,7 @@ describe("draft legal texts stay drafts", () => {
   it("the app never imports or renders the drafts", () => {
     const offenders = walk(resolve(root, "src"))
       .filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\.tsx?$/.test(f))
-      .filter((f) => /docs\/legal|_ENTWURF/.test(readFileSync(f, "utf8")));
+      .filter((f) => /docs\/legal\/(?!DATENSCHUTZ\.md)|_ENTWURF/.test(readFileSync(f, "utf8")));
     expect(offenders).toEqual([]);
-  });
-
-  it("the Datenschutz page still declares its interim status until the real text is published", () => {
-    expect(read("src/routes/datenschutz.tsx")).toMatch(/noch keine endgültige/);
   });
 });

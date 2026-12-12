@@ -401,6 +401,16 @@ export function normalize(input: Partial<AppData>): AppData {
       (item): item is string => typeof item === "string" && item.trim().length > 0,
     );
   }
+  // D-31: geoConsent nur in gültiger Form behalten (Backup-Import); sonst = keine Einwilligung.
+  if (settings.geoConsent !== undefined) {
+    const gc = settings.geoConsent as unknown;
+    const valid =
+      typeof gc === "object" &&
+      gc !== null &&
+      typeof (gc as { granted?: unknown }).granted === "boolean" &&
+      typeof (gc as { at?: unknown }).at === "string";
+    if (!valid) delete settings.geoConsent;
+  }
   // O-2-Bestätigungen: Typprüfung (Backup-Import/Sync, QA P3-R3-144-d).
   if (settings.sickContinuousConfirmations !== undefined) {
     const confirmations = sanitizeSickConfirmations(settings.sickContinuousConfirmations);

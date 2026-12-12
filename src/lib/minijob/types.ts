@@ -429,6 +429,12 @@ export interface Settings {
    */
   sickContinuousConfirmations?: SickConfirmation[];
   /**
+   * D-31: Einwilligung zur Standortabfrage (eigener Hinweisdialog vor dem ersten
+   * `navigator.geolocation`-Aufruf). Fehlt das Feld (Altbestand, Backup), gilt
+   * keine Einwilligung. `at` = Zeitpunkt der Entscheidung (ISO).
+   */
+  geoConsent?: { granted: boolean; at: string };
+  /**
    * D5 (Owner R4): Monate ("YYYY-MM"), deren O-2-Bestätigung wegen geänderter
    * Daten aufgehoben wurde. Wird angezeigt, bis der Nutzer den Hinweis schließt
    * oder den Monat erneut bestätigt – nie still verworfen.

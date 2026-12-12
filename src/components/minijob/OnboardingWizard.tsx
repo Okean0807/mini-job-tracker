@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { useAuthSession } from "@/hooks/use-auth-session";
+import { isCloudEnabled } from "@/lib/minijob/feature-flags";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 
@@ -67,9 +68,12 @@ export function OnboardingWizard({ settings, onDone }: Props) {
   const [mode, setMode] = useState<WorkMode>(draft?.mode ?? "flex");
 
   const localDemoMode = settings.localDemoMode === true;
+  // D-29 (v1.0): ohne Cloud ist „auf diesem Gerät“ der einzige Weg – kein Google-Schritt.
+  const cloudEnabled = isCloudEnabled();
+  const canPassCloud = !cloudEnabled || localDemoMode;
   const STEPS = [
     t("wiz.step.welcome"),
-    t("wiz.step.cloud"),
+    cloudEnabled ? t("wiz.step.cloud") : t("wiz.step.local"),
     t("wiz.step.workMode"),
     t("wiz.step.region"),
     mode === "selbststaendig" ? t("wiz.step.activity") : t("wiz.step.rate"),
@@ -82,7 +86,7 @@ export function OnboardingWizard({ settings, onDone }: Props) {
     if (authStatus === "loading") return;
     setStep((current) => {
       const resolved = resolveWizardResumeStep(current, authStatus, {
-        localDemoMode,
+        localDemoMode: canPassCloud,
       });
       if (resolved !== current) {
         persistOnboardingProgress({
@@ -95,7 +99,7 @@ export function OnboardingWizard({ settings, onDone }: Props) {
       }
       return resolved;
     });
-  }, [authStatus, mode, localDemoMode]);
+  }, [authStatus, mode, canPassCloud]);
   const [country, setCountry] = useState(settings.country);
   const [bundesland, setBundesland] = useState(settings.bundesland);
   const [rate, setRate] = useState(String(settings.defaultRate));
@@ -148,7 +152,7 @@ export function OnboardingWizard({ settings, onDone }: Props) {
 
   function goNext() {
     // Google required before later steps — unless local demo mode.
-    if (step === WIZARD_STEP_INDEX.cloud && !canAdvancePastCloud(authStatus, localDemoMode)) {
+    if (step === WIZARD_STEP_INDEX.cloud && !canAdvancePastCloud(authStatus, canPassCloud)) {
       toast.error(t("wiz.cloud.required"));
       return;
     }
@@ -201,7 +205,7 @@ export function OnboardingWizard({ settings, onDone }: Props) {
     });
     if (name) {
       // Avoid false FIRST_SYNC jobs conflict if sync races finish before lastSyncedAt.
-      markWizardPendingFirstSync();
+      if (cloudEnabled) markWizardPendingFirstSync();
       const job: Job = {
         id: newId(),
         name,
@@ -300,36 +304,43 @@ export function OnboardingWizard({ settings, onDone }: Props) {
           ) : null}
 
           {step === WIZARD_STEP_INDEX.cloud ? (
-            <Card title={t("wiz.cloud.title")} hint={t("wiz.cloud.hint")}>
-              {authStatus === "loading" ? (
-                <div aria-busy="true" aria-label="loading" className="space-y-2 py-2">
-                  <Skeleton className="h-10 w-full" />
-                </div>
-              ) : authStatus === "signed_in" ? (
-                <p className="text-sm text-muted-foreground">
-                  {t("set.account.cloud.signedInAs", {
-                    email: session?.user.email ?? "",
-                  })}
-                </p>
-              ) : (
-                <>
-                  <Button className="min-h-11 w-full" onClick={() => oauth()}>
-                    {t("wiz.cloud.google")}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="min-h-11 w-full"
-                    onClick={() => startLocalDemo()}
-                  >
-                    {t("wiz.cloud.demoTest")}
-                  </Button>
-                  <FieldHelp>{t("wiz.cloud.demoHint")}</FieldHelp>
-                  <FieldHelp>{t("wiz.cloud.requiredHint")}</FieldHelp>
-                  <LegalLinks className="pt-1" />
-                </>
-              )}
-            </Card>
+            !cloudEnabled ? (
+              <Card title={t("wiz.local.title")} hint={t("wiz.local.hint")}>
+                <FieldHelp>{t("wiz.local.backupHint")}</FieldHelp>
+                <LegalLinks className="pt-1" />
+              </Card>
+            ) : (
+              <Card title={t("wiz.cloud.title")} hint={t("wiz.cloud.hint")}>
+                {authStatus === "loading" ? (
+                  <div aria-busy="true" aria-label="loading" className="space-y-2 py-2">
+                    <Skeleton className="h-10 w-full" />
+                  </div>
+                ) : authStatus === "signed_in" ? (
+                  <p className="text-sm text-muted-foreground">
+                    {t("set.account.cloud.signedInAs", {
+                      email: session?.user.email ?? "",
+                    })}
+                  </p>
+                ) : (
+                  <>
+                    <Button className="min-h-11 w-full" onClick={() => oauth()}>
+                      {t("wiz.cloud.google")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-11 w-full"
+                      onClick={() => startLocalDemo()}
+                    >
+                      {t("wiz.cloud.demoTest")}
+                    </Button>
+                    <FieldHelp>{t("wiz.cloud.demoHint")}</FieldHelp>
+                    <FieldHelp>{t("wiz.cloud.requiredHint")}</FieldHelp>
+                    <LegalLinks className="pt-1" />
+                  </>
+                )}
+              </Card>
+            )
           ) : null}
 
           {step === WIZARD_STEP_INDEX.workMode ? (
@@ -725,7 +736,9 @@ export function OnboardingWizard({ settings, onDone }: Props) {
             <Button
               className="min-h-11 flex-1"
               onClick={goNext}
-              disabled={step === WIZARD_STEP_INDEX.cloud && authStatus === "loading"}
+              disabled={
+                step === WIZARD_STEP_INDEX.cloud && cloudEnabled && authStatus === "loading"
+              }
             >
               {t("action.next")} <ArrowRight className="size-4" />
             </Button>
