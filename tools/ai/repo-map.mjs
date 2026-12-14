@@ -2,59 +2,88 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, extname } from "node:path";
 
 const ROOTS = ["src", "supabase"];
-const IGNORE = new Set(["node_modules", ".git", "dist", "build", "playwright-report", "test-results", "tools"]);
-const DATA_DIR = /(^|\/)(locales|i18n|data|config)(\/|$)/;
+const IGNORE = new Set(["node_modules", ".git", "dist", "build", "playwright-report", "test-results", "tools", "__tests__", "e2e", "mocks", "__mocks__", "fixtures", "test", "test-utils"]);
+const SKIP_FILE = /\.(test|spec|stories|d|gen)\.[jt]sx?$/;
+const DATA_DIR = /(^|\/)(locales|i18n|data|config)\//;
+const COLLAPSE = ["src/components/ui"];
+const MIGRATIONS = "supabase/migrations";
 const SRC_EXT = new Set([".ts", ".tsx", ".js", ".jsx"]);
-const EXPORT_RE = /^\s*export\s+(?:default\s+|declare\s+|async\s+)*(?:function\*?|class|const|let|var|type|interface|enum|abstract\s+class|\{|\*)/;
-const SQL_RE = /^\s*CREATE\s+(?:OR\s+REPLACE\s+)?(?:TABLE|FUNCTION|VIEW|POLICY|TYPE)\b/i;
-const MAX = 110;
-const cut = (s) => {
-  const t = s.trim().replace(/\s+/g, " ");
-  return t.length > MAX ? `${t.slice(0, MAX - 1)}…` : t;
-};
+const DECL = /^\s*export\s+(?:default\s+)?(?:declare\s+)?(?:async\s+)?(?:abstract\s+)?(?:function\*?|class|const|let|var|type|interface|enum)\s+([\w$]+)/;
+const NAMED = /^\s*export\s+(?:type\s+)?\{([^}]*)\}/;
+const SQL = /^\s*CREATE\s+(?:OR\s+REPLACE\s+)?(?:TABLE|FUNCTION|VIEW|TYPE)\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:public\.)?"?([\w$]+)/i;
+const MAX_NAMES = 10;
 
 function* walk(dir) {
-  for (const e of readdirSync(dir, { withFileTypes: true }).sort((x, y) => (x.name < y.name ? -1 : 1))) {
-    if (IGNORE.has(e.name) || e.name.endsWith(".gen.ts")) continue;
-    const p = join(dir, e.name);
+  const items = readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1));
+  for (const e of items) {
+    if (IGNORE.has(e.name) || SKIP_FILE.test(e.name)) continue;
+    const p = `${dir}/${e.name}`;
     if (e.isDirectory()) yield* walk(p);
-    else yield p.split("\\").join("/");
+    else yield p;
   }
 }
 
-const exportsOf = (lines) =>
-  lines.filter((l) => EXPORT_RE.test(l)).map((l) => cut(l.replace(/^(\s*export\s+(?:const|let|var)\s+[^=]+?)\s*=.*$/, "$1").replace(/\s*\{\s*$/, "")));
-
-function jsonSummary(text) {
-  try {
-    const v = JSON.parse(text);
-    const keys = Array.isArray(v) ? v.map((_, i) => i) : Object.keys(v);
-    return [`${Array.isArray(v) ? "items" : "keys"}: ${keys.length}`, `first: ${keys.slice(0, 10).join(", ")}`];
-  } catch {
-    return ["invalid json"];
+const names = (lines) => {
+  const out = [];
+  for (const l of lines) {
+    const d = DECL.exec(l);
+    if (d) out.push(d[1]);
+    else if (/^\s*export\s+default\b/.test(l)) out.push("default");
+    else {
+      const n = NAMED.exec(l);
+      if (n) out.push(...n[1].split(",").map((s) => s.trim().split(/\s+as\s+/).pop()).filter(Boolean));
+    }
   }
-}
+  return [...new Set(out)];
+};
 
-const blocks = [];
+const fmt = (list) => (list.length > MAX_NAMES ? `${list.slice(0, MAX_NAMES).join(", ")} +${list.length - MAX_NAMES}` : list.join(", "));
+const out = [];
+const counts = new Map();
+const sqlNames = new Set();
+let migrations = 0;
+
 for (const root of ROOTS) {
   try {
     for (const f of walk(root)) {
       const ext = extname(f);
-      const isJson = ext === ".json";
-      let details = [];
-      if (!SRC_EXT.has(ext) && ext !== ".sql" && !(isJson && DATA_DIR.test(f))) continue;
+      const collapse = COLLAPSE.find((c) => f.startsWith(`${c}/`));
+      if (collapse) {
+        counts.set(collapse, (counts.get(collapse) ?? 0) + 1);
+        continue;
+      }
+      if (ext === ".sql" && f.startsWith(`${MIGRATIONS}/`)) {
+        migrations++;
+        for (const l of readFileSync(f, "utf8").split("\n")) {
+          const m = SQL.exec(l);
+          if (m) sqlNames.add(m[1]);
+        }
+        continue;
+      }
+      const isData = ext === ".json" && DATA_DIR.test(f);
+      if (!SRC_EXT.has(ext) && ext !== ".sql" && !isData) continue;
       const text = readFileSync(f, "utf8");
       const lines = text.split("\n");
-      if (isJson) details = jsonSummary(text);
-      else if (ext === ".sql") details = lines.filter((l) => SQL_RE.test(l)).map(cut);
-      else details = exportsOf(lines);
-      if (!details.length && lines.length <= 200) continue;
-      const flag = !isJson && lines.length > 200 ? ` [! SPLIT: ${lines.length}L]` : "";
-      blocks.push(`## ${f} (${lines.length}L)${flag}${details.map((d) => `\n- ${d}`).join("")}`);
+      let list;
+      if (isData) {
+        try {
+          const v = JSON.parse(text);
+          const keys = Array.isArray(v) ? v.map((_, i) => String(i)) : Object.keys(v);
+          out.push(`${f} (${lines.length}L): ${keys.length} keys: ${keys.slice(0, 10).join(", ")}`);
+        } catch {}
+        continue;
+      }
+      list = ext === ".sql" ? lines.map((l) => SQL.exec(l)?.[1]).filter(Boolean) : names(lines);
+      const split = lines.length > 200 ? " [!SPLIT]" : "";
+      if (!list.length && !split) continue;
+      out.push(`${f} (${lines.length}L)${split}: ${fmt(list)}`);
     }
   } catch {}
 }
 
-const map = `# REPO_MAP (generated by tools/ai/repo-map.mjs — do not edit)\n\n${blocks.join("\n")}\n`;
+for (const [dir, n] of counts) out.push(`${dir}/ : ${n} files (UI primitives)`);
+if (migrations) out.push(`${MIGRATIONS}/ : ${migrations} files; objects: ${[...sqlNames].sort().join(", ")}`);
+
+const map = `# REPO_MAP (generated by tools/ai/repo-map.mjs; do not edit)\n${out.join("\n")}\n`;
 writeFileSync("REPO_MAP.md", map);
-console.log(`files: ${blocks.length}, ~tokens: ${Math.ceil(map.length / 4)}`);
+console.log(`files: ${out.length}, ~tokens: ${Math.ceil(map.length / 4)}`);
