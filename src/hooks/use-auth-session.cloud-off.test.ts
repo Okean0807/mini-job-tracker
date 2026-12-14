@@ -46,6 +46,7 @@ function renderStatus(): string {
 
 describe("useAuthSession ohne Cloud", () => {
   it("meldet signed_out und berührt Supabase nie", () => {
+    setFeatureOverridesForTest({ cloud: false });
     expect(renderStatus()).toBe("signed_out");
     expect(touched.count).toBe(0);
   });

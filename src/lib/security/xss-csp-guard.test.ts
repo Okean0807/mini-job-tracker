@@ -93,9 +93,9 @@ describe("XSS & CSP security guards (T-44 / T-45)", () => {
     expect(buildCspHeader("abc")).toContain("script-src 'self' 'nonce-abc'");
   });
 
-  it("pending v1.1 SQL migration and rollback cover consent table, RPCs, trigger 42501, and CHECK NOT VALID", () => {
+  it("v1.1 SQL migration and rollback cover consent table, RPCs, trigger 42501, and CHECK NOT VALID", () => {
     const fwd = readFileSync(
-      resolve(root, "supabase/pending/20261214000000_v11_cloud_consent_and_e2e_guard.sql"),
+      resolve(root, "supabase/migrations/20261214000000_v11_cloud_consent_and_e2e_guard.sql"),
       "utf8",
     );
     const rb = readFileSync(

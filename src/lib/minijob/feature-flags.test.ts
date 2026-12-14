@@ -12,25 +12,25 @@ import {
 
 afterEach(() => setFeatureOverridesForTest({ sickPay: true }));
 
-describe("v1.0 Release-Flags (D-29, D-30, D-31)", () => {
-  it("sind im Release-Stand alle aus", () => {
+describe("v1.1 Release-Flags (Cloud an; D-30, D-31 weiter aus)", () => {
+  it("hat im Release-Stand Cloud an, EntgFG-Schätzung und Sprache aus", () => {
     // Die Test-Setup-Datei schaltet sickPay für Alt-Tests ein → Release-Stand herstellen.
     setFeatureOverridesForTest({});
-    expect(CLOUD_FEATURES_ENABLED).toBe(false);
+    expect(CLOUD_FEATURES_ENABLED).toBe(true);
     expect(SICK_PAY_ESTIMATE_ENABLED).toBe(false);
     expect(VOICE_INPUT_ENABLED).toBe(false);
-    expect(isCloudEnabled()).toBe(false);
+    expect(isCloudEnabled()).toBe(true);
     expect(isSickPayEstimateEnabled()).toBe(false);
     expect(isVoiceInputEnabled()).toBe(false);
   });
 
   it("lassen sich in Tests einzeln überschreiben und zurücksetzen", () => {
-    setFeatureOverridesForTest({ cloud: true, voice: true });
-    expect(isCloudEnabled()).toBe(true);
+    setFeatureOverridesForTest({ cloud: false, voice: true });
+    expect(isCloudEnabled()).toBe(false);
     expect(isVoiceInputEnabled()).toBe(true);
     expect(isSickPayEstimateEnabled()).toBe(false);
     setFeatureOverridesForTest({});
-    expect(isCloudEnabled()).toBe(false);
+    expect(isCloudEnabled()).toBe(true);
   });
 
   it("Overrides überstehen vi.resetModules()", async () => {

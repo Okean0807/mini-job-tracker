@@ -32,11 +32,10 @@ Supabase Branching / `db push`.
   Rollback: function body from `supabase/migrations/20260930192406_p1_ai_rate_limit.sql`,
   shipped as a new migration. **Rollback re-opens F-1** (caller-controlled `p_now_ms`
   bypass) — emergency use only.
-- `20261214000000_v11_cloud_consent_and_e2e_guard.sql` — PENDING (NOT applied, T-44).
-  Adds `public.user_cloud_consent` (RLS + `SECURITY DEFINER` RPCs `grant_cloud_consent`
-  and `withdraw_cloud_consent` with atomic `backups` delete), `BEFORE INSERT OR UPDATE`
-  trigger `enforce_backups_consent()` (SQLSTATE `42501` → `cloud-cas.ts` `forbidden`),
-  and `CHECK` constraint `backups_payload_e2e_v1_check` (`NOT VALID`) rejecting plaintext
-  writes on `public.backups.payload`. See `docs/security/V1_1_CLOUD_E2E_SPEC.md` §3.3.
+- `20261214000000_v11_cloud_consent_and_e2e_guard.sql` — no longer pending: moved to
+  `supabase/migrations/` (T-46a) after isolated PostgreSQL 17 verification (forward x2
+  idempotency, trigger `42501` without consent & post-withdraw, `CHECK` `23514` on
+  plaintext & `kdf.iter < 600000`, atomic `withdraw_cloud_consent`, rollback x2
+  idempotency). Takes effect in production only when v1.1 is merged into `main`.
   Rollback: `rollback/20261214000000_v11_cloud_consent_and_e2e_guard.rollback.sql`.
 
