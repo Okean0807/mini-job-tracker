@@ -32,3 +32,11 @@ Supabase Branching / `db push`.
   Rollback: function body from `supabase/migrations/20260930192406_p1_ai_rate_limit.sql`,
   shipped as a new migration. **Rollback re-opens F-1** (caller-controlled `p_now_ms`
   bypass) — emergency use only.
+- `20261214000000_v11_cloud_consent_and_e2e_guard.sql` — PENDING (NOT applied, T-44).
+  Adds `public.user_cloud_consent` (RLS + `SECURITY DEFINER` RPCs `grant_cloud_consent`
+  and `withdraw_cloud_consent` with atomic `backups` delete), `BEFORE INSERT OR UPDATE`
+  trigger `enforce_backups_consent()` (SQLSTATE `42501` → `cloud-cas.ts` `forbidden`),
+  and `CHECK` constraint `backups_payload_e2e_v1_check` (`NOT VALID`) rejecting plaintext
+  writes on `public.backups.payload`. See `docs/security/V1_1_CLOUD_E2E_SPEC.md` §3.3.
+  Rollback: `rollback/20261214000000_v11_cloud_consent_and_e2e_guard.rollback.sql`.
+
