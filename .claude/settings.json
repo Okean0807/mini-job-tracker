@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(bun.lock)",
+      "Read(bun.lockb)",
+      "Read(dist/**)",
+      "Read(build/**)",
+      "Read(playwright-report/**)",
+      "Read(test-results/**)"
+    ]
+  }
+}
