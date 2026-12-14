@@ -17,6 +17,7 @@ import { signInWithOAuthProvider } from "@/lib/minijob/oauth-sign-in";
 import { deleteMyAccount } from "@/lib/minijob/account-delete";
 import { markOAuthPending } from "@/lib/minijob/storage-scope";
 import { LocalDataImportSection } from "@/components/minijob/LocalDataImport";
+import { CloudVaultPanel } from "@/components/minijob/CloudVaultControls";
 import { formatDate, formatDateDE, formatEuro, formatHours, isoDate } from "@/lib/minijob/calc";
 import { defaultRateBelowMinimum } from "@/lib/minijob/wage-compliance";
 import {
@@ -1083,21 +1084,23 @@ export function SyncStatusRow({
   const label =
     sync.status === "syncing"
       ? t("set.account.cloud.sync.syncing")
-      : sync.status === "offline"
-        ? t("set.account.cloud.sync.offline")
-        : sync.status === "conflict"
-          ? sync.lastSyncedAt == null
-            ? t("set.account.cloud.sync.conflictFirstSync")
-            : t("set.account.cloud.sync.conflict")
-          : sync.status === "error"
-            ? (sync.message ?? t("set.account.cloud.sync.error"))
-            : sync.status === "idle"
-              ? sync.pending
-                ? t("set.account.cloud.sync.pending")
-                : t("set.account.cloud.sync.synced")
-              : sync.pending
-                ? t("set.account.cloud.sync.pending")
-                : t("set.account.cloud.sync.synced");
+      : sync.status === "locked"
+        ? t("cloud.vault.statusLocked")
+        : sync.status === "offline"
+          ? t("set.account.cloud.sync.offline")
+          : sync.status === "conflict"
+            ? sync.lastSyncedAt == null
+              ? t("set.account.cloud.sync.conflictFirstSync")
+              : t("set.account.cloud.sync.conflict")
+            : sync.status === "error"
+              ? (sync.message ?? t("set.account.cloud.sync.error"))
+              : sync.status === "idle"
+                ? sync.pending
+                  ? t("set.account.cloud.sync.pending")
+                  : t("set.account.cloud.sync.synced")
+                : sync.pending
+                  ? t("set.account.cloud.sync.pending")
+                  : t("set.account.cloud.sync.synced");
 
   const tone =
     sync.status === "error" || sync.status === "conflict"
@@ -1248,6 +1251,7 @@ function CloudSync({
         {t("set.account.cloud.signedInAs", { email: session.user.email ?? "" })}
       </p>
       <SyncStatusRow busy={busy} setBusy={setBusy} />
+      <CloudVaultPanel accountEmail={session.user.email ?? undefined} />
 
       <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
         <p className="text-xs font-medium">{t("set.account.cloud.backupStatus")}</p>

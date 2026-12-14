@@ -516,7 +516,7 @@ export function isEncryptedEnvelopeV1(value: unknown): value is EncryptedEnvelop
 export interface CreateVaultInput {
   userId: string;
   passphrase: string;
-  accountEmail?: string;
+  accountEmail?: string | undefined;
 }
 
 export interface CreatedVault {
@@ -774,7 +774,7 @@ export type RewrapWithNewPassphraseInput = {
   envelope: unknown;
   userId: string;
   newPassphrase: string;
-  accountEmail?: string;
+  accountEmail?: string | undefined;
 } & (
   | { currentPassphrase: string; recoveryKey?: never }
   | { recoveryKey: string; currentPassphrase?: never }

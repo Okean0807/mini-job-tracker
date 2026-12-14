@@ -31,7 +31,7 @@ export interface PutKeyInput {
   key: CryptoKey;
   /** Opt-in flag ("Auf diesem Gerät entsperrt bleiben"). When false, nothing is persisted. */
   optIn: boolean;
-  ttlMs?: number;
+  ttlMs?: number | undefined;
 }
 
 export interface GetKeyInput {
