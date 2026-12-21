@@ -1295,7 +1295,15 @@ function CloudSync({
         onChange={(checked) => updateSettings({ autoBackup: checked })}
       />
       <div className="grid grid-cols-2 gap-3">
-        <Button onClick={() => run("backup")} disabled={busy || !consentGranted}>
+        <Button
+          onClick={() => run("backup")}
+          disabled={busy || !consentGranted}
+          className={
+            !consentGranted
+              ? "bg-muted text-muted-foreground shadow-none hover:bg-muted disabled:opacity-100"
+              : undefined
+          }
+        >
           <CloudUpload className="size-4" /> {t("set.account.cloud.backup")}
         </Button>
         <Button variant="outline" onClick={() => run("restore")} disabled={busy || !consentGranted}>

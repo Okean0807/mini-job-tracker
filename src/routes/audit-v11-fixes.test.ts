@@ -57,4 +57,22 @@ describe("v1.1 audit fixes", () => {
       /readImportDecision\(getActiveScope\(\), "demo"\)/,
     );
   });
+
+  it("C2: recipient table is wide, unbroken and unfaded at scroll end", () => {
+    const src = read("./datenschutz.tsx");
+    expect(src).not.toMatch(/mask-image/);
+    expect(src).toMatch(/min-w-\[46rem\][^"]*\[overflow-wrap:normal\]/);
+    expect(src).toMatch(/min-w-\[9rem\]/);
+  });
+
+  it("A2: wizard cloud step logged out has a close (X) escape", () => {
+    const src = read("../components/minijob/OnboardingWizard.tsx");
+    expect(src).toMatch(/WIZARD_STEP_INDEX\.cloud && authStatus === "signed_out"/);
+    expect(src).toMatch(/aria-label=\{t\("action\.close"\)\}/);
+  });
+
+  it("B2: disabled backup button is visually muted, not primary", () => {
+    const src = read("./einstellungen.tsx");
+    expect(src).toMatch(/bg-muted text-muted-foreground shadow-none/);
+  });
 });

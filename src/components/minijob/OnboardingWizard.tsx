@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { useAuthSession } from "@/hooks/use-auth-session";
@@ -283,9 +283,24 @@ export function OnboardingWizard({ settings, onDone }: Props) {
     <div className="fixed inset-0 z-[60] overflow-y-auto bg-background">
       <div className="mx-auto flex min-h-[100dvh] max-w-lg flex-col px-4 pt-6 pb-0">
         <header className="shrink-0">
-          <p className="text-xs font-medium text-muted-foreground">
-            {t("wiz.stepOf", { current: step + 1, total: STEPS.length, step: STEPS[step] ?? "" })}
-          </p>
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-xs font-medium text-muted-foreground">
+              {t("wiz.stepOf", { current: step + 1, total: STEPS.length, step: STEPS[step] ?? "" })}
+            </p>
+            {step === WIZARD_STEP_INDEX.cloud && authStatus === "signed_out" ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="-mt-2 min-h-11 min-w-11 shrink-0 text-muted-foreground"
+                aria-label={t("action.close")}
+                title={t("action.close")}
+                onClick={skipWizard}
+              >
+                <X aria-hidden />
+              </Button>
+            ) : null}
+          </div>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight">
             {step === WIZARD_STEP_INDEX.welcome ? t("wiz.welcome.title") : t("wiz.title")}
           </h1>
