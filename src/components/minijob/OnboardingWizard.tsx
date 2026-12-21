@@ -297,10 +297,10 @@ export function OnboardingWizard({ settings, onDone }: Props) {
               />
             ))}
           </div>
-          {authStatus === "signed_in" ? (
+          {authStatus !== "signed_out" && session ? (
             <div className="mt-3 flex gap-2">
               <Button type="button" variant="outline" className="min-h-11 flex-1" onClick={skipWizard}>
-                {t("action.skip")}
+                {t("action.close")}
               </Button>
               <Button
                 type="button"
