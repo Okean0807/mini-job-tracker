@@ -1,8 +1,8 @@
-# Architecture & Engineering Rules
+# Architecture
 
-## Правило экономии токенов
+## Token-saving rules (always apply)
 
-- Редактируй только файлы, напрямую нужные задаче; не делай лишний рефакторинг и не переписывай неизменённые модули.
-- Пиши лаконичный, чистый TypeScript без «воды», дублирования и очевидных комментариев (переиспользуй существующие хелперы и стили).
-- Не снижай качество: strict-типы, тесты и лимит 350 строк обязательны.
-- Итоговый ответ в чат — максимум 3–5 строк (что сделано, статус build/тестов).
+- Edit only files the task directly needs; no extra refactoring, don't rewrite unchanged modules.
+- Write concise, clean TypeScript: no filler, duplication or obvious comments; reuse existing helpers and styles.
+- Quality is not negotiable: strict types, tests, and a 350-line file limit.
+- Final chat reply: at most 3–5 lines (what was done, build/test status).
