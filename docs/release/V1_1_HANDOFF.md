@@ -65,3 +65,15 @@
    - Проверить отзыв согласия Art. 9 в один клик в `Einstellungen → Konto` (проверка удаления строки `backups` в активной БД и сохранения локальных данных) и «Konto löschen».
 4. **Релизный PR в `main`:**
    - Открыть PR из `claude/mjc-t46-cloud-v11-enable` в `main` только после закрытия пп. 1–3 и явного одобрения владельца (помнить: push/merge в `main` автоматически применяет `supabase/migrations/` в Production через интеграцию Supabase GitHub).
+
+---
+
+## 5. Итоги T-46b / T-46c — живой Preview-прогон (2026-12-21)
+
+Прогон выполнен строго в Supabase Preview `minijob-preview-test`; Production не затрагивалась. Секреты, реальные ref и URL в этот журнал не включены. PR в `main` основного репозитория не открывался.
+
+- Runner `mjc-preview-runner`, `main` после мержа PR #5 (`fix/leak-scan-password-like`): `51456930f742ccb16753412ad80052c8b9276654`.
+- **Part 1 (T-46b):** run #5, ID `50858635135`. Job `checks` — `H1 PASS`; job `run` — exit 0, leak-scan CLEAN, total 41, failed 0, **C1–C10 PASS** (включая C9 `42501` и C10 `23514`), cleanup чистый.
+- Fingerprint после cleanup Part 1: 100% совпадение с baseline — `users_total=5`, `backups_total=2`, `other_users_fingerprint=217d69ba6800e203dfb8b257c321676b`, `other_backups_fingerprint=7612d91b1ca9dbfc3ff04bb3927751d7`. Свежие пользователи A/B для H4 созданы с 0 строк в `backups` и `user_cloud_consent`.
+- **H4 (T-46c):** run #5, ID `50859724108`. В `checks`: `settlePendingWrite=true`, `AccountGoneError=true`, пометок `EXPECTED FAIL` нет. В `run`: **H4-1…H4-4 PASS (4/4)**, exit 0, leak-scan CLEAN, хэш бандла совпал.
+- Финальная очистка: пользователи A/B удалены (B — сценарием H4-4); повторный fingerprint — 100% совпадение с baseline (счётчики и оба хэша как выше).
