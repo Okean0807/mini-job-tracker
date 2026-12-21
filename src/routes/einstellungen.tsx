@@ -128,22 +128,28 @@ function SettingsPage() {
       <h1 className="text-2xl font-extrabold tracking-tight">{t("set.title")}</h1>
 
       <Tabs defaultValue="allgemein" className="mt-4">
-        <TabsList className="w-full">
-          <TabsTrigger value="allgemein" className="flex-1">
+        <div className="relative">
+          <TabsList className="flex w-full justify-start overflow-x-auto scroll-smooth pr-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <TabsTrigger value="allgemein" className="min-w-fit flex-1 shrink-0">
             {t("set.tabs.general")}
           </TabsTrigger>
-          <TabsTrigger value="design" className="flex-1">
+          <TabsTrigger value="design" className="min-w-fit flex-1 shrink-0">
             {t("set.tabs.design")}
           </TabsTrigger>
-          <TabsTrigger value="lohn" className="flex-1">
+          <TabsTrigger value="lohn" className="min-w-fit flex-1 shrink-0">
             {t("set.tabs.wage")}
           </TabsTrigger>
           {isCloudEnabled() ? (
-            <TabsTrigger value="konto" className="flex-1">
+            <TabsTrigger value="konto" className="min-w-fit flex-1 shrink-0">
               {t("set.tabs.account")}
             </TabsTrigger>
           ) : null}
-        </TabsList>
+          </TabsList>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-0 w-8 rounded-r-lg bg-gradient-to-l from-muted to-transparent"
+          />
+        </div>
 
         <TabsContent value="allgemein" className="mt-4 space-y-4 pb-6">
           <LocalDataNotice />
@@ -162,7 +168,7 @@ function SettingsPage() {
               id="std-lohn"
               label={t("set.defaults.rate")}
               value={settings.defaultRate}
-              step="0.5"
+              step="0.01"
               onCommit={(v) => updateSettings({ defaultRate: v })}
             />
             <DefaultRateMinimumNote rate={settings.defaultRate} />
@@ -1180,6 +1186,7 @@ function CloudSync({
   const [busy, setBusy] = useState(false);
   const sync = useSyncState();
   const lastBackupAt = getLastBackupAt();
+  const consentGranted = sync.consentStatus === "granted";
 
   async function oauthGoogle() {
     // Testmodus NICHT vor dem Redirect beenden: Abbruch bei Google → weiter im
@@ -1283,14 +1290,15 @@ function CloudSync({
       <ToggleRow
         title={t("set.account.cloud.autoBackup")}
         description={t("set.account.cloud.autoBackupDesc")}
-        checked={autoBackup}
+        checked={consentGranted && autoBackup}
+        disabled={!consentGranted}
         onChange={(checked) => updateSettings({ autoBackup: checked })}
       />
       <div className="grid grid-cols-2 gap-3">
-        <Button onClick={() => run("backup")} disabled={busy}>
+        <Button onClick={() => run("backup")} disabled={busy || !consentGranted}>
           <CloudUpload className="size-4" /> {t("set.account.cloud.backup")}
         </Button>
-        <Button variant="outline" onClick={() => run("restore")} disabled={busy}>
+        <Button variant="outline" onClick={() => run("restore")} disabled={busy || !consentGranted}>
           <CloudDownload className="size-4" /> {t("set.account.cloud.restore")}
         </Button>
       </div>

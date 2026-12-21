@@ -17,6 +17,7 @@ import {
   type ImportResult,
   type ImportSource,
 } from "@/lib/minijob/local-data-import";
+import { readImportDecision } from "@/lib/minijob/import-offers";
 import { scopeSuffix } from "@/lib/minijob/storage-scope";
 import { getActiveScope, onScopeChange, useAppData } from "@/lib/minijob/store";
 
@@ -62,6 +63,16 @@ export function LocalDataImportPrompt() {
     setCandidate(next ? findCandidate(next) : null);
   }, [scope, signedIn, version, snoozed, data]);
 
+  useEffect(() => {
+    if (!source) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape")
+        setSnoozed((prev) => new Set(prev).add(`${scope}:${source}`));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [scope, source]);
+
   if (!source || !candidate) return null;
   const inAccount = scope.startsWith("u:");
   const isDemo = source === "demo";
@@ -106,15 +117,25 @@ export function LocalDataImportPrompt() {
             )}
           </Button>
           {isDemo ? (
-            <Button
-              variant="outline"
-              onClick={() => {
-                declineImport("demo");
-                done();
-              }}
-            >
-              {t("local.import.demo.empty")}
-            </Button>
+            <>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  declineImport("demo");
+                  done();
+                }}
+              >
+                {t("local.import.demo.empty")}
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() =>
+                  setSnoozed((prev) => new Set(prev).add(`${scope}:${source}`))
+                }
+              >
+                {t("action.cancel")}
+              </Button>
+            </>
           ) : (
             <>
               <Button
@@ -153,7 +174,11 @@ export function LocalDataImportSection() {
 
   useEffect(() => {
     setLegacy(findLegacyCandidate());
-    setDemo(findDemoCandidate());
+    // After "Mit leerem Konto starten" (or import) test data must not keep
+    // showing up here as if nothing was decided.
+    setDemo(
+      readImportDecision(getActiveScope(), "demo") === null ? findDemoCandidate() : null,
+    );
     setDiscardable(canDiscardLegacy());
   }, [scope, signedIn, version, data]);
 

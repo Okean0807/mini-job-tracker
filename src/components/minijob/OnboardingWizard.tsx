@@ -10,7 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { enterTestModeScope, markWizardPendingFirstSync } from "@/lib/minijob/cloud";
+import {
+  enterTestModeScope,
+  markWizardPendingFirstSync,
+  performSignOut,
+} from "@/lib/minijob/cloud";
 import { markOAuthPending } from "@/lib/minijob/storage-scope";
 import { LegalLinks } from "@/components/minijob/LegalLinks";
 import { signInWithOAuthProvider } from "@/lib/minijob/oauth-sign-in";
@@ -257,6 +261,22 @@ export function OnboardingWizard({ settings, onDone }: Props) {
     }
   }
 
+  /** Escape hatch after login: never trap the user in the wizard. */
+  function skipWizard() {
+    clearOnboardingDraft();
+    updateSettings({ onboarded: true, wizardCompletedAt: Date.now() });
+    onDone();
+  }
+
+  async function signOutFromWizard() {
+    const { ok } = await performSignOut();
+    if (!ok) {
+      toast.error(t("set.account.cloud.signOutFailed"));
+      return;
+    }
+    setStep(WIZARD_STEP_INDEX.cloud);
+  }
+
   const weekdays = weekdayNames(locale, "short");
 
   return (
@@ -277,6 +297,21 @@ export function OnboardingWizard({ settings, onDone }: Props) {
               />
             ))}
           </div>
+          {authStatus === "signed_in" ? (
+            <div className="mt-3 flex gap-2">
+              <Button type="button" variant="outline" className="min-h-11 flex-1" onClick={skipWizard}>
+                {t("action.skip")}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="min-h-11 flex-1 text-muted-foreground"
+                onClick={() => void signOutFromWizard()}
+              >
+                {t("set.account.cloud.signOut")}
+              </Button>
+            </div>
+          ) : null}
           {localDemoMode ? (
             <p
               className="mt-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-900 dark:text-amber-100"
@@ -445,7 +480,7 @@ export function OnboardingWizard({ settings, onDone }: Props) {
                       id="ob-rate"
                       type="number"
                       inputMode="decimal"
-                      step="0.5"
+                      step="0.01"
                       min="0"
                       className="min-h-11"
                       value={rate}
@@ -480,7 +515,7 @@ export function OnboardingWizard({ settings, onDone }: Props) {
                     id="ob-rate"
                     type="number"
                     inputMode="decimal"
-                    step="0.5"
+                    step="0.01"
                     min="0"
                     className="min-h-11"
                     value={rate}

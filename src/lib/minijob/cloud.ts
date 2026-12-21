@@ -747,6 +747,7 @@ export function getCloudConsentStatus(): CloudConsentStatus {
 }
 
 export function declineCloudConsent(): void {
+  updateSettings({ autoBackup: false });
   saveMeta({ consentStatus: "declined" });
   setState({ consentStatus: "declined", status: "idle", pending: false, message: null });
 }
@@ -871,6 +872,7 @@ export async function withdrawCloudConsent(): Promise<void> {
   if (!userId) throw new Error(t("error.notSignedIn"));
   const snap = snapshotOwner();
 
+  updateSettings({ autoBackup: false });
   // Step 1 & 2: persist withdrawing + halt all sync & in-flight I/O
   saveMeta({ consentStatus: "withdrawing" });
   setState({

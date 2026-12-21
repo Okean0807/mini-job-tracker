@@ -23,6 +23,9 @@ export async function signInWithOAuthProvider(
     options: {
       redirectTo,
       skipBrowserRedirect: false,
+      // Always show Google's account chooser: never silently reuse a browser
+      // session the user may not intend for this app.
+      queryParams: { prompt: "select_account" },
     },
   });
   if (error) return { error };

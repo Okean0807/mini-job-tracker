@@ -186,7 +186,7 @@ function BottomNav({ uiMode }: { uiMode: UiMode }) {
   );
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur">
-      <ul className="mx-auto flex max-w-lg">
+      <ul className="mx-auto flex max-w-lg px-2 pb-[env(safe-area-inset-bottom)]">
         {items.map(({ to, labelKey, icon: Icon }) => {
           const label = t(labelKey);
           return (
@@ -198,7 +198,7 @@ function BottomNav({ uiMode }: { uiMode: UiMode }) {
                 activeOptions={{ exact: to === "/" }}
                 activeProps={{ className: "text-primary" }}
                 inactiveProps={{ className: "text-muted-foreground" }}
-                className="flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-[11px] font-medium leading-tight"
+                className="flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[10px] font-medium leading-tight sm:text-[11px]"
               >
                 <Icon className="size-5 shrink-0" aria-hidden />
                 <span className="nav-label w-full overflow-hidden text-center text-ellipsis whitespace-nowrap break-normal">

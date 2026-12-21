@@ -64,8 +64,8 @@ function DatenschutzPage() {
             ausdrücklicher Einwilligung) sowie dann statt, wenn Sie die optionale Adressabfrage aus
             dem Standort ausdrücklich aktivieren.
           </p>
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[32rem] border-collapse text-left text-xs text-muted-foreground">
+          <div className="mt-3 overflow-x-auto rounded-lg [mask-image:linear-gradient(to_right,black_92%,transparent)]">
+            <table className="w-full min-w-[28rem] border-collapse text-left text-xs text-muted-foreground [overflow-wrap:anywhere]">
               <thead>
                 <tr>
                   <th className="border-b px-2 py-1.5 font-semibold text-foreground">
@@ -315,8 +315,8 @@ function DatenschutzPage() {
 
         <section className="rounded-xl border bg-card p-5">
           <h2 className="text-lg font-bold">8. Empfänger und Datenübermittlung</h2>
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[32rem] border-collapse text-left text-xs text-muted-foreground">
+          <div className="mt-3 overflow-x-auto rounded-lg [mask-image:linear-gradient(to_right,black_92%,transparent)]">
+            <table className="w-full min-w-[28rem] border-collapse text-left text-xs text-muted-foreground [overflow-wrap:anywhere]">
               <thead>
                 <tr>
                   <th className="border-b px-2 py-1.5 font-semibold text-foreground">Empfänger</th>
