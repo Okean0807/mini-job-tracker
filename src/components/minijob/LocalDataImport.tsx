@@ -170,20 +170,25 @@ export function LocalDataImportSection() {
   const [version, setVersion] = useState(0);
   const [legacy, setLegacy] = useState<ImportCandidate | null>(null);
   const [demo, setDemo] = useState<ImportCandidate | null>(null);
+  const [demoDecision, setDemoDecision] = useState<string | null>(null);
   const [discardable, setDiscardable] = useState(false);
 
   useEffect(() => {
     setLegacy(findLegacyCandidate());
-    // After "Mit leerem Konto starten" (or import) test data must not keep
-    // showing up here as if nothing was decided.
-    setDemo(
-      readImportDecision(getActiveScope(), "demo") === null ? findDemoCandidate() : null,
-    );
+    // Keep the raw candidate for counts, but after a decision the test data
+    // itself must not be offered again (see render below).
+    setDemo(findDemoCandidate());
+    setDemoDecision(readImportDecision(getActiveScope(), "demo"));
     setDiscardable(canDiscardLegacy());
   }, [scope, signedIn, version, data]);
 
-  if (!legacy && !demo && !discardable) return null;
   const inAccount = scope.startsWith("u:");
+  // Point H: a signed-in account must always see the explicit
+  // "Mit leerem Konto starten" choice in Einstellungen -> Konto, even when
+  // no demo candidate exists or a decision was already recorded. Hiding the
+  // whole section in those states made the button unreachable.
+  const showDemoBlock = signedIn && inAccount;
+  if (!legacy && !discardable && !showDemoBlock) return null;
 
   return (
     <section className="space-y-3 rounded-2xl border bg-card p-4 shadow-card">
@@ -231,22 +236,28 @@ export function LocalDataImportSection() {
           </div>
         </div>
       ) : null}
-      {demo ? (
+      {showDemoBlock ? (
         <div className="space-y-2">
           <p className="text-sm font-medium">{t("local.section.demo")}</p>
           <p className="text-xs text-muted-foreground">
-            {t("local.section.counts", countsOf(demo))}
+            {demoDecision !== null
+              ? t("local.section.demoDecided")
+              : demo
+                ? t("local.section.counts", countsOf(demo))
+                : t("local.section.demoNone")}
           </p>
           <div className="grid grid-cols-2 gap-2">
-            <Button
-              size="sm"
-              onClick={() => {
-                resultToast(t, importLocalData("demo"));
-                setVersion((v) => v + 1);
-              }}
-            >
-              {t("local.import.demo.import")}
-            </Button>
+            {demo && demoDecision === null ? (
+              <Button
+                size="sm"
+                onClick={() => {
+                  resultToast(t, importLocalData("demo"));
+                  setVersion((v) => v + 1);
+                }}
+              >
+                {t("local.import.demo.import")}
+              </Button>
+            ) : null}
             <Button
               size="sm"
               variant="outline"

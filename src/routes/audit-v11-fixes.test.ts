@@ -94,6 +94,13 @@ describe("v1.1 audit fixes", () => {
     const src = read("../components/minijob/LocalDataImport.tsx");
     expect(src).toMatch(/demo-empty-account-btn/);
     expect(src).toMatch(/declineImport\("demo"\)/);
+    // Regression: button must not be candidate/decision-gated. A signed-in
+    // account always sees the demo block (even with no candidate or an
+    // already-recorded decision); only the import offer is decision-gated.
+    expect(src).toMatch(/const showDemoBlock = signedIn && inAccount;/);
+    expect(src).toMatch(/if \(!legacy && !discardable && !showDemoBlock\) return null;/);
+    expect(src).not.toMatch(/if \(!legacy && !demo && !discardable\) return null;/);
+    expect(src).toMatch(/demo && demoDecision === null/);
   });
 
   it("I: recovery key look-alikes normalized and copy button present", () => {

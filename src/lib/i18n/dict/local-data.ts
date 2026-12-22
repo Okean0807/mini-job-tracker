@@ -39,6 +39,9 @@ const de = {
     "Die alten lokalen Daten (frühere App-Version) wirklich endgültig von diesem Gerät löschen? Dies kann nicht rückgängig gemacht werden.",
   "local.section.discarded": "Alte lokale Daten gelöscht.",
   "local.section.counts": "{shifts} Schichten · {jobs} Jobs · {docs} Dokumente",
+  "local.section.demoNone": "Keine Testmodus-Daten auf diesem Gerät gefunden.",
+  "local.section.demoDecided":
+    "Bereits entschieden: Testmodus-Daten werden nicht in dieses Konto übernommen.",
 };
 
 const en: typeof de = {
@@ -78,6 +81,9 @@ const en: typeof de = {
     "Really delete the old local data (earlier app version) from this device? This cannot be undone.",
   "local.section.discarded": "Old local data deleted.",
   "local.section.counts": "{shifts} shifts · {jobs} jobs · {docs} documents",
+  "local.section.demoNone": "No test mode data found on this device.",
+  "local.section.demoDecided":
+    "Already decided: test mode data will not be imported into this account.",
 };
 
 // ru/tr/pl: English until translated (German stays the global fallback for missing keys).
