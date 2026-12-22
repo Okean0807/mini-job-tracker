@@ -3,6 +3,7 @@
 AbsenceDialog.tsx (306L) [!SPLIT]: AbsenceDialog
 AiNoticeDialog.tsx (52L): AiNoticeDialog
 AnnualReportCard.tsx (255L) [!SPLIT]: AnnualReportCard
+CloudVaultControls.tsx (908L) [!SPLIT]: Art9ConsentDialog, VaultSetupDialog, VaultUnlockDialog, VaultChangePassphraseDialog, VaultResetDialog +1
 CustomTaskDialog.tsx (88L): CustomTaskDialog
 CustomTasksCard.tsx (61L): CustomTasksCard
 DashboardCustomizer.tsx (178L): DashboardCustomizer
@@ -18,12 +19,12 @@ LegalForecastCard.tsx (158L): LegalForecastCard
 LegalLinks.tsx (59L): LegalLinks
 LegalPageShell.tsx (32L): LegalPageShell
 LimitCard.tsx (231L) [!SPLIT]: LimitCard
-LocalDataImport.tsx (232L) [!SPLIT]: LocalDataImportPrompt, LocalDataImportSection
+LocalDataImport.tsx (281L) [!SPLIT]: LocalDataImportPrompt, LocalDataImportSection
 MonthCalendar.tsx (312L) [!SPLIT]: KIND_STYLE, primaryDayKind, isHolidayWorkDay, buildDayTitle, CalendarKindLegend +1
 ObjectDialog.tsx (193L): ObjectDialog
 ObjectPicker.tsx (219L) [!SPLIT]: ObjectPicker
 ObjectsCard.tsx (66L): ObjectsCard
-OnboardingWizard.tsx (807L) [!SPLIT]: OnboardingWizard
+OnboardingWizard.tsx (857L) [!SPLIT]: OnboardingWizard
 OrderDialog.tsx (347L) [!SPLIT]: OrderDialog
 OrdersCard.tsx (141L): OrdersCard
 PauseChips.tsx (68L): PAUSE_PRESETS, PauseChips
@@ -83,11 +84,12 @@ pwa.ts (38L): registerServiceWorker
 utils.ts (7L): cn
 [src/lib/i18n]
 core.ts (41L): LANGUAGES, LOCALES, detectLanguage, mergeBundles
-index.ts (98L): LANGUAGES, LOCALES, detectLanguage, Lang, tl +5
+index.ts (100L): LANGUAGES, LOCALES, detectLanguage, Lang, tl +5
 [src/lib/i18n/dict]
 a11y.ts (241L) [!SPLIT]: a11y
 annual.ts (171L): annual
 assistant.ts (222L) [!SPLIT]: assistant
+cloud-e2e.ts (378L) [!SPLIT]: cloudE2eDict
 common.ts (501L) [!SPLIT]: common
 dashboard.ts (501L) [!SPLIT]: dashboard
 docs.ts (341L) [!SPLIT]: docsDict
@@ -95,13 +97,13 @@ entry.ts (356L) [!SPLIT]: entry
 goals.ts (166L): goalsDict
 hours.ts (56L): hoursDict
 jobs.ts (535L) [!SPLIT]: jobsDict
-local-data.ts (86L): localDataDict
+local-data.ts (92L): localDataDict
 objects.ts (123L): objectsDict
 orders.ts (241L) [!SPLIT]: ordersDict
 reports.ts (648L) [!SPLIT]: reports
 settings.ts (881L) [!SPLIT]: settingsDict
 v1-legal.ts (176L): v1LegalDict
-v2.ts (713L) [!SPLIT]: v2
+v2.ts (723L) [!SPLIT]: v2
 widgets.ts (151L): widgets
 wizard.ts (506L) [!SPLIT]: wizard
 worklog.ts (476L) [!SPLIT]: worklog
@@ -127,7 +129,7 @@ biometric.ts (162L): canUsePlatformAuthenticator, shouldUnlockFromBiometric, reg
 calc.ts (290L) [!SPLIT]: toMinutes, shiftHours, nightHours, weekday, shiftBreakdown +20
 catalog.ts (285L) [!SPLIT]: normalizeCatalogText, normalizeWorkCode, normalizeTaskCompare, isBuiltinWorkCode, builtinWorkCodes +11
 cloud-cas.ts (170L): nextToken, sameInstant, casWrite, resolvePendingWrite
-cloud.ts (1365L) [!SPLIT]: isValidPayload, META_KEY_BASE, SYNC_TIMEOUT_MS, metaForUser, markWizardPendingFirstSync +21
+cloud.ts (2327L) [!SPLIT]: isValidPayload, META_KEY_BASE, SYNC_TIMEOUT_MS, metaForUser, markWizardPendingFirstSync +36
 cross-tab-merge.ts (206L) [!SPLIT]: CROSS_TAB_COLLECTIONS, stableEqual, mergeAppData
 csv.ts (260L) [!SPLIT]: csvHeaders, csvTemplate, neutralizeCsvFormula, stripCsvFormulaGuard, parseCsv +4
 dashboard.ts (141L): WIDGET_IDS, WIDGET_LABEL_KEY, DEFAULT_DASHBOARD, LAYOUT_PRESETS, presetConfig +5
@@ -165,7 +167,7 @@ month-label.ts (8L): monthLabel
 multi-minijob.ts (336L) [!SPLIT]: activityOptions, monthPeriod, yearPeriod, rollingPeriod, minijobActivity +7
 notify-time.ts (26L): minutesOfDay, isWithinTimeWindow, previousCalendarDate
 notify.ts (231L) [!SPLIT]: notificationsSupported, notificationPermission, requestNotificationPermission, send, markBackup +5
-oauth-sign-in.ts (31L): signInWithOAuthProvider
+oauth-sign-in.ts (34L): signInWithOAuthProvider
 onboarding-draft.ts (137L): ONBOARDING_DRAFT_KEY, onboardingDraftStorageKey, ONBOARDING_DRAFT_KEY_V1, isWorkMode, normalizeOnboardingDraft +6
 orders.ts (47L): hoursFromInterval, revenuePerHour, filterOrdersByStatus, sortOrdersByDateDesc
 payday.ts (135L): paydayFor, findPayments, findPayment, payPeriod, payPeriods
@@ -174,7 +176,7 @@ payroll.ts (839L) [!SPLIT]: SICK_WAITING_DAYS, SICK_MAX_DAYS, SICK_RULE_CONTINUO
 period-aggregate.ts (253L) [!SPLIT]: emptyValues, sumValues, aggregateRange, bucketByDay, bucketBySubPeriod +3
 period-payroll.ts (87L): evaluateShifts, PAYROLL_VALUE_FIELDS, payrollValues, payrollAggregateOptions
 period.ts (309L) [!SPLIT]: weekPeriod, monthPeriod, yearPeriod, periodContaining, shiftPeriod +13
-persist-storage.ts (21L): requestPersistentStorage
+persist-storage.ts (15L): requestPersistentStorage
 pin.ts (60L): PIN_MIN_LENGTH, PIN_MAX_LENGTH, isValidPin, withConsistentPinSettings, validatePinConfirm
 rate.ts (172L): findJob, effectiveHourlyFromMonthly, resolveRate, suggestedRate, parseRateInput +4
 resolve.ts (39L): makeResolver, jobColor
@@ -190,7 +192,7 @@ stats-legal.ts (57L): statsLegalYearUsage, withLegalYearLimit
 stats-week.ts (331L) [!SPLIT]: initialWeekForMonth, plannedRange, buildWeekStats, buildWeekComparison, roundPercent +3
 storage-scope.ts (158L): GUEST_SCOPE, DEMO_SCOPE, userScope, ACTIVE_SCOPE_POINTER_KEY, LEGACY_KEYS +13
 store.ts (1050L) [!SPLIT]: STORAGE_KEY_BASE, getActiveScope, getActiveScopeOwner, onScopeChange, getScopeGeneration +54
-sync-action-error.ts (13L): syncActionErrorMessage
+sync-action-error.ts (34L): localizedCryptoError, syncActionErrorMessage
 theme.ts (47L): ACCENTS, THEME_MODES, TEXT_SCALE, prefersDark, applyAppearance
 types.ts (563L) [!SPLIT]: Lang, EMPLOYMENT_TYPES, DEFAULT_SUPPLEMENTS, EMPTY_WEEK, DEFAULT_NOTIFICATIONS +6
 uimode.ts (81L): visible, UI_MODES, PREVIEW_FEATURES, featuresForMode, previewVisibility +1
@@ -202,6 +204,10 @@ work-mode.ts (50L): isEmployeeMinijobMode, workModeAppliesMinijobLimit, jobsAppl
 work-objects.ts (293L) [!SPLIT]: resolveEntryDate, applyObjectToFormFields, objectAddressPreview, withEntryDate, normalizeCompareValue +9
 worklog.ts (213L) [!SPLIT]: CLEANING_TASKS, templateValue, taskLabel, taskListLabel, compressPhoto +3
 xlsx-export.ts (26L): createXlsxBook, createXlsxSheet, appendXlsxSheet, writeXlsx
+[src/lib/minijob/crypto]
+consent.ts (25L): CLOUD_CONSENT_POLICY_VERSION, VAULT_TTL_OPTIONS_MS, sha256Hex
+envelope.ts (841L) [!SPLIT]: ENVELOPE_VERSION, ENVELOPE_ALG, KDF_ALG, RECOVERY_KDF_ALG, MIN_PASSPHRASE_LENGTH +24
+key-store.ts (201L) [!SPLIT]: KEY_STORE_DB_NAME, KEY_STORE_OBJECT_STORE, KEY_STORE_DB_VERSION, DEFAULT_KEY_TTL_MS, putKey +3
 [src/lib/minijob/legal]
 employment.ts (65L): employmentTypeOf, needsEmploymentTypeReview, jobsNeedingEmploymentType, jobActiveOn, isMinijobEmployment +2
 exceedance.ts (118L): UNPREDICTABLE_MAX_MONTHS, UNPREDICTABLE_MONTH_MULTIPLIER, evaluateUnpredictableMonth, evaluateRolling12MonthExceedances
@@ -210,16 +216,18 @@ integration.ts (160L): legalActualIncomeForMonth, legalActualIncomeForYear, buil
 rolling.ts (233L) [!SPLIT]: monthStart, addMonths, rolling12Months, evaluateRolling12Months, forecastMonth +1
 rules.ts (113L): LEGAL_RULE_VERSIONS
 warnings.ts (147L): NEAR_LIMIT_RATIO, evaluateForecastMonthWarning, evaluateRollingWarning
+[src/lib/security]
+csp.ts (75L): STATIC_CSP_VALUE, BASE_SECURITY_HEADERS, generateCspNonce, buildCspHeader, injectScriptNonce +1
 [src]
 router.tsx (17L): getRouter
-server.ts (62L): default
+server.ts (66L): default
 start.ts (34L): startInstance
 [src/routes]
 __root.tsx (351L) [!SPLIT]: Route
 assistent.tsx (468L) [!SPLIT]: Route
-datenschutz.tsx (371L) [!SPLIT]: Route
+datenschutz.tsx (494L) [!SPLIT]: Route
 dokumente.tsx (572L) [!SPLIT]: Route
-einstellungen.tsx (1488L) [!SPLIT]: Route
+einstellungen.tsx (1556L) [!SPLIT]: Route, SyncStatusRow
 impressum.tsx (74L): Route
 index.tsx (509L) [!SPLIT]: Route
 jobs.tsx (328L) [!SPLIT]: Route
@@ -233,4 +241,4 @@ handler.ts (208L) [!SPLIT]: BUCKET, MAX_SIZE, ALLOWED, corsHeaders, json +4
 [src/components/ui]
 46 files (UI primitives)
 [supabase/migrations]
-11 files; objects: ai_rate_limits, backups, consume_ai_rate_limit, document_folders, documents, enforce_document_account_isolation, update_updated_at_column
+12 files; objects: ai_rate_limits, backups, consume_ai_rate_limit, document_folders, documents, enforce_backups_consent, enforce_document_account_isolation, grant_cloud_consent, update_updated_at_column, user_cloud_consent, withdraw_cloud_consent

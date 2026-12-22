@@ -141,20 +141,20 @@ function SettingsPage() {
       <Tabs defaultValue="allgemein" className="mt-4">
         <div className="relative">
           <TabsList className="flex w-full justify-start overflow-x-auto scroll-smooth pr-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <TabsTrigger value="allgemein" className="min-w-fit flex-1 shrink-0">
-            {t("set.tabs.general")}
-          </TabsTrigger>
-          <TabsTrigger value="design" className="min-w-fit flex-1 shrink-0">
-            {t("set.tabs.design")}
-          </TabsTrigger>
-          <TabsTrigger value="lohn" className="min-w-fit flex-1 shrink-0">
-            {t("set.tabs.wage")}
-          </TabsTrigger>
-          {isCloudEnabled() ? (
-            <TabsTrigger value="konto" className="min-w-fit flex-1 shrink-0">
-              {t("set.tabs.account")}
+            <TabsTrigger value="allgemein" className="min-w-fit flex-1 shrink-0">
+              {t("set.tabs.general")}
             </TabsTrigger>
-          ) : null}
+            <TabsTrigger value="design" className="min-w-fit flex-1 shrink-0">
+              {t("set.tabs.design")}
+            </TabsTrigger>
+            <TabsTrigger value="lohn" className="min-w-fit flex-1 shrink-0">
+              {t("set.tabs.wage")}
+            </TabsTrigger>
+            {isCloudEnabled() ? (
+              <TabsTrigger value="konto" className="min-w-fit flex-1 shrink-0">
+                {t("set.tabs.account")}
+              </TabsTrigger>
+            ) : null}
           </TabsList>
           <div
             aria-hidden
@@ -811,6 +811,11 @@ function SettingsPage() {
           <LegalLinks variant="list" />
         </Section>
       </div>
+
+      <p className="pb-4 text-center text-xs text-muted-foreground" data-testid="app-version">
+        MiniJob Tracker · v
+        {typeof __APP_VERSION__ === "string" && __APP_VERSION__ ? __APP_VERSION__ : "1.1.1"}
+      </p>
     </main>
   );
 }
@@ -1326,7 +1331,12 @@ function CloudSync({
       </div>
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogTrigger asChild>
-          <Button variant="destructive" className="w-full" disabled={busy} data-testid="account-delete-btn">
+          <Button
+            variant="destructive"
+            className="w-full"
+            disabled={busy}
+            data-testid="account-delete-btn"
+          >
             <Trash2 className="size-4" /> {t("set.account.delete.button")}
           </Button>
         </AlertDialogTrigger>
