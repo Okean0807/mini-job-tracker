@@ -46,6 +46,9 @@ export const cloudE2eDict: Bundle = {
     "cloud.vault.recoveryConfirm":
       "Ich habe meinen Wiederherstellungsschlüssel sicher gespeichert.",
     "cloud.vault.recoveryDone": "Weiter zur Synchronisierung",
+    "cloud.vault.recoveryCopy": "Schlüssel kopieren",
+    "cloud.vault.recoveryCopied": "Schlüssel kopiert.",
+    "cloud.vault.recoveryCopyFailed": "Kopieren fehlgeschlagen — bitte manuell abschreiben.",
     "cloud.vault.lockedTitle": "Cloud-Tresor gesperrt",
     "cloud.vault.lockedHint":
       "Bitte gib dein Verschlüsselungs-Passwort (oder deinen Wiederherstellungsschlüssel) ein, um die Cloud-Synchronisierung fortzusetzen. Deine lokalen Daten bleiben unverändert.",
@@ -116,6 +119,9 @@ export const cloudE2eDict: Bundle = {
       "This key is shown only once. Store it safely (e.g. printed or in a password manager). Without both your passphrase and this key, your cloud data cannot be recovered.",
     "cloud.vault.recoveryConfirm": "I have stored my recovery key safely.",
     "cloud.vault.recoveryDone": "Continue to sync",
+    "cloud.vault.recoveryCopy": "Copy key",
+    "cloud.vault.recoveryCopied": "Key copied.",
+    "cloud.vault.recoveryCopyFailed": "Copy failed — please write it down manually.",
     "cloud.vault.lockedTitle": "Cloud Vault Locked",
     "cloud.vault.lockedHint":
       "Enter your encryption passphrase (or recovery key) to resume cloud sync. Your local data remains untouched.",
@@ -182,6 +188,9 @@ export const cloudE2eDict: Bundle = {
       "Этот ключ показывается только один раз. Сохраните его в надёжном месте (например, распечатайте или добавьте в менеджер паролей). Без пароля и без этого ключа облачные данные восстановить невозможно.",
     "cloud.vault.recoveryConfirm": "Я надёжно сохранил(а) ключ восстановления.",
     "cloud.vault.recoveryDone": "Перейти к синхронизации",
+    "cloud.vault.recoveryCopy": "Копировать ключ",
+    "cloud.vault.recoveryCopied": "Ключ скопирован.",
+    "cloud.vault.recoveryCopyFailed": "Не удалось скопировать — запишите вручную.",
     "cloud.vault.lockedTitle": "Облачный сейф заблокирован",
     "cloud.vault.lockedHint":
       "Введите пароль шифрования (или ключ восстановления), чтобы продолжить синхронизацию. Локальные данные на устройстве сохранены.",
@@ -249,6 +258,9 @@ export const cloudE2eDict: Bundle = {
       "Bu anahtar yalnızca bir kez gösterilir. Güvenli bir yerde saklayın (ör. yazdırın veya parola yöneticisine kaydedin). Parola ve bu anahtar olmadan bulut verileriniz kurtarılamaz.",
     "cloud.vault.recoveryConfirm": "Kurtarma anahtarımı güvenli bir şekilde kaydettim.",
     "cloud.vault.recoveryDone": "Senkronizasyona devam et",
+    "cloud.vault.recoveryCopy": "Anahtarı kopyala",
+    "cloud.vault.recoveryCopied": "Anahtar kopyalandı.",
+    "cloud.vault.recoveryCopyFailed": "Kopyalama başarısız — lütfen elle yazın.",
     "cloud.vault.lockedTitle": "Bulut Kasası Kilitli",
     "cloud.vault.lockedHint":
       "Bulut senkronizasyonuna devam etmek için şifreleme parolanızı (veya kurtarma anahtarınızı) girin. Yerel verileriniz korunur.",
@@ -317,6 +329,9 @@ export const cloudE2eDict: Bundle = {
       "Ten klucz jest wyświetlany tylko raz. Zapisz go bezpiecznie (np. wydrukuj lub zapisz w menedżerze haseł). Bez hasła i bez tego klucza danych w chmurze nie da się odzyskać.",
     "cloud.vault.recoveryConfirm": "Bezpiecznie zapisałem(-am) swój klucz odzyskiwania.",
     "cloud.vault.recoveryDone": "Przejdź do synchronizacji",
+    "cloud.vault.recoveryCopy": "Kopiuj klucz",
+    "cloud.vault.recoveryCopied": "Klucz skopiowany.",
+    "cloud.vault.recoveryCopyFailed": "Kopiowanie nie powiodło się — zapisz ręcznie.",
     "cloud.vault.lockedTitle": "Sejf w chmurze zablokowany",
     "cloud.vault.lockedHint":
       "Wpisz hasło szyfrowania (lub klucz odzyskiwania), aby wznowić synchronizację. Twoje lokalne dane pozostają nienaruszone.",

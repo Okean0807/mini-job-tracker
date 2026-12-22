@@ -151,6 +151,18 @@ describe("E2E crypto envelope (T-44)", () => {
     await expect(
       unwrapWithRecoveryKey({ envelope: env, userId: USER_ID, recoveryKey: typoKey }),
     ).rejects.toThrow(InvalidRecoveryKeyError);
+
+    // Look-alike transcription (O->0, I->1, B->8) is normalized back:
+    // 0/1/8 are outside the Base32 alphabet, checksum still guards typos.
+    const confused = vault.recoveryKey.replace(/O/g, "0").replace(/I/g, "1").replace(/B/g, "8");
+    const dekConfused = await unwrapWithRecoveryKey({
+      envelope: env,
+      userId: USER_ID,
+      recoveryKey: confused,
+    });
+    expect(await decryptPayload({ dek: dekConfused, userId: USER_ID, envelope: env })).toEqual(
+      SAMPLE_PAYLOAD,
+    );
   });
 
   it("detects AAD tampering (user_id, vault_id, rev) and revision rollback", async () => {

@@ -75,4 +75,33 @@ describe("v1.1 audit fixes", () => {
     const src = read("./einstellungen.tsx");
     expect(src).toMatch(/bg-muted text-muted-foreground shadow-none/);
   });
+
+  it("F: account deletion uses in-app AlertDialog, not window.confirm", () => {
+    const src = read("./einstellungen.tsx");
+    expect(src).toMatch(/AlertDialog/);
+    expect(src).toMatch(/account-delete-confirm/);
+    expect(src).not.toMatch(/window\.confirm\(t\("set\.account\.delete\.confirm"\)\)/);
+  });
+
+  it("G: locked vault shows unlock hint, no dead retry; first-sync conflict surfaced", () => {
+    expect(read("./einstellungen.tsx")).toMatch(/sync\.status === "locked"/);
+    const controls = read("../components/minijob/CloudVaultControls.tsx");
+    expect(controls).not.toMatch(/backupNow\(\)\.catch\(\(\) => undefined\)/);
+    expect(controls).toMatch(/conflictFirstSync/);
+  });
+
+  it("H: settings section offers explicit empty-account start for test data", () => {
+    const src = read("../components/minijob/LocalDataImport.tsx");
+    expect(src).toMatch(/demo-empty-account-btn/);
+    expect(src).toMatch(/declineImport\("demo"\)/);
+  });
+
+  it("I: recovery key look-alikes normalized and copy button present", () => {
+    const env = read("../lib/minijob/crypto/envelope.ts");
+    expect(env).toMatch(/replace\(\/0\/g, "O"\)/);
+    expect(env).toMatch(/replace\(\/1\/g, "I"\)/);
+    expect(env).toMatch(/replace\(\/8\/g, "B"\)/);
+    expect(read("../components/minijob/CloudVaultControls.tsx")).toMatch(/vault-recovery-copy/);
+    expect(read("../lib/i18n/dict/cloud-e2e.ts")).toMatch(/cloud\.vault\.recoveryCopy/);
+  });
 });

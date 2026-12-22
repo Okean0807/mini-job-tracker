@@ -237,15 +237,28 @@ export function LocalDataImportSection() {
           <p className="text-xs text-muted-foreground">
             {t("local.section.counts", countsOf(demo))}
           </p>
-          <Button
-            size="sm"
-            onClick={() => {
-              resultToast(t, importLocalData("demo"));
-              setVersion((v) => v + 1);
-            }}
-          >
-            {t("local.import.demo.import")}
-          </Button>
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              size="sm"
+              onClick={() => {
+                resultToast(t, importLocalData("demo"));
+                setVersion((v) => v + 1);
+              }}
+            >
+              {t("local.import.demo.import")}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              data-testid="demo-empty-account-btn"
+              onClick={() => {
+                declineImport("demo");
+                setVersion((v) => v + 1);
+              }}
+            >
+              {t("local.import.demo.empty")}
+            </Button>
+          </div>
         </div>
       ) : null}
       {inAccount ? (

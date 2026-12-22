@@ -216,7 +216,15 @@ function base32Encode(bytes: Uint8Array): string {
 }
 
 function base32Decode(input: string): Uint8Array<ArrayBuffer> | null {
-  const cleaned = input.replace(/[\s-]+/g, "").toUpperCase();
+  // Transcription guard: 0/1/8 are not in the Base32 alphabet, so mapping
+  // them to look-alikes O/I/B can never alias a different valid key; the
+  // SHA-256 checksum still protects against real typos.
+  const cleaned = input
+    .replace(/[\s-]+/g, "")
+    .toUpperCase()
+    .replace(/0/g, "O")
+    .replace(/1/g, "I")
+    .replace(/8/g, "B");
   if (cleaned.length === 0) return null;
   let bits = 0;
   let value = 0;

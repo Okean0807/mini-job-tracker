@@ -197,7 +197,11 @@ export function VaultSetupDialog({
     if (!recoverySaved) return;
     setBusy(true);
     try {
-      await backupNow().catch(() => undefined);
+      await backupNow();
+    } catch {
+      // First-sync conflict must stay visible: keep-local/keep-cloud choice
+      // remains in SyncStatusRow instead of being silently swallowed.
+      toast.error(t("set.account.cloud.sync.conflictFirstSync"));
     } finally {
       setBusy(false);
       resetFields();
@@ -243,6 +247,20 @@ export function VaultSetupDialog({
               <span>{t("cloud.vault.recoveryConfirm")}</span>
             </label>
             <DialogFooter>
+              <Button
+                variant="outline"
+                data-testid="vault-recovery-copy"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(recoveryKey);
+                    toast.success(t("cloud.vault.recoveryCopied"));
+                  } catch {
+                    toast.error(t("cloud.vault.recoveryCopyFailed"));
+                  }
+                }}
+              >
+                {t("cloud.vault.recoveryCopy")}
+              </Button>
               <Button
                 onClick={() => void handleFinishRecovery()}
                 disabled={!recoverySaved || busy}

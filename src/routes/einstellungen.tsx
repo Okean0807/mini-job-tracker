@@ -4,6 +4,17 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { SupplementRow } from "@/components/minijob/JobDialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -1165,6 +1176,8 @@ export function SyncStatusRow({
             {t("set.account.cloud.sync.keepCloud")}
           </Button>
         </div>
+      ) : sync.status === "locked" ? (
+        <p className="mt-2 text-xs text-muted-foreground">{t("cloud.vault.statusLocked")}</p>
       ) : sync.status === "error" || (sync.pending && sync.status !== "syncing") ? (
         <Button size="sm" variant="outline" className="mt-2" onClick={() => retryPending()}>
           {t("set.account.cloud.sync.retry")}
@@ -1187,6 +1200,7 @@ function CloudSync({
   const sync = useSyncState();
   const lastBackupAt = getLastBackupAt();
   const consentGranted = sync.consentStatus === "granted";
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   async function oauthGoogle() {
     // Testmodus NICHT vor dem Redirect beenden: Abbruch bei Google → weiter im
@@ -1310,28 +1324,46 @@ function CloudSync({
           <CloudDownload className="size-4" /> {t("set.account.cloud.restore")}
         </Button>
       </div>
-      <Button
-        variant="destructive"
-        className="w-full"
-        disabled={busy}
-        onClick={async () => {
-          if (!window.confirm(t("set.account.delete.confirm"))) return;
-          setBusy(true);
-          try {
-            const result = await deleteMyAccount();
-            if (!result.ok) {
-              toast.error(t("set.account.delete.failed"));
-              return;
-            }
-            toast.success(t("set.account.delete.success"));
-            window.location.reload();
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <Trash2 className="size-4" /> {t("set.account.delete.button")}
-      </Button>
+      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <AlertDialogTrigger asChild>
+          <Button variant="destructive" className="w-full" disabled={busy} data-testid="account-delete-btn">
+            <Trash2 className="size-4" /> {t("set.account.delete.button")}
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("set.account.delete.button")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("set.account.delete.confirm")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>{t("action.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={busy}
+              data-testid="account-delete-confirm"
+              onClick={async (e) => {
+                e.preventDefault();
+                setBusy(true);
+                try {
+                  const result = await deleteMyAccount();
+                  if (!result.ok) {
+                    toast.error(t("set.account.delete.failed"));
+                    return;
+                  }
+                  toast.success(t("set.account.delete.success"));
+                  setDeleteOpen(false);
+                  window.location.reload();
+                } catch {
+                  toast.error(t("set.account.delete.failed"));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              {t("set.account.delete.button")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Button
         variant="ghost"
