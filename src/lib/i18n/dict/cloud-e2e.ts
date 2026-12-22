@@ -76,6 +76,10 @@ export const cloudE2eDict: Bundle = {
     "cloud.vault.invalidPassphrase": "Falsches Verschlüsselungs-Passwort.",
     "cloud.vault.invalidRecovery":
       "Ungültiger Wiederherstellungsschlüssel (Prüfsumme oder Schlüssel falsch).",
+    "cloud.vault.lockedError": "Cloud-Tresor ist gesperrt. Bitte zuerst entsperren.",
+    "cloud.vault.corruptError": "Verschlüsselte Cloud-Sicherung ist ungültig oder beschädigt.",
+    "cloud.vault.rollbackError":
+      "Cloud-Sicherung ist veraltet oder gehört zu einem anderen Tresor.",
   },
   en: {
     "cloud.consent.title": "Consent for Encrypted Cloud Backup (Art. 9 GDPR)",
@@ -146,6 +150,9 @@ export const cloudE2eDict: Bundle = {
     "cloud.vault.statusUnlocked": "Vault unlocked (end-to-end encrypted)",
     "cloud.vault.invalidPassphrase": "Incorrect encryption passphrase.",
     "cloud.vault.invalidRecovery": "Invalid recovery key (checksum or key mismatch).",
+    "cloud.vault.lockedError": "Cloud vault is locked. Please unlock it first.",
+    "cloud.vault.corruptError": "Encrypted cloud backup is invalid or corrupted.",
+    "cloud.vault.rollbackError": "Cloud backup revision is outdated or belongs to another vault.",
   },
   ru: {
     "cloud.consent.title": "Согласие на зашифрованное облачное хранение (ст. 9 GDPR)",
@@ -216,6 +223,9 @@ export const cloudE2eDict: Bundle = {
     "cloud.vault.invalidPassphrase": "Неверный пароль шифрования.",
     "cloud.vault.invalidRecovery":
       "Неверный ключ восстановления (ошибка контрольной суммы или ключа).",
+    "cloud.vault.lockedError": "Облачный сейф заблокирован. Сначала разблокируйте его.",
+    "cloud.vault.corruptError": "Зашифрованная облачная копия повреждена или некорректна.",
+    "cloud.vault.rollbackError": "Облачная копия устарела или принадлежит другому сейфу.",
   },
   tr: {
     "cloud.consent.title": "Şifreli Bulut Yedeği Onayı (GDPR Madde 9)",
@@ -286,6 +296,9 @@ export const cloudE2eDict: Bundle = {
     "cloud.vault.invalidPassphrase": "Yanlış şifreleme parolası.",
     "cloud.vault.invalidRecovery":
       "Geçersiz kurtarma anahtarı (sağlama toplamı veya anahtar hatalı).",
+    "cloud.vault.lockedError": "Bulut kasası kilitli. Lütfen önce kilidini açın.",
+    "cloud.vault.corruptError": "Şifreli bulut yedeği geçersiz veya bozuk.",
+    "cloud.vault.rollbackError": "Bulut yedeği eski veya başka bir kasaya ait.",
   },
   pl: {
     "cloud.consent.title": "Zgoda na szyfrowaną kopię w chmurze (Art. 9 RODO)",
@@ -357,5 +370,8 @@ export const cloudE2eDict: Bundle = {
     "cloud.vault.invalidPassphrase": "Nieprawidłowe hasło szyfrowania.",
     "cloud.vault.invalidRecovery":
       "Nieprawidłowy klucz odzyskiwania (błąd sumy kontrolnej lub klucza).",
+    "cloud.vault.lockedError": "Sejf w chmurze jest zablokowany. Najpierw go odblokuj.",
+    "cloud.vault.corruptError": "Zaszyfrowana kopia w chmurze jest nieprawidłowa lub uszkodzona.",
+    "cloud.vault.rollbackError": "Kopia w chmurze jest nieaktualna lub należy do innego sejfu.",
   },
 };

@@ -8,8 +8,16 @@
 // Gate A (independent Vercel Preview): explicit nitro.preset = "vercel" for builds outside the
 // Lovable sandbox. Inside Lovable sandbox the config still forces cloudflare-module — that is
 // expected; see docs/VERCEL_PREVIEW.md.
+import { readFileSync } from "node:fs";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { VitePWA } from "vite-plugin-pwa";
+
+const appVersion: string =
+  (
+    JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as {
+      version?: string;
+    }
+  ).version ?? "0.0.0";
 
 // Bridge SUPABASE_* → VITE_* at config load when VITE_* is empty/missing.
 // Vite only statically replaces import.meta.env.VITE_* into client chunks;
@@ -40,6 +48,9 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
+    define: {
+      __APP_VERSION__: JSON.stringify(appVersion),
+    },
     plugins: [
       VitePWA({
         registerType: "autoUpdate",

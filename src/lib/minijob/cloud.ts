@@ -540,6 +540,17 @@ function isSyncTimeoutError(error: unknown): boolean {
 
 function errorMessage(error: unknown): string {
   if (isSyncTimeoutError(error)) return t("error.syncTimeout");
+  if (error instanceof VaultLockedError) return t("cloud.vault.lockedError");
+  if (error instanceof RollbackDetectedError) return t("cloud.vault.rollbackError");
+  if (error instanceof Error && error.name === "EnvelopeCorruptError") {
+    return t("cloud.vault.corruptError");
+  }
+  if (error instanceof Error && error.name === "InvalidPassphraseError") {
+    return t("cloud.vault.invalidPassphrase");
+  }
+  if (error instanceof Error && error.name === "InvalidRecoveryKeyError") {
+    return t("cloud.vault.invalidRecovery");
+  }
   if (error instanceof Error && error.message) return error.message;
   return t("error.sync");
 }
