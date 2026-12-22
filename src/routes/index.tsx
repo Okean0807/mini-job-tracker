@@ -430,18 +430,18 @@ function DashboardPage() {
         ))}
       </div>
 
-      <div className="dash-fab fixed bottom-20 right-4 z-40 flex flex-col items-end gap-2">
+      <div className="dash-fab fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-40 flex flex-col items-end gap-2">
         <Button
           size="lg"
           onClick={() => openNew(isoDate(new Date()))}
-          className="h-14 rounded-full px-5 shadow-float"
+          className="h-12 rounded-full px-4 shadow-float"
         >
           <Plus className="size-5" /> {t("dash.newEntry")}
         </Button>
       </div>
 
       {/* Scroll clearance so last cards sit above FAB + tall glove/large nav */}
-      <div className="dash-fab-spacer h-24" aria-hidden />
+      <div className="dash-fab-spacer h-36" aria-hidden />
 
       <DashboardCustomizer
         open={customizeOpen}

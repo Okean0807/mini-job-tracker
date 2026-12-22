@@ -4,6 +4,17 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { SupplementRow } from "@/components/minijob/JobDialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,6 +28,7 @@ import { signInWithOAuthProvider } from "@/lib/minijob/oauth-sign-in";
 import { deleteMyAccount } from "@/lib/minijob/account-delete";
 import { markOAuthPending } from "@/lib/minijob/storage-scope";
 import { LocalDataImportSection } from "@/components/minijob/LocalDataImport";
+import { CloudVaultPanel } from "@/components/minijob/CloudVaultControls";
 import { formatDate, formatDateDE, formatEuro, formatHours, isoDate } from "@/lib/minijob/calc";
 import { defaultRateBelowMinimum } from "@/lib/minijob/wage-compliance";
 import {
@@ -127,22 +139,28 @@ function SettingsPage() {
       <h1 className="text-2xl font-extrabold tracking-tight">{t("set.title")}</h1>
 
       <Tabs defaultValue="allgemein" className="mt-4">
-        <TabsList className="w-full">
-          <TabsTrigger value="allgemein" className="flex-1">
+        <div className="relative">
+          <TabsList className="flex w-full justify-start overflow-x-auto scroll-smooth pr-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <TabsTrigger value="allgemein" className="min-w-fit flex-1 shrink-0">
             {t("set.tabs.general")}
           </TabsTrigger>
-          <TabsTrigger value="design" className="flex-1">
+          <TabsTrigger value="design" className="min-w-fit flex-1 shrink-0">
             {t("set.tabs.design")}
           </TabsTrigger>
-          <TabsTrigger value="lohn" className="flex-1">
+          <TabsTrigger value="lohn" className="min-w-fit flex-1 shrink-0">
             {t("set.tabs.wage")}
           </TabsTrigger>
           {isCloudEnabled() ? (
-            <TabsTrigger value="konto" className="flex-1">
+            <TabsTrigger value="konto" className="min-w-fit flex-1 shrink-0">
               {t("set.tabs.account")}
             </TabsTrigger>
           ) : null}
-        </TabsList>
+          </TabsList>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-0 w-8 rounded-r-lg bg-gradient-to-l from-muted to-transparent"
+          />
+        </div>
 
         <TabsContent value="allgemein" className="mt-4 space-y-4 pb-6">
           <LocalDataNotice />
@@ -161,7 +179,7 @@ function SettingsPage() {
               id="std-lohn"
               label={t("set.defaults.rate")}
               value={settings.defaultRate}
-              step="0.5"
+              step="0.01"
               onCommit={(v) => updateSettings({ defaultRate: v })}
             />
             <DefaultRateMinimumNote rate={settings.defaultRate} />
@@ -1061,7 +1079,13 @@ function LocalBackup({ shiftCount }: { shiftCount: number }) {
   );
 }
 
-function SyncStatusRow({ busy, setBusy }: { busy: boolean; setBusy: (value: boolean) => void }) {
+export function SyncStatusRow({
+  busy,
+  setBusy,
+}: {
+  busy: boolean;
+  setBusy: (value: boolean) => void;
+}) {
   const { t } = useT();
   const sync = useSyncState();
 
@@ -1077,21 +1101,23 @@ function SyncStatusRow({ busy, setBusy }: { busy: boolean; setBusy: (value: bool
   const label =
     sync.status === "syncing"
       ? t("set.account.cloud.sync.syncing")
-      : sync.status === "offline"
-        ? t("set.account.cloud.sync.offline")
-        : sync.status === "conflict"
-          ? sync.lastSyncedAt == null
-            ? t("set.account.cloud.sync.conflictFirstSync")
-            : t("set.account.cloud.sync.conflict")
-          : sync.status === "error"
-            ? (sync.message ?? t("set.account.cloud.sync.error"))
-            : sync.status === "idle"
-              ? sync.pending
-                ? t("set.account.cloud.sync.pending")
-                : t("set.account.cloud.sync.synced")
-              : sync.pending
-                ? t("set.account.cloud.sync.pending")
-                : t("set.account.cloud.sync.synced");
+      : sync.status === "locked"
+        ? t("cloud.vault.statusLocked")
+        : sync.status === "offline"
+          ? t("set.account.cloud.sync.offline")
+          : sync.status === "conflict"
+            ? sync.lastSyncedAt == null
+              ? t("set.account.cloud.sync.conflictFirstSync")
+              : t("set.account.cloud.sync.conflict")
+            : sync.status === "error"
+              ? (sync.message ?? t("set.account.cloud.sync.error"))
+              : sync.status === "idle"
+                ? sync.pending
+                  ? t("set.account.cloud.sync.pending")
+                  : t("set.account.cloud.sync.synced")
+                : sync.pending
+                  ? t("set.account.cloud.sync.pending")
+                  : t("set.account.cloud.sync.synced");
 
   const tone =
     sync.status === "error" || sync.status === "conflict"
@@ -1150,6 +1176,8 @@ function SyncStatusRow({ busy, setBusy }: { busy: boolean; setBusy: (value: bool
             {t("set.account.cloud.sync.keepCloud")}
           </Button>
         </div>
+      ) : sync.status === "locked" ? (
+        <p className="mt-2 text-xs text-muted-foreground">{t("cloud.vault.statusLocked")}</p>
       ) : sync.status === "error" || (sync.pending && sync.status !== "syncing") ? (
         <Button size="sm" variant="outline" className="mt-2" onClick={() => retryPending()}>
           {t("set.account.cloud.sync.retry")}
@@ -1171,6 +1199,8 @@ function CloudSync({
   const [busy, setBusy] = useState(false);
   const sync = useSyncState();
   const lastBackupAt = getLastBackupAt();
+  const consentGranted = sync.consentStatus === "granted";
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   async function oauthGoogle() {
     // Testmodus NICHT vor dem Redirect beenden: Abbruch bei Google → weiter im
@@ -1242,6 +1272,7 @@ function CloudSync({
         {t("set.account.cloud.signedInAs", { email: session.user.email ?? "" })}
       </p>
       <SyncStatusRow busy={busy} setBusy={setBusy} />
+      <CloudVaultPanel accountEmail={session.user.email ?? undefined} />
 
       <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
         <p className="text-xs font-medium">{t("set.account.cloud.backupStatus")}</p>
@@ -1273,39 +1304,66 @@ function CloudSync({
       <ToggleRow
         title={t("set.account.cloud.autoBackup")}
         description={t("set.account.cloud.autoBackupDesc")}
-        checked={autoBackup}
+        checked={consentGranted && autoBackup}
+        disabled={!consentGranted}
         onChange={(checked) => updateSettings({ autoBackup: checked })}
       />
       <div className="grid grid-cols-2 gap-3">
-        <Button onClick={() => run("backup")} disabled={busy}>
+        <Button
+          onClick={() => run("backup")}
+          disabled={busy || !consentGranted}
+          className={
+            !consentGranted
+              ? "bg-muted text-muted-foreground shadow-none hover:bg-muted disabled:opacity-100"
+              : undefined
+          }
+        >
           <CloudUpload className="size-4" /> {t("set.account.cloud.backup")}
         </Button>
-        <Button variant="outline" onClick={() => run("restore")} disabled={busy}>
+        <Button variant="outline" onClick={() => run("restore")} disabled={busy || !consentGranted}>
           <CloudDownload className="size-4" /> {t("set.account.cloud.restore")}
         </Button>
       </div>
-      <Button
-        variant="destructive"
-        className="w-full"
-        disabled={busy}
-        onClick={async () => {
-          if (!window.confirm(t("set.account.delete.confirm"))) return;
-          setBusy(true);
-          try {
-            const result = await deleteMyAccount();
-            if (!result.ok) {
-              toast.error(t("set.account.delete.failed"));
-              return;
-            }
-            toast.success(t("set.account.delete.success"));
-            window.location.reload();
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <Trash2 className="size-4" /> {t("set.account.delete.button")}
-      </Button>
+      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <AlertDialogTrigger asChild>
+          <Button variant="destructive" className="w-full" disabled={busy} data-testid="account-delete-btn">
+            <Trash2 className="size-4" /> {t("set.account.delete.button")}
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("set.account.delete.button")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("set.account.delete.confirm")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>{t("action.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={busy}
+              data-testid="account-delete-confirm"
+              onClick={async (e) => {
+                e.preventDefault();
+                setBusy(true);
+                try {
+                  const result = await deleteMyAccount();
+                  if (!result.ok) {
+                    toast.error(t("set.account.delete.failed"));
+                    return;
+                  }
+                  toast.success(t("set.account.delete.success"));
+                  setDeleteOpen(false);
+                  window.location.reload();
+                } catch {
+                  toast.error(t("set.account.delete.failed"));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              {t("set.account.delete.button")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Button
         variant="ghost"

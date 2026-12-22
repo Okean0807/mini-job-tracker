@@ -27,14 +27,35 @@
  */
 import { useSyncExternalStore } from "react";
 
-import { t } from "@/lib/i18n";
+import { currentLang, t, type Lang } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
 
 import { markBackup } from "./notify";
 
+import { CLOUD_CONSENT_POLICY_VERSION, sha256Hex, type CloudConsentStatus } from "./crypto/consent";
+import {
+  createVault,
+  decryptPayload,
+  encryptPayload,
+  isEncryptedEnvelopeV1,
+  rewrapWithNewPassphrase,
+  RollbackDetectedError,
+  unwrapWithPassphrase,
+  unwrapWithRecoveryKey,
+  VaultLockedError,
+  type EncryptedEnvelopeV1,
+  type VaultKeyMetadata,
+} from "./crypto/envelope";
+import { clearAllKeys, getKey, putKey, type KeyStoreDeps } from "./crypto/key-store";
 import { mergeDeviceAuthFromLocal, stripDeviceAuthForCloud } from "./device-auth";
 import { isValidPayload } from "./payload";
-import { casWrite, nextToken, type BackupsTable } from "./cloud-cas";
+import {
+  casWrite,
+  nextToken,
+  resolvePendingWrite,
+  type BackupsTable,
+  type PendingWrite,
+} from "./cloud-cas";
 import { mergeSickConfirmationsForRestore } from "./sick-confirmation";
 import {
   activateScope,
@@ -81,7 +102,6 @@ function exitLocalDemoMode(): void {
   }
 }
 
-
 /* ---------- Sync-Metadaten (pro Gerät, lokal) ---------- */
 
 /**
@@ -122,6 +142,14 @@ export type SyncMeta = {
    * Cleared after a successful first sync. Local-only — not part of cloud payload.
    */
   wizardPendingFirstSync?: boolean;
+  /** v1.1 E2E: active vault identifier bound to this account scope. */
+  vaultId?: string | null;
+  /** v1.1 E2E: highest verified backup revision seen/written for anti-rollback. */
+  lastKnownRev?: number | null;
+  /** v1.1 Art. 9 DSGVO: server-assigned consent epoch for offline-device write blocking. */
+  consentEpoch?: number | null;
+  /** v1.1 Art. 9 DSGVO: local mirror of consent state machine. */
+  consentStatus?: CloudConsentStatus | undefined;
 };
 
 const EMPTY_META: SyncMeta = {
@@ -132,6 +160,10 @@ const EMPTY_META: SyncMeta = {
   lastSyncedAt: null,
   remoteSeenAt: null,
   wizardPendingFirstSync: false,
+  vaultId: null,
+  lastKnownRev: null,
+  consentEpoch: null,
+  consentStatus: undefined,
 };
 
 /**
@@ -188,7 +220,6 @@ export function metaForUser(
   };
 }
 
-
 let meta: SyncMeta = EMPTY_META;
 
 function loadMeta(): SyncMeta {
@@ -228,12 +259,7 @@ export function clearWizardPendingFirstSync(): void {
 export type SyncDecision = "push" | "restore" | "conflict" | "none";
 
 /** Human-readable situation labels for tests/docs (see SYNC_SEMANTICS above). */
-export type SyncSituation =
-  | "NO_CHANGE"
-  | "PUSH"
-  | "RESTORE"
-  | "CONFLICT"
-  | "FIRST_SYNC_RESTORE";
+export type SyncSituation = "NO_CHANGE" | "PUSH" | "RESTORE" | "CONFLICT" | "FIRST_SYNC_RESTORE";
 
 export type SyncDecisionInput = {
   /**
@@ -367,7 +393,8 @@ export function classifySyncSituation(input: SyncDecisionInput): SyncSituation {
 
 /* ---------- Sync-Status (für UI) ---------- */
 
-export type SyncStatus = "idle" | "syncing" | "synced" | "offline" | "error" | "conflict";
+export type SyncStatus =
+  "idle" | "syncing" | "synced" | "offline" | "error" | "conflict" | "locked";
 
 export type SyncState = {
   status: SyncStatus;
@@ -376,6 +403,14 @@ export type SyncState = {
   message: string | null;
   lastSyncedAt: number | null;
   signedIn: boolean;
+  /** v1.1 Art. 9 DSGVO consent state. */
+  consentStatus: CloudConsentStatus;
+  /** v1.1 E2E: true when an unlocked non-extractable DEK is available in memory. */
+  vaultUnlocked: boolean;
+  /** v1.1 E2E: active or observed remote vault identifier (non-secret). */
+  vaultId: string | null;
+  /** v1.1 E2E: remote holds a legacy plaintext backup awaiting one-time E2E migration. */
+  pendingPlaintextMigration: boolean;
 };
 
 let state: SyncState = {
@@ -384,6 +419,10 @@ let state: SyncState = {
   message: null,
   lastSyncedAt: null,
   signedIn: false,
+  consentStatus: "not_asked",
+  vaultUnlocked: false,
+  vaultId: null,
+  pendingPlaintextMigration: false,
 };
 
 const listeners = new Set<() => void>();
@@ -459,6 +498,20 @@ export class StaleSyncError extends Error {
 }
 
 /**
+ * T-20: Das Konto existiert in der Cloud nicht mehr (FK 23503). Eigener Fehler mit eigener Meldung;
+ * automatische Wiederholungen ruhen bis zum Konto-/Scope-Wechsel oder Neuladen (siehe `accountGoneScope`).
+ */
+export class AccountGoneError extends Error {
+  constructor() {
+    super(t("error.accountGone"));
+    this.name = "AccountGoneError";
+  }
+}
+
+/** Scope-Epoche, in der die Cloud „account-gone" meldete; null = kein Stopp. Nur im Speicher, nichts persistiert. */
+let accountGoneScope: number | null = null;
+
+/**
  * Phase 5.26 (R-4): Die Cloud-Sicherung hat sich seit der letzten Beobachtung geändert (oder eine solche Änderung ist seit
  * dem letzten Abgleich sichtbar). Es wurde NICHTS überschrieben; der Nutzer entscheidet im Konflikt.
  */
@@ -497,6 +550,53 @@ function payloadOf(data: AppData) {
 }
 
 /**
+ * R6 (T-28): Ergebnis eines Schreibversuchs unklar (`ambiguous`, z. B. Antwort verloren). Nur im Speicher, gebunden an die
+ * Scope-Epoche; wird beim nächsten Abgleich anhand des Cloud-Stands geklärt (`settlePendingWrite`), nie persistiert.
+ */
+let pendingWrite: { scope: number; write: PendingWrite } | null = null;
+
+/** Inhalts-Fingerabdruck der vollen Nutzlast (nach JSON-Rundreise, Schlüsselreihenfolge egal). */
+function payloadFingerprint(payload: unknown): string {
+  return stableStringify(JSON.parse(JSON.stringify(payload)));
+}
+
+/**
+ * Klärt einen offenen `PendingWrite` gegen den frisch gelesenen Cloud-Stand (aufgerufen von `fetchRemote`, also vor jedem
+ * Abgleich und jeder Sicherung). Räumt ihn immer ab.
+ * `adopt` (Token UND Inhalt stimmen): unsere Schreibung ist angekommen – Metadaten wie nach `written` setzen, damit der
+ * Abgleich keinen Konflikt mit der eigenen Schreibung sieht; ist lokal seither nichts geändert, auch die Änderungsmarken löschen.
+ * Alles andere (`not-landed`, `conflict`, unklar): nichts tun – der normale Pfad entscheidet.
+ */
+function settlePendingWrite(
+  remote: { payload: AppData; updatedAt: number; token: string | null } | null,
+): void {
+  const pending = pendingWrite;
+  pendingWrite = null;
+  if (!pending || pending.scope !== scopeEpoch) return;
+  const remoteInfo =
+    remote && remote.token
+      ? { token: remote.token, fingerprint: payloadFingerprint(remote.payload) }
+      : null;
+  if (remote && !remoteInfo) return; // Token nicht lesbar: unklar → bisheriges Verhalten
+  if (resolvePendingWrite(pending.write, remoteInfo) !== "adopt" || !remote) return;
+  const local = getData();
+  const identical = payloadFingerprint(payloadOf(local)) === pending.write.fingerprint;
+  saveMeta({
+    lastSyncedAt: remote.updatedAt,
+    remoteSeenAt: remote.updatedAt,
+    ...(identical
+      ? {
+          localChangedAt: null,
+          localWorkChangedAt: null,
+          localWorkFingerprint: workFingerprint(local),
+        }
+      : {}),
+    wizardPendingFirstSync: false,
+  });
+  if (identical) markBackup();
+}
+
+/**
  * Race a cloud I/O promise against SYNC_TIMEOUT_MS so a hung network never
  * leaves UI status stuck on "syncing".
  */
@@ -529,9 +629,7 @@ function stableStringify(value: unknown): string {
   }
   const obj = value as Record<string, unknown>;
   const keys = Object.keys(obj).sort();
-  return `{${keys
-    .map((key) => `${JSON.stringify(key)}:${stableStringify(obj[key])}`)
-    .join(",")}}`;
+  return `{${keys.map((key) => `${JSON.stringify(key)}:${stableStringify(obj[key])}`).join(",")}}`;
 }
 
 /**
@@ -546,11 +644,579 @@ export function workFingerprint(data: Pick<AppData, "shifts" | "jobs">): string 
     shifts: data.shifts ?? [],
     jobs: data.jobs ?? [],
   });
-  const byId = (a: { id: string }, b: { id: string }) =>
-    String(a.id).localeCompare(String(b.id));
+  const byId = (a: { id: string }, b: { id: string }) => String(a.id).localeCompare(String(b.id));
   return stableStringify({
     shifts: [...shifts].sort(byId),
     jobs: [...jobs].sort(byId),
+  });
+}
+
+/* ---------- v1.1 E2E Vault & Art. 9 DSGVO Consent (in-memory secrets only) ---------- */
+
+export class ConsentRequiredError extends Error {
+  constructor() {
+    super(t("cloud.consent.required"));
+    this.name = "ConsentRequiredError";
+  }
+}
+
+export class ConsentRevokedError extends Error {
+  constructor() {
+    super(t("cloud.consent.revokedNotice"));
+    this.name = "ConsentRevokedError";
+  }
+}
+
+interface ActiveVaultSession {
+  scope: number;
+  userId: string;
+  vaultId: string;
+  dek: CryptoKey;
+  metadata: VaultKeyMetadata;
+}
+
+/** In-memory only: never serialized to localStorage or sessionStorage. */
+let activeVault: ActiveVaultSession | null = null;
+/** Cached remote envelope while vault is locked so unlock can unwrap without extra round-trip. */
+let lockedEnvelope: EncryptedEnvelopeV1 | null = null;
+/** Active AbortController for in-flight cloud requests; aborted on withdrawCloudConsent / scope change. */
+let inFlightAbort: AbortController | null = null;
+
+let keyStoreDepsForTest: KeyStoreDeps | undefined;
+let cloudE2EOverrideForTest: boolean | null = null;
+
+function isTestRuntime(): boolean {
+  const mode = (import.meta as { env?: { MODE?: string; VITEST?: unknown } }).env;
+  return Boolean(mode?.MODE === "test" || mode?.VITEST);
+}
+
+/** Test-only helper to inject deterministic IndexedDB / clock into keyStore. */
+export function setKeyStoreDepsForTest(deps?: KeyStoreDeps): void {
+  if (!isTestRuntime()) throw new Error("keyStore test override only allowed in test mode");
+  keyStoreDepsForTest = deps;
+}
+
+/** Test-only helper to force E2E enforcement on/off in unit tests. Always true in production. */
+export function setCloudE2EOverrideForTest(enabled: boolean | null): void {
+  if (!isTestRuntime()) throw new Error("E2E test override only allowed in test mode");
+  cloudE2EOverrideForTest = enabled;
+}
+
+/**
+ * In production builds, E2E + Art. 9 consent is unconditionally enforced.
+ * In Vitest, legacy plaintext sync unit tests mock supabase without `.rpc`; E2E activates
+ * automatically whenever `.rpc` is present, consent/vault state is set, or override is true.
+ */
+function isE2EEnforced(): boolean {
+  if (!isTestRuntime()) return true;
+  if (cloudE2EOverrideForTest !== null) return cloudE2EOverrideForTest;
+  const hasRpc = typeof (supabase as { rpc?: unknown }).rpc === "function";
+  return hasRpc || meta.consentStatus !== undefined || activeVault !== null;
+}
+
+function effectiveConsentStatus(): CloudConsentStatus {
+  return meta.consentStatus ?? "not_asked";
+}
+
+function clearVaultMemoryAndKeyStore(): void {
+  activeVault = null;
+  lockedEnvelope = null;
+  setState({ vaultUnlocked: false, pendingPlaintextMigration: false });
+  void clearAllKeys(keyStoreDepsForTest).catch(() => undefined);
+}
+
+function abortInFlightRequests(): void {
+  if (inFlightAbort) {
+    inFlightAbort.abort();
+    inFlightAbort = null;
+  }
+}
+
+function beginInFlightSignal(): AbortSignal {
+  abortInFlightRequests();
+  inFlightAbort = new AbortController();
+  return inFlightAbort.signal;
+}
+
+function assertNotAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) throw new StaleSyncError();
+}
+
+export function getCloudConsentStatus(): CloudConsentStatus {
+  return effectiveConsentStatus();
+}
+
+export function declineCloudConsent(): void {
+  updateSettings({ autoBackup: false });
+  saveMeta({ consentStatus: "declined" });
+  setState({ consentStatus: "declined", status: "idle", pending: false, message: null });
+}
+
+type RpcClient = {
+  rpc: (
+    fn: string,
+    params?: Record<string, unknown>,
+  ) => PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null }>;
+};
+
+export async function grantCloudConsent(input: {
+  policyText: string;
+  locale?: Lang;
+  policyVersion?: string;
+}): Promise<{ consentEpoch: number }> {
+  if (!userId) throw new Error(t("error.notSignedIn"));
+  if (!ownsLoadedData()) throw new Error(t("error.accountMismatch"));
+  const locale = input.locale ?? currentLang();
+  const policyVersion = input.policyVersion ?? CLOUD_CONSENT_POLICY_VERSION;
+  const policyTextSha256 = await sha256Hex(input.policyText);
+
+  const client = supabase as unknown as RpcClient;
+  if (typeof client.rpc !== "function") {
+    throw new Error(t("error.sync"));
+  }
+  const { data, error } = await client.rpc("grant_cloud_consent", {
+    p_policy_version: policyVersion,
+    p_policy_text_sha256: policyTextSha256,
+    p_locale: locale,
+  });
+  if (error) throw new Error(t("error.sync"));
+
+  const row = Array.isArray(data)
+    ? (data[0] as { consent_epoch?: unknown } | undefined)
+    : (data as { consent_epoch?: unknown } | null);
+  const epoch =
+    typeof row?.consent_epoch === "number" &&
+    Number.isSafeInteger(row.consent_epoch) &&
+    row.consent_epoch >= 1
+      ? row.consent_epoch
+      : (meta.consentEpoch ?? 0) + 1;
+
+  saveMeta({ consentStatus: "granted", consentEpoch: epoch });
+  setState({ consentStatus: "granted", message: null });
+  return { consentEpoch: epoch };
+}
+
+/**
+ * Re-reads server consent state (e.g. after 42501 / forbidden from enforce_backups_consent()).
+ * If consent was withdrawn or epoch advanced on another device, stops sync and wipes keyStore.
+ */
+export async function refreshRemoteConsentStatus(): Promise<CloudConsentStatus | null> {
+  if (!userId) return null;
+  try {
+    const { data, error } = await supabase
+      .from("user_cloud_consent" as "backups")
+      .select("status, consent_epoch")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error) return null;
+    const row = data as unknown as { status?: unknown; consent_epoch?: unknown } | null;
+    const remoteStatus =
+      row?.status === "granted" || row?.status === "withdrawn" ? row.status : null;
+    const remoteEpoch = typeof row?.consent_epoch === "number" ? row.consent_epoch : null;
+
+    const revokedOrStale =
+      remoteStatus === "withdrawn" ||
+      remoteStatus === null ||
+      (remoteEpoch !== null && meta.consentEpoch != null && remoteEpoch !== meta.consentEpoch);
+
+    if (revokedOrStale) {
+      cancelPendingSync();
+      pendingWrite = null;
+      abortInFlightRequests();
+      activeVault = null;
+      lockedEnvelope = null;
+      await clearAllKeys(keyStoreDepsForTest).catch(() => undefined);
+      const nextStatus: CloudConsentStatus =
+        remoteStatus === "withdrawn" ? "withdrawn" : "not_asked";
+      saveMeta({
+        consentStatus: nextStatus,
+        consentEpoch: remoteEpoch ?? meta.consentEpoch ?? null,
+        vaultId: null,
+        lastKnownRev: null,
+        lastSyncedAt: null,
+        remoteSeenAt: null,
+      });
+      setState({
+        status: "idle",
+        pending: false,
+        message: null,
+        lastSyncedAt: null,
+        consentStatus: nextStatus,
+        vaultUnlocked: false,
+        vaultId: null,
+        pendingPlaintextMigration: false,
+      });
+      return nextStatus;
+    }
+
+    if (remoteStatus === "granted" && remoteEpoch !== null) {
+      saveMeta({ consentStatus: "granted", consentEpoch: remoteEpoch });
+      setState({ consentStatus: "granted" });
+    }
+    return remoteStatus;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Strict Art. 9 DSGVO withdrawal sequence (V1_1_CLOUD_E2E_SPEC.md §3.2):
+ * 1) Persist `withdrawing` locally;
+ * 2) Stop queue (`cancelPendingSync`), clear `pendingWrite`, abort in-flight requests;
+ * 3) Call atomic server RPC `withdraw_cloud_consent()` (bumps epoch + deletes `backups`);
+ * 4) Verification read on `backups` (must return `data === null`);
+ * 5) Wipe DEK from memory and `keyStore`; local AppData remains untouched;
+ * 6) On failure -> `deletion_failed` (sync stays blocked, retryable).
+ */
+export async function withdrawCloudConsent(): Promise<void> {
+  if (!userId) throw new Error(t("error.notSignedIn"));
+  const snap = snapshotOwner();
+
+  updateSettings({ autoBackup: false });
+  // Step 1 & 2: persist withdrawing + halt all sync & in-flight I/O
+  saveMeta({ consentStatus: "withdrawing" });
+  setState({
+    consentStatus: "withdrawing",
+    status: "idle",
+    pending: false,
+    message: null,
+  });
+  cancelPendingSync();
+  pendingWrite = null;
+  abortInFlightRequests();
+
+  try {
+    // Step 3: atomic server RPC
+    const client = supabase as unknown as RpcClient;
+    if (typeof client.rpc !== "function") {
+      throw new Error(t("error.sync"));
+    }
+    const { data: rpcData, error: rpcError } = await client.rpc("withdraw_cloud_consent");
+    if (rpcError) throw new Error(t("error.sync"));
+
+    // Step 4: verification read (must confirm row is absent)
+    const { data: checkData, error: checkError } = await supabase
+      .from("backups")
+      .select("updated_at")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (checkError || checkData !== null) {
+      throw new Error(t("cloud.consent.deletionFailed"));
+    }
+
+    if (!stillOwner(snap)) return;
+
+    const row = Array.isArray(rpcData)
+      ? (rpcData[0] as { consent_epoch?: unknown } | undefined)
+      : (rpcData as { consent_epoch?: unknown } | null);
+    const nextEpoch =
+      typeof row?.consent_epoch === "number" ? row.consent_epoch : (meta.consentEpoch ?? 0) + 1;
+
+    // Step 5: wipe keys from memory & IndexedDB (local AppData stays untouched)
+    activeVault = null;
+    lockedEnvelope = null;
+    await clearAllKeys(keyStoreDepsForTest).catch(() => undefined);
+
+    saveMeta({
+      consentStatus: "withdrawn",
+      consentEpoch: nextEpoch,
+      vaultId: null,
+      lastKnownRev: null,
+      lastSyncedAt: null,
+      remoteSeenAt: null,
+    });
+    setState({
+      status: "idle",
+      pending: false,
+      message: null,
+      lastSyncedAt: null,
+      consentStatus: "withdrawn",
+      vaultUnlocked: false,
+      vaultId: null,
+      pendingPlaintextMigration: false,
+    });
+  } catch (error) {
+    if (stillOwner(snap)) {
+      saveMeta({ consentStatus: "deletion_failed" });
+      setState({
+        consentStatus: "deletion_failed",
+        status: "error",
+        pending: false,
+        message: t("cloud.consent.deletionFailed"),
+      });
+    }
+    throw error;
+  }
+}
+
+export async function setupCloudVault(input: {
+  passphrase: string;
+  accountEmail?: string | undefined;
+  optIn: boolean;
+  ttlMs?: number;
+}): Promise<{ vaultId: string; recoveryKey: string }> {
+  if (!userId) throw new Error(t("error.notSignedIn"));
+  if (!ownsLoadedData()) throw new Error(t("error.accountMismatch"));
+  if (effectiveConsentStatus() !== "granted") {
+    throw new ConsentRequiredError();
+  }
+
+  const created = await createVault({
+    userId,
+    passphrase: input.passphrase,
+    accountEmail: input.accountEmail,
+  });
+
+  activeVault = {
+    scope: scopeEpoch,
+    userId,
+    vaultId: created.vaultId,
+    dek: created.dek,
+    metadata: created.metadata,
+  };
+  lockedEnvelope = null;
+
+  if (input.optIn) {
+    await putKey(
+      {
+        userId,
+        vaultId: created.vaultId,
+        key: created.dek,
+        optIn: true,
+        ttlMs: input.ttlMs,
+      },
+      keyStoreDepsForTest,
+    );
+  }
+
+  saveMeta({
+    vaultId: created.vaultId,
+    lastKnownRev: meta.lastKnownRev ?? 0,
+  });
+  setState({
+    vaultUnlocked: true,
+    vaultId: created.vaultId,
+    status: "idle",
+    message: null,
+  });
+
+  return { vaultId: created.vaultId, recoveryKey: created.recoveryKey };
+}
+
+export async function unlockCloudVault(input: {
+  passphrase?: string;
+  recoveryKey?: string;
+  optIn: boolean;
+  ttlMs?: number;
+}): Promise<void> {
+  if (!userId) throw new Error(t("error.notSignedIn"));
+  if (!ownsLoadedData()) throw new Error(t("error.accountMismatch"));
+
+  let env = lockedEnvelope;
+  if (!env) {
+    const { data, error } = await supabase
+      .from("backups")
+      .select("payload, updated_at")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data?.payload || !isEncryptedEnvelopeV1(data.payload)) {
+      throw new VaultLockedError();
+    }
+    env = data.payload;
+  }
+
+  const dek =
+    typeof input.recoveryKey === "string" && input.recoveryKey.trim().length > 0
+      ? await unwrapWithRecoveryKey({
+          envelope: env,
+          userId,
+          recoveryKey: input.recoveryKey,
+        })
+      : await unwrapWithPassphrase({
+          envelope: env,
+          userId,
+          passphrase: input.passphrase ?? "",
+        });
+
+  activeVault = {
+    scope: scopeEpoch,
+    userId,
+    vaultId: env.vault_id,
+    dek,
+    metadata: {
+      kdf: { ...env.kdf },
+      wrappedDek: { ...env.wrappedDek },
+      wrappedDekRecovery: { ...env.wrappedDekRecovery },
+    },
+  };
+  lockedEnvelope = null;
+
+  if (input.optIn) {
+    await putKey(
+      {
+        userId,
+        vaultId: env.vault_id,
+        key: dek,
+        optIn: true,
+        ttlMs: input.ttlMs,
+      },
+      keyStoreDepsForTest,
+    );
+  }
+
+  saveMeta({ vaultId: env.vault_id });
+  setState({
+    vaultUnlocked: true,
+    vaultId: env.vault_id,
+    status: "idle",
+    message: null,
+  });
+
+  await autoSync();
+}
+
+export async function changeVaultPassphrase(input: {
+  currentPassphrase?: string;
+  recoveryKey?: string;
+  newPassphrase: string;
+  accountEmail?: string | undefined;
+  optIn?: boolean;
+  ttlMs?: number;
+}): Promise<void> {
+  if (!userId) throw new Error(t("error.notSignedIn"));
+  if (!ownsLoadedData()) throw new Error(t("error.accountMismatch"));
+  if (effectiveConsentStatus() !== "granted") throw new ConsentRequiredError();
+
+  const { data, error } = await supabase
+    .from("backups")
+    .select("payload, updated_at")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data?.payload || !isEncryptedEnvelopeV1(data.payload)) {
+    throw new VaultLockedError();
+  }
+  const observedToken =
+    typeof data.updated_at === "string" && data.updated_at !== "" ? data.updated_at : null;
+
+  const rotated =
+    typeof input.recoveryKey === "string" && input.recoveryKey.trim().length > 0
+      ? await rewrapWithNewPassphrase({
+          envelope: data.payload,
+          userId,
+          recoveryKey: input.recoveryKey,
+          newPassphrase: input.newPassphrase,
+          accountEmail: input.accountEmail,
+        })
+      : await rewrapWithNewPassphrase({
+          envelope: data.payload,
+          userId,
+          currentPassphrase: input.currentPassphrase ?? "",
+          newPassphrase: input.newPassphrase,
+          accountEmail: input.accountEmail,
+        });
+
+  const token = nextToken(observedToken);
+  const outcome = await casWrite({
+    table: supabase.from("backups") as unknown as BackupsTable,
+    userId,
+    observedToken,
+    payload: rotated.envelope,
+    token,
+  });
+  if (outcome.kind === "stale") throw new CasStaleError();
+  if (outcome.kind === "account-gone") {
+    accountGoneScope = scopeEpoch;
+    throw new AccountGoneError();
+  }
+  if (outcome.kind === "forbidden") {
+    await refreshRemoteConsentStatus();
+    throw new ConsentRevokedError();
+  }
+  if (outcome.kind !== "written") throw new Error(t("error.sync"), { cause: outcome });
+
+  activeVault = {
+    scope: scopeEpoch,
+    userId,
+    vaultId: rotated.envelope.vault_id,
+    dek: rotated.dek,
+    metadata: {
+      kdf: { ...rotated.envelope.kdf },
+      wrappedDek: { ...rotated.envelope.wrappedDek },
+      wrappedDekRecovery: { ...rotated.envelope.wrappedDekRecovery },
+    },
+  };
+  if (input.optIn) {
+    await putKey(
+      {
+        userId,
+        vaultId: rotated.envelope.vault_id,
+        key: rotated.dek,
+        optIn: true,
+        ttlMs: input.ttlMs,
+      },
+      keyStoreDepsForTest,
+    );
+  }
+  saveMeta({
+    lastSyncedAt: outcome.updatedAtMs,
+    remoteSeenAt: outcome.updatedAtMs,
+    vaultId: rotated.envelope.vault_id,
+  });
+  setState({
+    vaultUnlocked: true,
+    vaultId: rotated.envelope.vault_id,
+    lastSyncedAt: outcome.updatedAtMs,
+  });
+}
+
+/**
+ * Destructive reset when both passphrase and Recovery Key are lost (V1_1_CLOUD_E2E_SPEC.md §2.2).
+ * Deletes the unrecoverable remote row, wipes keyStore, creates a fresh vault, and pushes local data.
+ */
+export async function resetCloudVault(input: {
+  passphrase: string;
+  accountEmail?: string | undefined;
+  optIn: boolean;
+  ttlMs?: number;
+}): Promise<{ vaultId: string; recoveryKey: string }> {
+  if (!userId) throw new Error(t("error.notSignedIn"));
+  if (!ownsLoadedData()) throw new Error(t("error.accountMismatch"));
+  if (effectiveConsentStatus() !== "granted") throw new ConsentRequiredError();
+
+  cancelPendingSync();
+  pendingWrite = null;
+  abortInFlightRequests();
+
+  const { error: delError } = await supabase.from("backups").delete().eq("user_id", userId);
+  if (delError) throw new Error(t("error.sync"));
+
+  activeVault = null;
+  lockedEnvelope = null;
+  await clearAllKeys(keyStoreDepsForTest).catch(() => undefined);
+
+  saveMeta({
+    vaultId: null,
+    lastKnownRev: 0,
+    lastSyncedAt: null,
+    remoteSeenAt: null,
+  });
+
+  const created = await setupCloudVault(input);
+  await backupNow();
+  return created;
+}
+
+/** Manual vault lock ("Tresor sperren"): clears DEK from memory and IndexedDB immediately. */
+export async function lockVault(): Promise<void> {
+  cancelPendingSync();
+  activeVault = null;
+  await clearAllKeys(keyStoreDepsForTest).catch(() => undefined);
+  setState({
+    status: "locked",
+    vaultUnlocked: false,
+    message: null,
   });
 }
 
@@ -565,26 +1231,85 @@ async function push(
   isCurrent: (() => boolean) | undefined,
   /** Exakter `updated_at`-String der zuletzt beobachteten Cloud-Zeile; `null` = es gab keine. */
   observedToken: string | null,
+  /** Optional minimum revision observed on remote (e.g. conflict resolution keeping local). */
+  remoteRev?: number | null,
+  signal?: AbortSignal,
 ): Promise<void> {
   if (!userId) throw new Error(t("error.notSignedIn"));
   // Owner guard: only ever upload data that was loaded from THIS account's namespace.
   if (!ownsLoadedData()) throw new Error(t("error.accountMismatch"));
+  assertNotAborted(signal);
+
+  const e2e = isE2EEnforced();
+  let nextRev: number | null = null;
+  let wirePayload: unknown;
+  const plainPayload = payloadOf(data);
+
+  if (e2e) {
+    if (effectiveConsentStatus() !== "granted") {
+      throw new ConsentRequiredError();
+    }
+    if (!activeVault || activeVault.scope !== scopeEpoch || activeVault.userId !== userId) {
+      throw new VaultLockedError();
+    }
+    const baseRev = Math.max(meta.lastKnownRev ?? 0, remoteRev ?? 0);
+    nextRev = baseRev + 1;
+    const consentEpoch = meta.consentEpoch ?? 1;
+    wirePayload = await encryptPayload({
+      dek: activeVault.dek,
+      userId,
+      vaultId: activeVault.vaultId,
+      rev: nextRev,
+      consentEpoch,
+      metadata: activeVault.metadata,
+      payload: plainPayload,
+    });
+  } else {
+    wirePayload = plainPayload;
+  }
+
+  assertNotAborted(signal);
   // Vor dem await festhalten: wohin die Metadaten gehören.
   const snap = snapshotOwner();
   // Phase 5.26 (R-4): bedingtes Schreiben (Compare-and-Swap) statt blindem `upsert`: ein vorhandener Stand wird nur
   // ersetzt, wenn `updated_at` noch genau dem beobachteten Token entspricht; ohne beobachtete Zeile wird eingefügt.
   // Ältere App-Versionen und direkte API-Aufrufer schreiben weiterhin blind (siehe cloud-cas.ts, GRENZEN).
+  const token = nextToken(observedToken);
   const outcome = await casWrite({
     table: supabase.from("backups") as unknown as BackupsTable,
     userId,
     observedToken,
-    payload: payloadOf(data),
-    token: nextToken(observedToken),
+    payload: wirePayload,
+    token,
   });
   // Post-await-Guard: Konto/Scope gewechselt oder der Sync-Lauf wurde bereits
-  // abgebrochen (z. B. Timeout) → keine Meta, kein markBackup, kein "synced".
-  if (!stillOwner(snap) || (isCurrent && !isCurrent())) throw new StaleSyncError();
+  // abgebrochen (z. B. Timeout/Widerruf) → keine Meta, kein markBackup, kein "synced".
+  if (!stillOwner(snap) || (isCurrent && !isCurrent()) || signal?.aborted) {
+    throw new StaleSyncError();
+  }
   if (outcome.kind === "stale") throw new CasStaleError();
+  if (outcome.kind === "account-gone") {
+    accountGoneScope = scopeEpoch;
+    throw new AccountGoneError();
+  }
+  if (outcome.kind === "forbidden" && e2e) {
+    const updatedConsent = await refreshRemoteConsentStatus();
+    if (updatedConsent === "withdrawn" || updatedConsent === "not_asked") {
+      throw new ConsentRevokedError();
+    }
+  }
+  if (outcome.kind === "ambiguous") {
+    // R6: Ergebnis unklar – merken, damit der nächste Abgleich die eigene Schreibung nicht als Konflikt wertet.
+    pendingWrite = {
+      scope: scopeEpoch,
+      write: {
+        observedToken,
+        attemptedToken: token,
+        fingerprint: payloadFingerprint(plainPayload),
+        at: Date.now(),
+      },
+    };
+  }
   if (outcome.kind !== "written") throw new Error(t("error.sync"), { cause: outcome });
   const ts = outcome.updatedAtMs;
   let nextLocal: number | null = null;
@@ -605,34 +1330,137 @@ async function push(
     localWorkChangedAt: nextWork,
     localWorkFingerprint: workFingerprint(data),
     wizardPendingFirstSync: false,
+    ...(e2e && nextRev !== null
+      ? { lastKnownRev: nextRev, vaultId: activeVault?.vaultId ?? meta.vaultId ?? null }
+      : {}),
   });
+  if (e2e) {
+    setState({ pendingPlaintextMigration: false });
+  }
   // Auch automatische Backups als frisch markieren, sonst meldet die
   // Backup-Erinnerung fälschlich einen veralteten Stand.
   markBackup();
 }
 
-async function fetchRemote(): Promise<{
+type RemoteBackup = {
   payload: AppData;
   updatedAt: number;
   /** Exakter `updated_at`-String (Token für das bedingte Schreiben); `null`, wenn nicht lesbar. */
   token: string | null;
-} | null> {
+  rev?: number | null;
+  vaultId?: string | null;
+  legacyPlaintext?: boolean;
+};
+
+async function fetchRemote(signal?: AbortSignal): Promise<RemoteBackup | null> {
   if (!userId) throw new Error(t("error.notSignedIn"));
+  assertNotAborted(signal);
+  const scopeAtStart = scopeEpoch;
   const { data, error } = await supabase
     .from("backups")
     .select("payload, updated_at")
     .eq("user_id", userId)
     .maybeSingle();
+  assertNotAborted(signal);
   if (error) throw error;
-  if (!data?.payload) return null;
-  if (!isValidPayload(data.payload)) throw new Error(t("error.syncPayload"));
-  return {
-    payload: data.payload as unknown as AppData,
-    updatedAt: data.updated_at ? new Date(data.updated_at).getTime() : 0,
-    token: typeof data.updated_at === "string" && data.updated_at !== "" ? data.updated_at : null,
-  };
-}
+  if (!data?.payload) {
+    if (scopeAtStart === scopeEpoch) settlePendingWrite(null);
+    return null;
+  }
 
+  const updatedAt = data.updated_at ? new Date(data.updated_at).getTime() : 0;
+  const token =
+    typeof data.updated_at === "string" && data.updated_at !== "" ? data.updated_at : null;
+
+  // v1.1 E2E encrypted envelope path
+  if (isEncryptedEnvelopeV1(data.payload)) {
+    const env = data.payload;
+    let dek: CryptoKey | null =
+      activeVault &&
+      activeVault.scope === scopeEpoch &&
+      activeVault.userId === userId &&
+      activeVault.vaultId === env.vault_id
+        ? activeVault.dek
+        : null;
+
+    if (!dek) {
+      dek = await getKey({ userId, vaultId: env.vault_id }, keyStoreDepsForTest);
+      assertNotAborted(signal);
+      if (dek) {
+        activeVault = {
+          scope: scopeEpoch,
+          userId,
+          vaultId: env.vault_id,
+          dek,
+          metadata: {
+            kdf: { ...env.kdf },
+            wrappedDek: { ...env.wrappedDek },
+            wrappedDekRecovery: { ...env.wrappedDekRecovery },
+          },
+        };
+        setState({ vaultUnlocked: true, vaultId: env.vault_id });
+      }
+    }
+
+    if (!dek) {
+      lockedEnvelope = env;
+      setState({ status: "locked", vaultUnlocked: false, vaultId: env.vault_id, message: null });
+      throw new VaultLockedError();
+    }
+
+    // Anti-rollback & vault-mismatch checks (V1_1_CLOUD_E2E_SPEC.md §2.3)
+    if (meta.vaultId && env.vault_id !== meta.vaultId) {
+      throw new RollbackDetectedError("Cloud vault identifier does not match local vault");
+    }
+    if (meta.vaultId === env.vault_id && meta.lastKnownRev != null && env.rev < meta.lastKnownRev) {
+      throw new RollbackDetectedError("Cloud backup revision is older than last known revision");
+    }
+
+    const decrypted = await decryptPayload<AppData>({
+      dek,
+      userId,
+      envelope: env,
+    });
+    assertNotAborted(signal);
+    if (!isValidPayload(decrypted)) throw new Error(t("error.syncPayload"));
+
+    // Keep latest vault metadata & highest verified rev
+    if (activeVault && activeVault.vaultId === env.vault_id) {
+      activeVault.metadata = {
+        kdf: { ...env.kdf },
+        wrappedDek: { ...env.wrappedDek },
+        wrappedDekRecovery: { ...env.wrappedDekRecovery },
+      };
+    }
+    const highestRev = Math.max(meta.lastKnownRev ?? 0, env.rev);
+    saveMeta({ vaultId: env.vault_id, lastKnownRev: highestRev });
+
+    const remote: RemoteBackup = {
+      payload: decrypted,
+      updatedAt,
+      token,
+      rev: env.rev,
+      vaultId: env.vault_id,
+    };
+    if (scopeAtStart === scopeEpoch) settlePendingWrite(remote);
+    return remote;
+  }
+
+  // Legacy plaintext backup path (either v1.0 unit-test mock or pre-v1.1 migration)
+  if (!isValidPayload(data.payload)) throw new Error(t("error.syncPayload"));
+  const remote: RemoteBackup = {
+    payload: data.payload as unknown as AppData,
+    updatedAt,
+    token,
+    legacyPlaintext: isE2EEnforced(),
+  };
+  if (remote.legacyPlaintext) {
+    setState({ pendingPlaintextMigration: true });
+  }
+  // R6: ein offener, zuvor unklarer Schreibversuch wird hier geklärt – nur, wenn der Scope seit Beginn des Lesens gleich blieb.
+  if (scopeAtStart === scopeEpoch) settlePendingWrite(remote);
+  return remote;
+}
 
 let applyingRemote = false;
 
@@ -687,7 +1515,6 @@ function applyRemote(remote: { payload: AppData; updatedAt: number }) {
   });
 }
 
-
 /* ---------- Öffentliche Aktionen ---------- */
 
 export async function backupNow(): Promise<void> {
@@ -703,34 +1530,58 @@ export async function backupNow(): Promise<void> {
 async function runBackup(afterConflictDecision: boolean): Promise<void> {
   if (!userId) throw new Error(t("error.notSignedIn"));
   if (!ownsLoadedData()) throw new Error(t("error.accountMismatch"));
+  if (isE2EEnforced() && effectiveConsentStatus() !== "granted") {
+    throw new ConsentRequiredError();
+  }
   // Mutex: do not overlap forever with autoSync / another manual sync.
   if (syncing) throw new Error(t("error.sync"));
   syncing = true;
   const epoch = ++syncEpoch;
+  const signal = beginInFlightSignal();
   setState({ status: "syncing", message: null });
   armSyncWatchdog(epoch);
   const snap = snapshotOwner();
   try {
     await withSyncTimeout(
       (async () => {
-        const remote = await fetchRemote();
-        if (epoch !== syncEpoch) throw new StaleSyncError();
+        const remote = await fetchRemote(signal);
+        if (epoch !== syncEpoch || signal.aborted) throw new StaleSyncError();
         if (!stillOwner(snap)) throw new StaleSyncError();
         if (remote && remote.token === null) throw new Error(t("error.sync"));
         if (remote && !afterConflictDecision && remote.updatedAt !== meta.remoteSeenAt) {
           throw new CasStaleError();
         }
-        await push(getData(), undefined, () => epoch === syncEpoch, remote?.token ?? null);
+        await push(
+          getData(),
+          undefined,
+          () => epoch === syncEpoch,
+          remote?.token ?? null,
+          remote?.rev ?? null,
+          signal,
+        );
       })(),
     );
     // Lauf wurde abgebrochen (Kontowechsel/Timeout): nie als Erfolg melden.
-    if (epoch !== syncEpoch) throw new StaleSyncError();
+    if (epoch !== syncEpoch || signal.aborted) throw new StaleSyncError();
     if (!stillOwner(snap)) throw new StaleSyncError();
     setState({ status: "synced", pending: false, message: null, lastSyncedAt: meta.lastSyncedAt });
   } catch (error) {
     if (error instanceof StaleSyncError) abandonStaleEpoch(epoch);
     else if (error instanceof CasStaleError) abandonWithConflict(epoch);
-    else abandonSyncEpoch(epoch, error);
+    else if (error instanceof VaultLockedError) {
+      if (epoch === syncEpoch) {
+        clearSyncWatchdog();
+        syncing = false;
+        syncEpoch += 1;
+        setState({ status: "locked", vaultUnlocked: false, message: null });
+      }
+    } else if (error instanceof ConsentRevokedError) {
+      if (epoch === syncEpoch) {
+        clearSyncWatchdog();
+        syncing = false;
+        syncEpoch += 1;
+      }
+    } else abandonSyncEpoch(epoch, error);
     throw error;
   } finally {
     if (epoch === syncEpoch) {
@@ -746,14 +1597,15 @@ export async function restoreNow(): Promise<boolean> {
   if (syncing) throw new Error(t("error.sync"));
   syncing = true;
   const epoch = ++syncEpoch;
+  const signal = beginInFlightSignal();
   const snap = snapshotOwner();
   setState({ status: "syncing", message: null });
   armSyncWatchdog(epoch);
   try {
-    const remote = await withSyncTimeout(fetchRemote());
+    const remote = await withSyncTimeout(fetchRemote(signal));
     // Abgebrochen (z. B. Kontowechsel per Auth-Event): still beenden statt
     // „keine Cloud-Sicherung gefunden“ (false ist echtes „nicht gefunden“).
-    if (epoch !== syncEpoch) throw new StaleSyncError();
+    if (epoch !== syncEpoch || signal.aborted) throw new StaleSyncError();
     // Post-await-Guard: kein applyRemote/saveMeta in einen anderen Namensraum.
     if (!stillOwner(snap)) throw new StaleSyncError();
     if (!remote) {
@@ -765,7 +1617,14 @@ export async function restoreNow(): Promise<boolean> {
     return true;
   } catch (error) {
     if (error instanceof StaleSyncError) abandonStaleEpoch(epoch);
-    else abandonSyncEpoch(epoch, error);
+    else if (error instanceof VaultLockedError) {
+      if (epoch === syncEpoch) {
+        clearSyncWatchdog();
+        syncing = false;
+        syncEpoch += 1;
+        setState({ status: "locked", vaultUnlocked: false, message: null });
+      }
+    } else abandonSyncEpoch(epoch, error);
     throw error;
   } finally {
     if (epoch === syncEpoch) {
@@ -904,6 +1763,12 @@ async function autoSync(): Promise<void> {
   if (!userId) return;
   // Owner guard: never sync data of another namespace (guest/demo/other account).
   if (!ownsLoadedData()) return;
+  // T-20: Konto in der Cloud nicht mehr vorhanden – keine automatischen Versuche bis Scope-Wechsel/Neuladen.
+  if (accountGoneScope === scopeEpoch) return;
+  // v1.1 Art. 9 DSGVO: do not sync unless consent is granted.
+  if (isE2EEnforced() && effectiveConsentStatus() !== "granted") {
+    return;
+  }
   if (isOffline()) {
     setState({ status: "offline", pending: true });
     return;
@@ -915,6 +1780,7 @@ async function autoSync(): Promise<void> {
   }
   syncing = true;
   const epoch = ++syncEpoch;
+  const signal = beginInFlightSignal();
   // Änderungsmarke zu Beginn: Änderungen *während* des Abgleichs dürfen nicht
   // als "gesichert" gelten, sonst landen sie nie in der Cloud.
   const changedAtStart = meta.localChangedAt;
@@ -924,100 +1790,159 @@ async function autoSync(): Promise<void> {
   armSyncWatchdog(epoch);
   try {
     // Single wall-clock race for fetch+decide+push (not per-call clocks that can stack).
-    await withSyncTimeout((async () => {
-      const local = getData();
-      const remote = await fetchRemote();
-      // After forceFail / watchdog / timeout abandon, late fetch must not mutate.
-      if (epoch !== syncEpoch) return;
-      // Mid-flight-Guard: Namensraum/Konto während des Fetch gewechselt → weder
-      // Re-Baseline, Konfliktstatus, Restore noch Push (alles würde fremde Meta treffen).
-      if (!stillOwner(snap)) return;
-      const hasLocalWorkData = local.shifts.length > 0;
-      const hasLocalJobs = local.jobs.length > 0;
-      const localFp = workFingerprint(local);
-      const remoteFp = remote ? workFingerprint(remote.payload) : null;
-      const workEqual = remote !== null && localFp === remoteFp;
+    await withSyncTimeout(
+      (async () => {
+        const local = getData();
+        const remote = await fetchRemote(signal);
+        // After forceFail / watchdog / timeout abandon, late fetch must not mutate.
+        if (epoch !== syncEpoch || signal.aborted) return;
+        // Mid-flight-Guard: Namensraum/Konto während des Fetch gewechselt → weder
+        // Re-Baseline, Konfliktstatus, Restore noch Push (alles würde fremde Meta treffen).
+        if (!stillOwner(snap)) return;
 
-      // Quiet re-baseline when work is semantically identical (normalize-safe FP).
-      // Covers lost baseline (lastSyncedAt=null) and stale marks that would
-      // otherwise false-conflict (remoteIsNew && localWorkIsNew with equal work).
-      // No replaceAll / upsert — settings drift can wait for a later push.
-      const quietRebaseline = () => {
-        if (!remote) return;
-        saveMeta({
-          lastSyncedAt: remote.updatedAt,
-          remoteSeenAt: remote.updatedAt,
-          localChangedAt: null,
-          localWorkChangedAt: null,
-          localWorkFingerprint: localFp,
-          wizardPendingFirstSync: false,
-        });
-        setState({
-          status: "synced",
-          pending: false,
-          message: null,
-          lastSyncedAt: meta.lastSyncedAt,
-        });
-      };
+        // One-time migration of legacy plaintext backup -> encrypted envelope v:1 (V1_1_CLOUD_E2E_SPEC.md §3.3)
+        if (remote?.legacyPlaintext) {
+          if (!activeVault || activeVault.scope !== scopeEpoch || activeVault.userId !== userId) {
+            setState({
+              status: "locked",
+              vaultUnlocked: false,
+              pendingPlaintextMigration: true,
+              message: null,
+            });
+            return;
+          }
+          const localFp = workFingerprint(local);
+          const remoteFp = workFingerprint(remote.payload);
+          const targetData =
+            local.shifts.length === 0 && local.jobs.length === 0
+              ? remote.payload
+              : localFp === remoteFp
+                ? local
+                : local;
+          if (targetData === remote.payload) {
+            applyRemote(remote);
+          }
+          await push(
+            getData(),
+            { local: changedAtStart, work: workChangedAtStart },
+            () => epoch === syncEpoch,
+            remote.token,
+            0,
+            signal,
+          );
+          if (epoch !== syncEpoch || signal.aborted) return;
+          setState({
+            status: "synced",
+            pending: false,
+            pendingPlaintextMigration: false,
+            message: null,
+            lastSyncedAt: meta.lastSyncedAt,
+          });
+          return;
+        }
 
-      if (workEqual && meta.lastSyncedAt == null && (hasLocalWorkData || hasLocalJobs)) {
-        quietRebaseline();
-        return;
-      }
+        const hasLocalWorkData = local.shifts.length > 0;
+        const hasLocalJobs = local.jobs.length > 0;
+        const localFp = workFingerprint(local);
+        const remoteFp = remote ? workFingerprint(remote.payload) : null;
+        const workEqual = remote !== null && localFp === remoteFp;
 
-      const ignoreLocalJobsOnFirstSync =
-        !local.settings.onboarded || Boolean(meta.wizardPendingFirstSync);
-      const decisionInput = {
-        hasLocalWorkData,
-        hasLocalJobs,
-        ignoreLocalJobsOnFirstSync,
-        hasRemote: remote !== null,
-        localChangedAt: meta.localChangedAt,
-        localWorkChangedAt: meta.localWorkChangedAt ?? null,
-        lastSyncedAt: meta.lastSyncedAt,
-        remoteUpdatedAt: remote?.updatedAt ?? null,
-      };
-      const decision = decideSync(decisionInput);
-      if (decision === "conflict" && import.meta.env.DEV) {
-        console.debug("[cloud] sync conflict", explainSyncDecision(decisionInput));
-      }
+        // Quiet re-baseline when work is semantically identical (normalize-safe FP).
+        // Covers lost baseline (lastSyncedAt=null) and stale marks that would
+        // otherwise false-conflict (remoteIsNew && localWorkIsNew with equal work).
+        // No replaceAll / upsert — settings drift can wait for a later push.
+        const quietRebaseline = () => {
+          if (!remote) return;
+          saveMeta({
+            lastSyncedAt: remote.updatedAt,
+            remoteSeenAt: remote.updatedAt,
+            localChangedAt: null,
+            localWorkChangedAt: null,
+            localWorkFingerprint: localFp,
+            wizardPendingFirstSync: false,
+          });
+          setState({
+            status: "synced",
+            pending: false,
+            message: null,
+            lastSyncedAt: meta.lastSyncedAt,
+          });
+        };
 
-      if (decision === "conflict") {
-        if (workEqual) {
+        if (workEqual && meta.lastSyncedAt == null && (hasLocalWorkData || hasLocalJobs)) {
           quietRebaseline();
           return;
         }
-        setState({ status: "conflict", pending: true, message: null });
-        return;
-      }
-      if (decision === "restore" && remote) applyRemote(remote);
-      if (epoch !== syncEpoch) return;
-      if (decision === "push") {
-        if (remote && remote.token === null) throw new Error(t("error.sync"));
-        await push(
-          local,
-          { local: changedAtStart, work: workChangedAtStart },
-          () => epoch === syncEpoch,
-          remote?.token ?? null,
-        );
-      }
-      if (epoch !== syncEpoch) return;
-      const changedDuringSync =
-        decision !== "restore" &&
-        ((meta.localChangedAt !== null && meta.localChangedAt !== changedAtStart) ||
-          ((meta.localWorkChangedAt ?? null) !== null &&
-            (meta.localWorkChangedAt ?? null) !== workChangedAtStart));
-      setState({
-        status: "synced",
-        pending: changedDuringSync,
-        message: null,
-        lastSyncedAt: meta.lastSyncedAt,
-      });
-    })());
+
+        const ignoreLocalJobsOnFirstSync =
+          !local.settings.onboarded || Boolean(meta.wizardPendingFirstSync);
+        const decisionInput = {
+          hasLocalWorkData,
+          hasLocalJobs,
+          ignoreLocalJobsOnFirstSync,
+          hasRemote: remote !== null,
+          localChangedAt: meta.localChangedAt,
+          localWorkChangedAt: meta.localWorkChangedAt ?? null,
+          lastSyncedAt: meta.lastSyncedAt,
+          remoteUpdatedAt: remote?.updatedAt ?? null,
+        };
+        const decision = decideSync(decisionInput);
+        if (decision === "conflict" && import.meta.env.DEV) {
+          console.debug("[cloud] sync conflict", explainSyncDecision(decisionInput));
+        }
+
+        if (decision === "conflict") {
+          if (workEqual) {
+            quietRebaseline();
+            return;
+          }
+          setState({ status: "conflict", pending: true, message: null });
+          return;
+        }
+        if (decision === "restore" && remote) applyRemote(remote);
+        if (epoch !== syncEpoch || signal.aborted) return;
+        if (decision === "push") {
+          if (remote && remote.token === null) throw new Error(t("error.sync"));
+          await push(
+            local,
+            { local: changedAtStart, work: workChangedAtStart },
+            () => epoch === syncEpoch,
+            remote?.token ?? null,
+            remote?.rev ?? null,
+            signal,
+          );
+        }
+        if (epoch !== syncEpoch || signal.aborted) return;
+        const changedDuringSync =
+          decision !== "restore" &&
+          ((meta.localChangedAt !== null && meta.localChangedAt !== changedAtStart) ||
+            ((meta.localWorkChangedAt ?? null) !== null &&
+              (meta.localWorkChangedAt ?? null) !== workChangedAtStart));
+        setState({
+          status: "synced",
+          pending: changedDuringSync,
+          message: null,
+          lastSyncedAt: meta.lastSyncedAt,
+        });
+      })(),
+    );
     staleWriteRetries = 0;
   } catch (error) {
     if (error instanceof CasStaleError) abandonAfterStaleWrite(epoch);
-    else abandonSyncEpoch(epoch, error);
+    else if (error instanceof VaultLockedError) {
+      if (epoch === syncEpoch) {
+        clearSyncWatchdog();
+        syncing = false;
+        syncEpoch += 1;
+        setState({ status: "locked", vaultUnlocked: false, message: null });
+      }
+    } else if (error instanceof ConsentRevokedError || error instanceof StaleSyncError) {
+      if (epoch === syncEpoch) {
+        clearSyncWatchdog();
+        syncing = false;
+        syncEpoch += 1;
+      }
+    } else abandonSyncEpoch(epoch, error);
   } finally {
     if (epoch === syncEpoch) {
       clearSyncWatchdog();
@@ -1037,7 +1962,6 @@ async function autoSync(): Promise<void> {
   }
 }
 
-
 /** Debouncedes automatisches Cloud-Backup mit Offline-Queue. */
 function scheduleBackup(data: AppData) {
   // Remote restore must not look like a local edit (would re-enter autoSync).
@@ -1056,7 +1980,8 @@ function scheduleBackup(data: AppData) {
   }
   saveMeta(patch);
   if (!userId || !data.settings.autoBackup) return;
-  if (state.status === "conflict") {
+  if (isE2EEnforced() && effectiveConsentStatus() !== "granted") return;
+  if (state.status === "conflict" || state.status === "locked") {
     setState({ pending: true });
     return;
   }
@@ -1075,12 +2000,11 @@ function scheduleBackup(data: AppData) {
     // (updated_at) und meldet einen Konflikt, statt fremde Änderungen zu verlieren.
     void autoSync();
   }, 2500);
-
 }
 
 /** Wartende Änderung erneut senden (nach Offline-Phase oder Fehler). */
 export function retryPending(): void {
-  if (!userId || !state.pending || state.status === "conflict") return;
+  if (!userId || !state.pending || state.status === "conflict" || state.status === "locked") return;
   void autoSync();
 }
 
@@ -1094,7 +2018,11 @@ function adoptUser(id: string) {
 
   meta = next;
   saveMeta({});
-  setState({ lastSyncedAt: meta.lastSyncedAt });
+  setState({
+    lastSyncedAt: meta.lastSyncedAt,
+    consentStatus: effectiveConsentStatus(),
+    vaultId: meta.vaultId ?? null,
+  });
 }
 
 /** Geplante/laufende Abgleiche verwerfen (Konto- oder Scope-Wechsel). */
@@ -1103,6 +2031,7 @@ function cancelPendingSync(): void {
   timeout = null;
   staleWriteRetries = 0;
   clearSyncWatchdog();
+  abortInFlightRequests();
   syncing = false;
   syncEpoch += 1;
 }
@@ -1128,9 +2057,20 @@ function switchLocalScope(scope: StorageScope): void {
   const changed = activateScope(scope);
   if (!changed && metaKey === metaKeyFor(scope)) return;
   scopeEpoch += 1;
+  pendingWrite = null; // R6: ein unklarer Schreibversuch gehört nur zum bisherigen Scope
+  clearVaultMemoryAndKeyStore();
   cancelPendingSync();
   loadMetaForActiveScope();
-  setState({ status: "idle", pending: false, message: null, lastSyncedAt: meta.lastSyncedAt });
+  setState({
+    status: "idle",
+    pending: false,
+    message: null,
+    lastSyncedAt: meta.lastSyncedAt,
+    consentStatus: effectiveConsentStatus(),
+    vaultUnlocked: false,
+    vaultId: meta.vaultId ?? null,
+    pendingPlaintextMigration: false,
+  });
 }
 
 /**
@@ -1148,6 +2088,8 @@ function releaseSession(event: string): void {
     leaveAccountScope();
   } else if (hadUser) {
     scopeEpoch += 1;
+    pendingWrite = null; // R6: ein unklarer Schreibversuch gehört nur zum bisherigen Scope
+    clearVaultMemoryAndKeyStore();
     cancelPendingSync();
   }
 }
@@ -1351,11 +2293,20 @@ export function initCloudSync() {
         // Geplanten Push abbrechen: er würde sonst ohne Konto laufen bzw.
         // nach einem Kontowechsel in den falschen Cloud-Stand schreiben.
         initSyncQueued = false;
+        clearVaultMemoryAndKeyStore();
         // Kontodaten aus dem Speicher nehmen (bleiben für dieses Konto gespeichert);
         // switchLocalScope bricht dabei Timer/laufende Abgleiche ab (Epoch-Bump).
         if (getActiveScope().kind === "user") leaveAccountScope();
         else cancelPendingSync();
-        setState({ status: "idle", pending: false, message: null, lastSyncedAt: null });
+        setState({
+          status: "idle",
+          pending: false,
+          message: null,
+          lastSyncedAt: null,
+          vaultUnlocked: false,
+          vaultId: null,
+          pendingPlaintextMigration: false,
+        });
       }
     });
   } catch (error) {

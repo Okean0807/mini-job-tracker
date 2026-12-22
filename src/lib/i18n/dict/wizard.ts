@@ -63,7 +63,7 @@ export const wizard: Bundle = {
     "wiz.personalized.self.projects": "Lege als Nächstes ein Projekt oder eine Tätigkeit an.",
 
     "wiz.cloud.title": "Mit Google anmelden",
-    "wiz.cloud.hint": "Anmeldung speichert deine Einrichtung am Konto – Backup und Gerätewechsel inklusive.",
+    "wiz.cloud.hint": "Anmeldung erstellt nur dein Konto. Deine Einrichtung bleibt lokal, bis du die Cloud-Sicherung in den Einstellungen ausdrücklich (Art. 9 DSGVO) aktivierst.",
     "wiz.cloud.google": "Mit Google anmelden",
     "wiz.cloud.apple": "Mit Apple anmelden",
     "wiz.cloud.skipHint": "Du kannst diesen Schritt überspringen und dich später in den Einstellungen anmelden.",
@@ -163,7 +163,7 @@ export const wizard: Bundle = {
     "wiz.personalized.self.projects": "Next, create a project or activity.",
 
     "wiz.cloud.title": "Sign in with Google",
-    "wiz.cloud.hint": "Sign-in binds setup to your account – backup and device switch included.",
+    "wiz.cloud.hint": "Sign-in only creates your account. Your setup stays local until you explicitly activate cloud backup in Settings (Art. 9 GDPR consent).",
     "wiz.cloud.google": "Sign in with Google",
     "wiz.cloud.apple": "Sign in with Apple",
     "wiz.cloud.skipHint": "You can skip this step and sign in later in Settings.",
@@ -263,7 +263,7 @@ export const wizard: Bundle = {
     "wiz.personalized.self.projects": "Далее создайте проект или деятельность.",
 
     "wiz.cloud.title": "Войти через Google",
-    "wiz.cloud.hint": "Вход привязывает настройку к аккаунту — резерв и смена устройства.",
+    "wiz.cloud.hint": "Вход создаёт только аккаунт. Настройка остаётся локальной, пока вы явно не включите облачную копию в настройках (согласие Art. 9 DSGVO).",
     "wiz.cloud.google": "Войти через Google",
     "wiz.cloud.apple": "Войти через Apple",
     "wiz.cloud.skipHint": "Вы можете пропустить этот шаг и войти позже в настройках.",
@@ -363,7 +363,7 @@ export const wizard: Bundle = {
     "wiz.personalized.self.projects": "Sonraki adımda bir proje veya faaliyet oluştur.",
 
     "wiz.cloud.title": "Google ile giriş yap",
-    "wiz.cloud.hint": "Giriş, kurulumu hesabına bağlar – yedek ve cihaz değişimi dahil.",
+    "wiz.cloud.hint": "Giriş yalnızca hesabını oluşturur. Kurulumun, Ayarlar'da bulut yedeğini açıkça etkinleştirene kadar (Art. 9 GDPR onayı) yerel kalır.",
     "wiz.cloud.google": "Google ile giriş yap",
     "wiz.cloud.apple": "Apple ile giriş yap",
     "wiz.cloud.skipHint": "Bu adımı atlayıp daha sonra Ayarlar'dan giriş yapabilirsin.",
@@ -463,7 +463,7 @@ export const wizard: Bundle = {
     "wiz.personalized.self.projects": "Następnie utwórz projekt lub działalność.",
 
     "wiz.cloud.title": "Zaloguj się przez Google",
-    "wiz.cloud.hint": "Logowanie wiąże konfigurację z kontem – kopia i zmiana urządzenia.",
+    "wiz.cloud.hint": "Logowanie tworzy tylko konto. Konfiguracja zostaje lokalnie, dopóki wyraźnie nie włączysz kopii w chmurze w ustawieniach (zgoda Art. 9 RODO).",
     "wiz.cloud.google": "Zaloguj się przez Google",
     "wiz.cloud.apple": "Zaloguj się przez Apple",
     "wiz.cloud.skipHint": "Możesz pominąć ten krok i zalogować się później w ustawieniach.",

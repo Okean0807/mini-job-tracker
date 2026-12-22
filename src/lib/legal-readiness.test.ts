@@ -198,9 +198,7 @@ describe("account deletion removes local personal data of the account", () => {
   });
 });
 
-// v1.0 (D-29): Cloud abgeschaltet → die Seite nennt „Konto löschen“ nicht mehr. Die Wortlaut-Prüfung
-// gilt wieder, sobald die Cloud-Beschreibung für v1.1 zurückkehrt (dann enthält die Seite den Eintrag).
-describe("v1.0 Datenschutz-Seite = docs/legal/DATENSCHUTZ.md (final, nur lokal)", () => {
+describe("v1.1 Datenschutz-Seite = docs/legal/DATENSCHUTZ.md (lokal + optionale E2E-Cloud)", () => {
   const page = read("src/routes/datenschutz.tsx");
   const doc = read("docs/legal/DATENSCHUTZ.md");
   const flat = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -250,15 +248,16 @@ describe("v1.0 Datenschutz-Seite = docs/legal/DATENSCHUTZ.md (final, nur lokal)"
     expect(doc).not.toMatch(/\[PRÜFEN\]|ENTWURF|\[\[AUSFÜLLEN|\[Datum/);
   });
 
-  it("nennt keine abgeschalteten Dienste als aktiv und beschreibt Standort-Widerruf und persist()", () => {
-    expect(page).not.toMatch(/Supabase|Gemini|Tavily|Konto löschen|Anmeldung per Google/);
+  it("nennt keine abgeschalteten KI-Dienste als aktiv und beschreibt v1.1 E2E-Cloud, Art. 9, Standort-Widerruf und persist()", () => {
+    expect(page).not.toMatch(/Gemini|Tavily/);
+    expect(pageText).toContain("Version 1.1");
+    expect(pageText).toContain("Art. 9 Abs. 2 lit. a DSGVO");
+    expect(pageText).toContain("Ende-zu-Ende-verschlüsselt");
     expect(pageText).toContain("Einstellungen → Datenschutz · Standort");
     expect(pageText).toContain("navigator.storage.persist()");
   });
 });
 
-const PAGE_HAS_ACCOUNT_DELETE = read("src/routes/datenschutz.tsx").includes("„Konto löschen“");
-const pageIt = PAGE_HAS_ACCOUNT_DELETE ? it : it.skip;
 describe("public deletion wording matches what the code guarantees", () => {
   const page = read("src/routes/datenschutz.tsx").replace(/\s+/g, " ");
   const handler = read("supabase/functions/delete-account/handler.ts");
@@ -266,7 +265,8 @@ describe("public deletion wording matches what the code guarantees", () => {
   const start = page.indexOf("„Konto löschen“");
   const item = page.slice(start, page.indexOf("</li>", start));
 
-  pageIt("separates app cloud copies from the provider's technical backups", () => {
+  it("separates app cloud copies from the provider's technical backups", () => {
+    expect(start).toBeGreaterThan(-1);
     expect(item).toContain(
       "Cloud-Sicherungen deiner App-Daten (technische Sicherungskopien des Anbieters sind davon nicht umfasst)",
     );
@@ -274,13 +274,13 @@ describe("public deletion wording matches what the code guarantees", () => {
     expect(item).not.toMatch(/\bBackups\b/);
   });
 
-  pageIt("makes no blanket or guaranteed-erasure promise", () => {
+  it("makes no blanket or guaranteed-erasure promise", () => {
     expect(item).not.toMatch(
       /alle (deine )?Daten|sämtliche|vollständig|restlos|unwiderruflich|sofort|garantiert/i,
     );
   });
 
-  pageIt("every item named on the page is deleted by the server function", () => {
+  it("every item named on the page is deleted by the server function", () => {
     // Dokumente (Storage objects + rows), Ordner, Cloud-Sicherungen (= backups table), Konto (Auth user)
     expect(handler).toMatch(/BUCKET = ["']documents["']/);
     expect(handler).toMatch(/\[\s*"documents",\s*"document_folders",\s*"backups"\s*\] as const/);

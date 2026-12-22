@@ -47,6 +47,7 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
+  setFeatureOverridesForTest({ cloud: false });
   supabaseTouched.count = 0;
   state.data = {
     shifts: [],

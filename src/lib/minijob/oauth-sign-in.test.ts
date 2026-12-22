@@ -26,6 +26,7 @@ describe("signInWithOAuthProvider", () => {
       options: {
         redirectTo: "https://app-example.vercel.app/einstellungen",
         skipBrowserRedirect: false,
+        queryParams: { prompt: "select_account" },
       },
     });
   });
@@ -40,6 +41,7 @@ describe("signInWithOAuthProvider", () => {
       options: {
         redirectTo: "https://app.example/einstellungen",
         skipBrowserRedirect: false,
+        queryParams: { prompt: "select_account" },
       },
     });
     vi.unstubAllGlobals();
@@ -56,6 +58,7 @@ describe("signInWithOAuthProvider", () => {
       options: {
         redirectTo: `${preview}/einstellungen`,
         skipBrowserRedirect: false,
+        queryParams: { prompt: "select_account" },
       },
     });
     vi.unstubAllGlobals();

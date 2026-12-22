@@ -150,6 +150,8 @@ const ALLOWED_STORAGE_METHODS = new Set([
   "getPublicUrl",
 ]);
 
+const ALLOWED_BROWSER_STORAGE_MANAGER_METHODS = new Set(["persist", "estimate"]);
+
 const kindFor = (f: string) =>
   /\.tsx$/.test(f)
     ? ts.ScriptKind.TSX
@@ -178,7 +180,22 @@ export function findStorageEscapes(source: string, fileName = "x.ts"): string[] 
         : undefined;
   const isCallee = (n: ts.Node) =>
     !!n.parent && ts.isCallExpression(n.parent) && n.parent.expression === n;
+  const isNavigatorExpr = (e: ts.Expression): boolean =>
+    (ts.isIdentifier(e) && e.text === "navigator") ||
+    (ts.isPropertyAccessExpression(e) &&
+      e.name.text === "navigator" &&
+      ts.isIdentifier(e.expression) &&
+      (e.expression.text === "window" || e.expression.text === "globalThis"));
+  const allowedBrowserStorageManager = (ref: ts.Node): boolean => {
+    if (!ts.isPropertyAccessExpression(ref) || !isNavigatorExpr(ref.expression)) return false;
+    const next = ref.parent;
+    if (!next || !ts.isPropertyAccessExpression(next) || next.expression !== ref) return false;
+    if (!ALLOWED_BROWSER_STORAGE_MANAGER_METHODS.has(next.name.text)) return false;
+    // Allow either immediate call `navigator.storage.persist()` or feature check `typeof navigator.storage?.persist`
+    return isCallee(next) || (!!next.parent && ts.isTypeOfExpression(next.parent));
+  };
   const allowedChain = (ref: ts.Node) => {
+    if (allowedBrowserStorageManager(ref)) return true;
     const from = ref.parent;
     if (
       !from ||
@@ -245,6 +262,8 @@ const GAP_NEGATIVE: Record<string, string> = {
   beacon: `navigator.sendBeacon("https://p.supabase.co/storage/v1/object/documents/a", blob);`,
   storageClientNew: `import { StorageClient } from "@supabase/storage-js"; const sc = new StorageClient(u, h);`,
   storageJsRequire: `const sj = require("@supabase/storage-js");`,
+  navigatorStorageAlias: `const st = navigator.storage; st.persist();`,
+  navigatorStorageOtherMethod: `navigator.storage.getDirectory();`,
 };
 const GAP_POSITIVE: Record<string, string> = {
   signedUrl: `await supabase.storage.from(BUCKET).createSignedUrl(path, 600);`,
@@ -257,6 +276,8 @@ const GAP_POSITIVE: Record<string, string> = {
   arrayIndex: `const xs = [1, 2]; const i = 0; xs[i];`,
   invokeUploadFn: `await supabase.functions.invoke("upload-document", { body });`,
   postgrestUpdate: `await supabase.from("documents").update(patch).eq("id", id);`,
+  navigatorStoragePersist: `if (typeof navigator.storage?.persist === "function") await navigator.storage.persist();`,
+  navigatorStorageEstimate: `await window.navigator.storage.estimate();`,
 };
 
 /** All tracked-style JS/TS sources outside node_modules/dist/.git, tests excluded. */
@@ -355,5 +376,75 @@ describe("20261012160000 SQL (supabase/migrations; applied on merge)", () => {
       expect(norm(inRb ?? "")).toBe(norm(inMig!));
     }
     expect(rb).not.toMatch(/read own|delete own|grant|revoke/i);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// T-44: Vault secrets (DEK, KEK, passphrase, recovery key, wrappedDek) must
+// never be persisted to localStorage or sessionStorage.
+// ---------------------------------------------------------------------------
+const VAULT_SECRET_NAME_RE =
+  /passphrase|recovery[_-]?key|wrapped[_-]?dek|vault[_-]?key|mjt-keystore|\bdek\b|\bkek\b/i;
+
+export function findVaultSecretWebStorageWrites(source: string, fileName = "x.ts"): string[] {
+  const sf = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, kindFor(fileName));
+  const hits: string[] = [];
+  const isWebStorage = (e: ts.Expression): boolean => {
+    if (ts.isIdentifier(e)) return e.text === "localStorage" || e.text === "sessionStorage";
+    if (ts.isPropertyAccessExpression(e)) {
+      return e.name.text === "localStorage" || e.name.text === "sessionStorage";
+    }
+    return false;
+  };
+  const visit = (n: ts.Node) => {
+    if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression)) {
+      if (n.expression.name.text === "setItem" && isWebStorage(n.expression.expression)) {
+        const text = n.arguments.map((a) => a.getText(sf)).join(" ");
+        if (VAULT_SECRET_NAME_RE.test(text)) {
+          const { line } = sf.getLineAndCharacterOfPosition(n.getStart());
+          hits.push(`${fileName}:${line + 1}:vault-secret-web-storage`);
+        }
+      }
+    }
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  return hits;
+}
+
+describe("vault secret web-storage guard (T-44)", () => {
+  it("detects writing vault secrets to localStorage/sessionStorage", () => {
+    expect(
+      findVaultSecretWebStorageWrites(`localStorage.setItem("vault-passphrase", passphrase);`),
+    ).toHaveLength(1);
+    expect(
+      findVaultSecretWebStorageWrites(`window.sessionStorage.setItem("k", wrappedDek);`),
+    ).toHaveLength(1);
+    expect(findVaultSecretWebStorageWrites(`localStorage.setItem("theme", "dark");`)).toEqual([]);
+  });
+
+  it("crypto module never accesses localStorage or sessionStorage", () => {
+    const cryptoFiles = listSourceFiles(resolve(root, "src/lib/minijob/crypto"));
+    expect(cryptoFiles.length).toBeGreaterThan(0);
+    for (const f of cryptoFiles) {
+      const src = readFileSync(f, "utf8");
+      const sf = ts.createSourceFile(f, src, ts.ScriptTarget.Latest, true, kindFor(f));
+      const bad: string[] = [];
+      const walk = (n: ts.Node) => {
+        if (ts.isIdentifier(n) && (n.text === "localStorage" || n.text === "sessionStorage")) {
+          bad.push(`${relative(root, f)}:${n.text}`);
+        }
+        ts.forEachChild(n, walk);
+      };
+      walk(sf);
+      expect(bad).toEqual([]);
+    }
+  });
+
+  it("no non-test source file under src/ writes vault secrets to localStorage/sessionStorage", () => {
+    const hits = listSourceFiles(resolve(root, "src")).flatMap((f) =>
+      findVaultSecretWebStorageWrites(readFileSync(f, "utf8"), relative(root, f)),
+    );
+    expect(hits).toEqual([]);
   });
 });

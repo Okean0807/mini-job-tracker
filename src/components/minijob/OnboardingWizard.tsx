@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { useAuthSession } from "@/hooks/use-auth-session";
@@ -10,7 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { enterTestModeScope, markWizardPendingFirstSync } from "@/lib/minijob/cloud";
+import {
+  enterTestModeScope,
+  markWizardPendingFirstSync,
+  performSignOut,
+} from "@/lib/minijob/cloud";
 import { markOAuthPending } from "@/lib/minijob/storage-scope";
 import { LegalLinks } from "@/components/minijob/LegalLinks";
 import { signInWithOAuthProvider } from "@/lib/minijob/oauth-sign-in";
@@ -257,15 +261,46 @@ export function OnboardingWizard({ settings, onDone }: Props) {
     }
   }
 
+  /** Escape hatch after login: never trap the user in the wizard. */
+  function skipWizard() {
+    clearOnboardingDraft();
+    updateSettings({ onboarded: true, wizardCompletedAt: Date.now() });
+    onDone();
+  }
+
+  async function signOutFromWizard() {
+    const { ok } = await performSignOut();
+    if (!ok) {
+      toast.error(t("set.account.cloud.signOutFailed"));
+      return;
+    }
+    setStep(WIZARD_STEP_INDEX.cloud);
+  }
+
   const weekdays = weekdayNames(locale, "short");
 
   return (
     <div className="fixed inset-0 z-[60] overflow-y-auto bg-background">
       <div className="mx-auto flex min-h-[100dvh] max-w-lg flex-col px-4 pt-6 pb-0">
         <header className="shrink-0">
-          <p className="text-xs font-medium text-muted-foreground">
-            {t("wiz.stepOf", { current: step + 1, total: STEPS.length, step: STEPS[step] ?? "" })}
-          </p>
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-xs font-medium text-muted-foreground">
+              {t("wiz.stepOf", { current: step + 1, total: STEPS.length, step: STEPS[step] ?? "" })}
+            </p>
+            {step === WIZARD_STEP_INDEX.cloud && authStatus === "signed_out" ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="-mt-2 min-h-11 min-w-11 shrink-0 text-muted-foreground"
+                aria-label={t("action.close")}
+                title={t("action.close")}
+                onClick={skipWizard}
+              >
+                <X aria-hidden />
+              </Button>
+            ) : null}
+          </div>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight">
             {step === WIZARD_STEP_INDEX.welcome ? t("wiz.welcome.title") : t("wiz.title")}
           </h1>
@@ -277,6 +312,21 @@ export function OnboardingWizard({ settings, onDone }: Props) {
               />
             ))}
           </div>
+          {authStatus !== "signed_out" && session ? (
+            <div className="mt-3 flex gap-2">
+              <Button type="button" variant="outline" className="min-h-11 flex-1" onClick={skipWizard}>
+                {t("action.close")}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="min-h-11 flex-1 text-muted-foreground"
+                onClick={() => void signOutFromWizard()}
+              >
+                {t("set.account.cloud.signOut")}
+              </Button>
+            </div>
+          ) : null}
           {localDemoMode ? (
             <p
               className="mt-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-900 dark:text-amber-100"
@@ -445,7 +495,7 @@ export function OnboardingWizard({ settings, onDone }: Props) {
                       id="ob-rate"
                       type="number"
                       inputMode="decimal"
-                      step="0.5"
+                      step="0.01"
                       min="0"
                       className="min-h-11"
                       value={rate}
@@ -480,7 +530,7 @@ export function OnboardingWizard({ settings, onDone }: Props) {
                     id="ob-rate"
                     type="number"
                     inputMode="decimal"
-                    step="0.5"
+                    step="0.01"
                     min="0"
                     className="min-h-11"
                     value={rate}

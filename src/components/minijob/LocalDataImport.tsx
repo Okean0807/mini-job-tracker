@@ -17,6 +17,7 @@ import {
   type ImportResult,
   type ImportSource,
 } from "@/lib/minijob/local-data-import";
+import { readImportDecision } from "@/lib/minijob/import-offers";
 import { scopeSuffix } from "@/lib/minijob/storage-scope";
 import { getActiveScope, onScopeChange, useAppData } from "@/lib/minijob/store";
 
@@ -62,6 +63,16 @@ export function LocalDataImportPrompt() {
     setCandidate(next ? findCandidate(next) : null);
   }, [scope, signedIn, version, snoozed, data]);
 
+  useEffect(() => {
+    if (!source) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape")
+        setSnoozed((prev) => new Set(prev).add(`${scope}:${source}`));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [scope, source]);
+
   if (!source || !candidate) return null;
   const inAccount = scope.startsWith("u:");
   const isDemo = source === "demo";
@@ -106,15 +117,25 @@ export function LocalDataImportPrompt() {
             )}
           </Button>
           {isDemo ? (
-            <Button
-              variant="outline"
-              onClick={() => {
-                declineImport("demo");
-                done();
-              }}
-            >
-              {t("local.import.demo.empty")}
-            </Button>
+            <>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  declineImport("demo");
+                  done();
+                }}
+              >
+                {t("local.import.demo.empty")}
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() =>
+                  setSnoozed((prev) => new Set(prev).add(`${scope}:${source}`))
+                }
+              >
+                {t("action.cancel")}
+              </Button>
+            </>
           ) : (
             <>
               <Button
@@ -149,16 +170,25 @@ export function LocalDataImportSection() {
   const [version, setVersion] = useState(0);
   const [legacy, setLegacy] = useState<ImportCandidate | null>(null);
   const [demo, setDemo] = useState<ImportCandidate | null>(null);
+  const [demoDecision, setDemoDecision] = useState<string | null>(null);
   const [discardable, setDiscardable] = useState(false);
 
   useEffect(() => {
     setLegacy(findLegacyCandidate());
+    // Keep the raw candidate for counts, but after a decision the test data
+    // itself must not be offered again (see render below).
     setDemo(findDemoCandidate());
+    setDemoDecision(readImportDecision(getActiveScope(), "demo"));
     setDiscardable(canDiscardLegacy());
   }, [scope, signedIn, version, data]);
 
-  if (!legacy && !demo && !discardable) return null;
   const inAccount = scope.startsWith("u:");
+  // Point H: a signed-in account must always see the explicit
+  // "Mit leerem Konto starten" choice in Einstellungen -> Konto, even when
+  // no demo candidate exists or a decision was already recorded. Hiding the
+  // whole section in those states made the button unreachable.
+  const showDemoBlock = signedIn && inAccount;
+  if (!legacy && !discardable && !showDemoBlock) return null;
 
   return (
     <section className="space-y-3 rounded-2xl border bg-card p-4 shadow-card">
@@ -206,21 +236,40 @@ export function LocalDataImportSection() {
           </div>
         </div>
       ) : null}
-      {demo ? (
+      {showDemoBlock ? (
         <div className="space-y-2">
           <p className="text-sm font-medium">{t("local.section.demo")}</p>
           <p className="text-xs text-muted-foreground">
-            {t("local.section.counts", countsOf(demo))}
+            {demoDecision !== null
+              ? t("local.section.demoDecided")
+              : demo
+                ? t("local.section.counts", countsOf(demo))
+                : t("local.section.demoNone")}
           </p>
-          <Button
-            size="sm"
-            onClick={() => {
-              resultToast(t, importLocalData("demo"));
-              setVersion((v) => v + 1);
-            }}
-          >
-            {t("local.import.demo.import")}
-          </Button>
+          <div className="grid grid-cols-2 gap-2">
+            {demo && demoDecision === null ? (
+              <Button
+                size="sm"
+                onClick={() => {
+                  resultToast(t, importLocalData("demo"));
+                  setVersion((v) => v + 1);
+                }}
+              >
+                {t("local.import.demo.import")}
+              </Button>
+            ) : null}
+            <Button
+              size="sm"
+              variant="outline"
+              data-testid="demo-empty-account-btn"
+              onClick={() => {
+                declineImport("demo");
+                setVersion((v) => v + 1);
+              }}
+            >
+              {t("local.import.demo.empty")}
+            </Button>
+          </div>
         </div>
       ) : null}
       {inAccount ? (

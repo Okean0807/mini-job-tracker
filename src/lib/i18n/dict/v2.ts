@@ -94,6 +94,8 @@ export const v2: Bundle = {
     "retro.lapsed":
       "Bestätigte Krankheitsfall-Neuberechnung wird aufgehoben für: {months}. Danach bitte erneut prüfen.",
     "retro.cancel": "Abbrechen",
+    "error.accountGone":
+      "Dieses Konto existiert in der Cloud nicht mehr. Die Cloud-Sicherung ist für dieses Konto nicht möglich. Deine Daten auf diesem Gerät bleiben erhalten.",
     "retro.range":
       "Dieser Zeitraum: bisher {daysBefore} Tage, {before} → neu {daysAfter} Tage, {after}",
     "retro.rangeLost": "Diese Einträge im Zeitraum entfallen ohne Ersatz: {days}",
@@ -235,6 +237,8 @@ export const v2: Bundle = {
     "retro.lapsed":
       "Confirmed sick-case recalculation will be revoked for: {months}. Please review again afterwards.",
     "retro.cancel": "Cancel",
+    "error.accountGone":
+      "This account no longer exists in the cloud. Cloud backup is not possible for this account. Your data on this device is kept.",
     "retro.range":
       "This period: before {daysBefore} days, {before} → after {daysAfter} days, {after}",
     "retro.rangeLost": "These entries in the period are removed without replacement: {days}",
@@ -377,6 +381,8 @@ export const v2: Bundle = {
     "retro.lapsed":
       "Подтверждённый пересчёт по случаю болезни будет отменён для: {months}. После этого проверьте ещё раз.",
     "retro.cancel": "Отмена",
+    "error.accountGone":
+      "Этот аккаунт больше не существует в облаке. Облачная копия для него невозможна. Ваши данные на этом устройстве сохранены.",
     "retro.range": "Этот период: было {daysBefore} дн., {before} → станет {daysAfter} дн., {after}",
     "retro.rangeLost": "Эти записи в периоде будут удалены без замены: {days}",
     "retro.confirm": "Всё равно сохранить",
@@ -518,6 +524,8 @@ export const v2: Bundle = {
     "retro.lapsed":
       "Onaylanmış hastalık vakası yeniden hesaplaması şu aylar için kaldırılacak: {months}. Ardından lütfen tekrar kontrol edin.",
     "retro.cancel": "İptal",
+    "error.accountGone":
+      "Bu hesap artık bulutta yok. Bu hesap için bulut yedeği mümkün değil. Bu cihazdaki verileriniz korunur.",
     "retro.range": "Bu dönem: önce {daysBefore} gün, {before} → sonra {daysAfter} gün, {after}",
     "retro.rangeLost": "Dönemdeki bu kayıtlar yerine yenisi olmadan kaldırılır: {days}",
     "retro.confirm": "Yine de kaydet",
@@ -659,6 +667,8 @@ export const v2: Bundle = {
     "retro.lapsed":
       "Potwierdzone przeliczenie przypadku choroby zostanie cofnięte dla: {months}. Następnie sprawdź ponownie.",
     "retro.cancel": "Anuluj",
+    "error.accountGone":
+      "To konto już nie istnieje w chmurze. Kopia w chmurze nie jest dla niego możliwa. Twoje dane na tym urządzeniu zostają zachowane.",
     "retro.range":
       "Ten okres: wcześniej {daysBefore} dni, {before} → teraz {daysAfter} dni, {after}",
     "retro.rangeLost": "Te wpisy w okresie zostaną usunięte bez zastępstwa: {days}",

@@ -6,8 +6,8 @@
  * (v1.1); Tests schalten einzelne Flags über {@link setFeatureOverridesForTest}.
  */
 
-/** D-29: Cloud (Konto, Google-Anmeldung, Synchronisierung, Dateiablage). v1.0 = nur auf dem Gerät. */
-export const CLOUD_FEATURES_ENABLED = false;
+/** v1.1 (T-46a): Cloud (Konto, Google-Anmeldung, E2E-Synchronisierung mit Art. 9 DSGVO, Dateiablage) aktiviert. */
+export const CLOUD_FEATURES_ENABLED = true;
 /** D-30: Betrag der Entgeltfortzahlung im Krankheitsfall (€). Krankheitstage selbst bleiben. */
 export const SICK_PAY_ESTIMATE_ENABLED = false;
 /** D-31: Spracheingabe (Web Speech API). */
