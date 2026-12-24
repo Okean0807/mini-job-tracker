@@ -328,7 +328,7 @@ describe("delete-account: recursive storage listing", () => {
     ]);
   });
 
-  it("16. auth deleteUser error -> 500; full order documents, folders, backups, user", async () => {
+  it("16. auth deleteUser error -> 500; full order documents, folders, snapshots, backups, user", async () => {
     const b = new FakeBucket([`${USER}/a.pdf`]);
     const { res, body, calls } = await run(b, { failAuthDelete: true });
     expect(res.status).toBe(500);
@@ -336,6 +336,7 @@ describe("delete-account: recursive storage listing", () => {
     expect(calls).toEqual([
       `delete:documents:user_id=${USER}`,
       `delete:document_folders:user_id=${USER}`,
+      `delete:backup_snapshots:user_id=${USER}`,
       `delete:backups:user_id=${USER}`,
       `deleteUser:${USER}`,
     ]);

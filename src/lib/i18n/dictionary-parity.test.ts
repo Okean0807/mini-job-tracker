@@ -18,6 +18,7 @@ import { entry } from "./dict/entry";
 import { goalsDict } from "./dict/goals";
 import { hoursDict } from "./dict/hours";
 import { v1LegalDict } from "./dict/v1-legal";
+import { cloudHistoryDict } from "./dict/cloud-history";
 import { jobsDict } from "./dict/jobs";
 import { localDataDict } from "./dict/local-data";
 import { objectsDict } from "./dict/objects";
@@ -50,6 +51,7 @@ const merged = mergeBundles([
   localDataDict,
   hoursDict,
   v1LegalDict,
+  cloudHistoryDict,
 ]);
 
 const LANGS: Lang[] = ["en", "ru", "tr", "pl"];

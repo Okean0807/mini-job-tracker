@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
+import { JsonBackupImportButton } from "@/components/minijob/JsonBackupImport";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n";
 import { useSyncState } from "@/lib/minijob/cloud";
@@ -194,6 +195,7 @@ export function LocalDataImportSection() {
     <section className="space-y-3 rounded-2xl border bg-card p-4 shadow-card">
       <h2 className="text-sm font-semibold">{t("local.section.title")}</h2>
       <p className="text-xs text-muted-foreground">{t("local.section.desc")}</p>
+      <JsonBackupImportButton />
       {legacy || discardable ? (
         <div className="space-y-2">
           <p className="text-sm font-medium">{t("local.section.legacy")}</p>

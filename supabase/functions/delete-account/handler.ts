@@ -10,7 +10,7 @@
 //   1. list every object under `<user.id>/` (recursive, paginated)
 //   2. remove objects in batches of <= 1000
 //   3. re-list to verify nothing is left
-//   4. delete rows in documents, document_folders, backups (user_id filter)
+//   4. delete rows in documents, document_folders, backup_snapshots, backups (user_id filter)
 //   5. re-list Storage once more right before deleteUser (race mitigation)
 //   6. delete the Auth user
 // Any failure returns a non-2xx response and stops before later steps, so the
@@ -201,7 +201,7 @@ async function handleDeleteAccountUnsafe(req: Request, deps: DeleteAccountDeps):
     return json(500, { error: code });
   }
 
-  for (const table of ["documents", "document_folders", "backups"] as const) {
+  for (const table of ["documents", "document_folders", "backup_snapshots", "backups"] as const) {
     const { error } = await admin.from(table).delete().eq("user_id", user.id);
     if (error) return json(500, { error: `data-delete-failed:${table}` });
   }
