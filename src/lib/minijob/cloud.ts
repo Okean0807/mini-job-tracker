@@ -37,6 +37,7 @@ import {
   createVault,
   decryptPayload,
   encryptPayload,
+  EnvelopeCorruptError,
   isEncryptedEnvelopeV1,
   rewrapWithNewPassphrase,
   RollbackDetectedError,
@@ -47,6 +48,21 @@ import {
   type VaultKeyMetadata,
 } from "./crypto/envelope";
 import { clearAllKeys, getKey, putKey, type KeyStoreDeps } from "./crypto/key-store";
+import {
+  deleteAllSnapshots,
+  failSnapshotList,
+  fetchLatestSnapshotAt,
+  fetchSnapshotEnvelope,
+  fetchSnapshotList,
+  insertSnapshot,
+  isAutoSnapshotDue,
+  resetSnapshotList,
+  summarizeSnapshot,
+  verifyNoSnapshots,
+  type BackupSnapshotMeta,
+  type CreateSnapshotOptions,
+  type SnapshotSummary,
+} from "./cloud-snapshots";
 import { mergeDeviceAuthFromLocal, stripDeviceAuthForCloud } from "./device-auth";
 import { isValidPayload } from "./payload";
 import {
@@ -150,6 +166,8 @@ export type SyncMeta = {
   consentEpoch?: number | null;
   /** v1.1 Art. 9 DSGVO: local mirror of consent state machine. */
   consentStatus?: CloudConsentStatus | undefined;
+  /** v1.2: newest known cloud snapshot (ms) – spares a server query per auto backup. */
+  lastSnapshotAt?: number | null;
 };
 
 const EMPTY_META: SyncMeta = {
@@ -611,7 +629,7 @@ function settlePendingWrite(
  * Race a cloud I/O promise against SYNC_TIMEOUT_MS so a hung network never
  * leaves UI status stuck on "syncing".
  */
-async function withSyncTimeout<T>(promise: Promise<T>): Promise<T> {
+async function withSyncTimeout<T>(promise: Promise<T>, ms = SYNC_TIMEOUT_MS): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
@@ -619,7 +637,7 @@ async function withSyncTimeout<T>(promise: Promise<T>): Promise<T> {
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
           reject(new DOMException("Sync timed out", "TimeoutError"));
-        }, SYNC_TIMEOUT_MS);
+        }, ms);
       }),
     ]);
   } finally {
@@ -732,6 +750,7 @@ function effectiveConsentStatus(): CloudConsentStatus {
 function clearVaultMemoryAndKeyStore(): void {
   activeVault = null;
   lockedEnvelope = null;
+  resetSnapshotList();
   setState({ vaultUnlocked: false, pendingPlaintextMigration: false });
   void clearAllKeys(keyStoreDepsForTest).catch(() => undefined);
 }
@@ -836,6 +855,7 @@ export async function refreshRemoteConsentStatus(): Promise<CloudConsentStatus |
       abortInFlightRequests();
       activeVault = null;
       lockedEnvelope = null;
+      resetSnapshotList();
       await clearAllKeys(keyStoreDepsForTest).catch(() => undefined);
       const nextStatus: CloudConsentStatus =
         remoteStatus === "withdrawn" ? "withdrawn" : "not_asked";
@@ -844,6 +864,7 @@ export async function refreshRemoteConsentStatus(): Promise<CloudConsentStatus |
         consentEpoch: remoteEpoch ?? meta.consentEpoch ?? null,
         vaultId: null,
         lastKnownRev: null,
+        lastSnapshotAt: null,
         lastSyncedAt: null,
         remoteSeenAt: null,
       });
@@ -874,8 +895,8 @@ export async function refreshRemoteConsentStatus(): Promise<CloudConsentStatus |
  * Strict Art. 9 DSGVO withdrawal sequence (V1_1_CLOUD_E2E_SPEC.md §3.2):
  * 1) Persist `withdrawing` locally;
  * 2) Stop queue (`cancelPendingSync`), clear `pendingWrite`, abort in-flight requests;
- * 3) Call atomic server RPC `withdraw_cloud_consent()` (bumps epoch + deletes `backups`);
- * 4) Verification read on `backups` (must return `data === null`);
+ * 3) Call atomic server RPC `withdraw_cloud_consent()` (bumps epoch + deletes `backups` and `backup_snapshots`);
+ * 4) Verification read on `backups` and `backup_snapshots` (both must be empty);
  * 5) Wipe DEK from memory and `keyStore`; local AppData remains untouched;
  * 6) On failure -> `deletion_failed` (sync stays blocked, retryable).
  */
@@ -886,6 +907,7 @@ export async function withdrawCloudConsent(): Promise<void> {
   updateSettings({ autoBackup: false });
   // Step 1 & 2: persist withdrawing + halt all sync & in-flight I/O
   saveMeta({ consentStatus: "withdrawing" });
+  resetSnapshotList();
   setState({
     consentStatus: "withdrawing",
     status: "idle",
@@ -905,13 +927,13 @@ export async function withdrawCloudConsent(): Promise<void> {
     const { data: rpcData, error: rpcError } = await client.rpc("withdraw_cloud_consent");
     if (rpcError) throw new Error(t("error.sync"));
 
-    // Step 4: verification read (must confirm row is absent)
+    // Step 4: verification read (must confirm row and history are absent)
     const { data: checkData, error: checkError } = await supabase
       .from("backups")
       .select("updated_at")
       .eq("user_id", userId)
       .maybeSingle();
-    if (checkError || checkData !== null) {
+    if (checkError || checkData !== null || !(await verifyNoSnapshots(snap.owner ?? ""))) {
       throw new Error(t("cloud.consent.deletionFailed"));
     }
 
@@ -933,6 +955,7 @@ export async function withdrawCloudConsent(): Promise<void> {
       consentEpoch: nextEpoch,
       vaultId: null,
       lastKnownRev: null,
+      lastSnapshotAt: null,
       lastSyncedAt: null,
       remoteSeenAt: null,
     });
@@ -1200,6 +1223,11 @@ export async function resetCloudVault(input: {
   pendingWrite = null;
   abortInFlightRequests();
 
+  // Snapshots of the old vault can never be decrypted again: remove them with the old cloud copy.
+  await deleteAllSnapshots(userId).catch(() => {
+    throw new Error(t("error.sync"));
+  });
+  resetSnapshotList();
   const { error: delError } = await supabase.from("backups").delete().eq("user_id", userId);
   if (delError) throw new Error(t("error.sync"));
 
@@ -1210,6 +1238,7 @@ export async function resetCloudVault(input: {
   saveMeta({
     vaultId: null,
     lastKnownRev: 0,
+    lastSnapshotAt: null,
     lastSyncedAt: null,
     remoteSeenAt: null,
   });
@@ -1245,7 +1274,7 @@ async function push(
   /** Optional minimum revision observed on remote (e.g. conflict resolution keeping local). */
   remoteRev?: number | null,
   signal?: AbortSignal,
-): Promise<void> {
+): Promise<EncryptedEnvelopeV1 | null> {
   if (!userId) throw new Error(t("error.notSignedIn"));
   // Owner guard: only ever upload data that was loaded from THIS account's namespace.
   if (!ownsLoadedData()) throw new Error(t("error.accountMismatch"));
@@ -1253,7 +1282,7 @@ async function push(
 
   const e2e = isE2EEnforced();
   let nextRev: number | null = null;
-  let wirePayload: unknown;
+  let envelope: EncryptedEnvelopeV1 | null = null;
   const plainPayload = payloadOf(data);
 
   if (e2e) {
@@ -1266,7 +1295,7 @@ async function push(
     const baseRev = Math.max(meta.lastKnownRev ?? 0, remoteRev ?? 0);
     nextRev = baseRev + 1;
     const consentEpoch = meta.consentEpoch ?? 1;
-    wirePayload = await encryptPayload({
+    envelope = await encryptPayload({
       dek: activeVault.dek,
       userId,
       vaultId: activeVault.vaultId,
@@ -1275,8 +1304,6 @@ async function push(
       metadata: activeVault.metadata,
       payload: plainPayload,
     });
-  } else {
-    wirePayload = plainPayload;
   }
 
   assertNotAborted(signal);
@@ -1290,7 +1317,7 @@ async function push(
     table: supabase.from("backups") as unknown as BackupsTable,
     userId,
     observedToken,
-    payload: wirePayload,
+    payload: envelope ?? plainPayload,
     token,
   });
   // Post-await-Guard: Konto/Scope gewechselt oder der Sync-Lauf wurde bereits
@@ -1351,6 +1378,7 @@ async function push(
   // Auch automatische Backups als frisch markieren, sonst meldet die
   // Backup-Erinnerung fälschlich einen veralteten Stand.
   markBackup();
+  return envelope;
 }
 
 type RemoteBackup = {
@@ -1529,7 +1557,8 @@ function applyRemote(remote: { payload: AppData; updatedAt: number }) {
 /* ---------- Öffentliche Aktionen ---------- */
 
 export async function backupNow(): Promise<void> {
-  await runBackup(false);
+  const envelope = await runBackup(false);
+  if (envelope) await snapshotWrittenBackup(envelope, "manual");
 }
 
 /**
@@ -1538,7 +1567,7 @@ export async function backupNow(): Promise<void> {
  * ausdrücklichen Entscheidung "lokalen Stand behalten" (`afterConflictDecision`) wird der frisch gelesene Stand ersetzt –
  * auch dann nur, solange er sich bis zum Schreiben nicht erneut geändert hat.
  */
-async function runBackup(afterConflictDecision: boolean): Promise<void> {
+async function runBackup(afterConflictDecision: boolean): Promise<EncryptedEnvelopeV1 | null> {
   if (!userId) throw new Error(t("error.notSignedIn"));
   if (!ownsLoadedData()) throw new Error(t("error.accountMismatch"));
   if (isE2EEnforced() && effectiveConsentStatus() !== "granted") {
@@ -1553,7 +1582,7 @@ async function runBackup(afterConflictDecision: boolean): Promise<void> {
   armSyncWatchdog(epoch);
   const snap = snapshotOwner();
   try {
-    await withSyncTimeout(
+    const envelope = await withSyncTimeout(
       (async () => {
         const remote = await fetchRemote(signal);
         if (epoch !== syncEpoch || signal.aborted) throw new StaleSyncError();
@@ -1562,7 +1591,7 @@ async function runBackup(afterConflictDecision: boolean): Promise<void> {
         if (remote && !afterConflictDecision && remote.updatedAt !== meta.remoteSeenAt) {
           throw new CasStaleError();
         }
-        await push(
+        return await push(
           getData(),
           undefined,
           () => epoch === syncEpoch,
@@ -1576,23 +1605,217 @@ async function runBackup(afterConflictDecision: boolean): Promise<void> {
     if (epoch !== syncEpoch || signal.aborted) throw new StaleSyncError();
     if (!stillOwner(snap)) throw new StaleSyncError();
     setState({ status: "synced", pending: false, message: null, lastSyncedAt: meta.lastSyncedAt });
+    return envelope;
   } catch (error) {
-    if (error instanceof StaleSyncError) abandonStaleEpoch(epoch);
-    else if (error instanceof CasStaleError) abandonWithConflict(epoch);
-    else if (error instanceof VaultLockedError) {
-      if (epoch === syncEpoch) {
-        clearSyncWatchdog();
-        syncing = false;
-        syncEpoch += 1;
-        setState({ status: "locked", vaultUnlocked: false, message: null });
-      }
-    } else if (error instanceof ConsentRevokedError) {
-      if (epoch === syncEpoch) {
-        clearSyncWatchdog();
-        syncing = false;
-        syncEpoch += 1;
-      }
-    } else abandonSyncEpoch(epoch, error);
+    abandonManualRun(epoch, error);
+    throw error;
+  } finally {
+    if (epoch === syncEpoch) {
+      clearSyncWatchdog();
+      syncing = false;
+    }
+  }
+}
+
+/** Gemeinsames Ende eines fehlgeschlagenen manuellen Laufs (Sichern / Version wiederherstellen). */
+function abandonManualRun(epoch: number, error: unknown): void {
+  if (error instanceof StaleSyncError) abandonStaleEpoch(epoch);
+  else if (error instanceof CasStaleError) abandonWithConflict(epoch);
+  else if (error instanceof VaultLockedError) {
+    if (epoch === syncEpoch) {
+      clearSyncWatchdog();
+      syncing = false;
+      syncEpoch += 1;
+      setState({ status: "locked", vaultUnlocked: false, message: null });
+    }
+  } else if (error instanceof ConsentRevokedError) {
+    if (epoch === syncEpoch) {
+      clearSyncWatchdog();
+      syncing = false;
+      syncEpoch += 1;
+    }
+  } else abandonSyncEpoch(epoch, error);
+}
+
+/* ---------- Backup-Verlauf (v1.2, unveränderliche E2E-Versionen) ---------- */
+
+/** Nebenläufige Sicherungsversionen dürfen „Laden" höchstens so lange aufhalten. */
+const PRE_RESTORE_TIMEOUT_MS = 5_000;
+
+function requireVault(): ActiveVaultSession {
+  if (!userId) throw new Error(t("error.notSignedIn"));
+  if (!ownsLoadedData()) throw new Error(t("error.accountMismatch"));
+  if (effectiveConsentStatus() !== "granted") throw new ConsentRequiredError();
+  if (!activeVault || activeVault.scope !== scopeEpoch || activeVault.userId !== userId) {
+    throw new VaultLockedError();
+  }
+  return activeVault;
+}
+
+export async function listBackupSnapshots(): Promise<BackupSnapshotMeta[]> {
+  if (!userId) throw new Error(t("error.notSignedIn"));
+  if (effectiveConsentStatus() !== "granted") throw new ConsentRequiredError();
+  try {
+    return await withSyncTimeout(fetchSnapshotList(userId));
+  } catch {
+    failSnapshotList();
+    throw new Error(t("cloud.history.loadError"));
+  }
+}
+
+export async function createBackupSnapshot(
+  envelope: EncryptedEnvelopeV1,
+  options: CreateSnapshotOptions,
+): Promise<void> {
+  if (!userId) throw new Error(t("error.notSignedIn"));
+  if (effectiveConsentStatus() !== "granted") throw new ConsentRequiredError();
+  await insertSnapshot(userId, envelope, options);
+  // Geöffneter Verlauf lädt die Liste daraufhin neu.
+  resetSnapshotList();
+}
+
+/**
+ * Version einer bereits erfolgreich geschriebenen Sicherung ablegen. Wirft nie: ein Fehler im
+ * Verlauf darf die Hauptsicherung nicht als fehlgeschlagen erscheinen lassen.
+ */
+async function snapshotWrittenBackup(
+  envelope: EncryptedEnvelopeV1,
+  reason: "manual" | "auto_daily",
+): Promise<void> {
+  const snap = snapshotOwner();
+  const owner = userId;
+  if (!owner) return;
+  try {
+    await withSyncTimeout(
+      (async () => {
+        if (reason === "auto_daily") {
+          if (!isAutoSnapshotDue(meta.lastSnapshotAt ?? null)) return;
+          const latest = await fetchLatestSnapshotAt(owner);
+          if (!stillOwner(snap)) return;
+          if (!isAutoSnapshotDue(latest)) {
+            saveMeta({ lastSnapshotAt: latest });
+            return;
+          }
+        }
+        await createBackupSnapshot(envelope, {
+          reason,
+          sourceRev: envelope.rev,
+          consentEpoch: envelope.consent_epoch,
+        });
+        if (stillOwner(snap)) saveMeta({ lastSnapshotAt: Date.now() });
+      })(),
+    );
+  } catch (error) {
+    console.warn("[cloud] backup snapshot failed; main backup is unaffected", errorCode(error));
+  }
+}
+
+/** Nur Code/Name protokollieren – nie Nutzlast oder Servermeldung. */
+function errorCode(error: unknown): string {
+  if (!error || typeof error !== "object") return "unknown";
+  const { code, name } = error as { code?: unknown; name?: unknown };
+  return String(code || name || "unknown");
+}
+
+function hasLocalContent(data: AppData): boolean {
+  return Object.values(data).some((value) => Array.isArray(value) && value.length > 0);
+}
+
+/** Aktuellen lokalen Stand als Rückfallpunkt ablegen; ohne lokale Daten ein No-op. */
+async function snapshotBeforeRestore(): Promise<void> {
+  const data = getData();
+  if (!hasLocalContent(data)) return;
+  const vault = requireVault();
+  const rev = Math.max(meta.lastKnownRev ?? 0, 1);
+  const consentEpoch = meta.consentEpoch ?? 1;
+  const envelope = await encryptPayload({
+    dek: vault.dek,
+    userId: vault.userId,
+    vaultId: vault.vaultId,
+    rev,
+    consentEpoch,
+    metadata: vault.metadata,
+    payload: payloadOf(data),
+  });
+  await createBackupSnapshot(envelope, { reason: "pre_restore", sourceRev: rev, consentEpoch });
+}
+
+export type BackupSnapshotPreview = SnapshotSummary & { appData: AppData };
+
+export async function previewBackupSnapshot(snapshotId: string): Promise<BackupSnapshotPreview> {
+  const vault = requireVault();
+  const snap = snapshotOwner();
+  const envelope = await withSyncTimeout(fetchSnapshotEnvelope(vault.userId, snapshotId)).catch(
+    (error: unknown) => {
+      if (error instanceof EnvelopeCorruptError) throw error;
+      throw new Error(t("cloud.history.loadError"));
+    },
+  );
+  const appData = await decryptPayload<AppData>({
+    dek: vault.dek,
+    userId: vault.userId,
+    envelope,
+    expectedVaultId: vault.vaultId,
+  });
+  if (!stillOwner(snap)) throw new StaleSyncError();
+  if (!isValidPayload(appData)) throw new Error(t("error.syncPayload"));
+  return { ...summarizeSnapshot(appData), appData };
+}
+
+/**
+ * Version aus dem Verlauf wiederherstellen. Der alte Stand wird als NEUE Revision (`rev + 1`)
+ * gesichert, damit der Rollback-Schutz auf keinem Gerät anschlägt. Ersetzt wird erst, wenn der
+ * lokale Stand als Rückfallpunkt gespeichert ist und die Cloud keine ungesehene Änderung enthält.
+ */
+export async function restoreBackupSnapshot(snapshotId: string): Promise<void> {
+  requireVault();
+  if (syncing) throw new Error(t("error.sync"));
+  const { appData } = await previewBackupSnapshot(snapshotId);
+  if (syncing) throw new Error(t("error.sync"));
+  syncing = true;
+  const epoch = ++syncEpoch;
+  const signal = beginInFlightSignal();
+  const snap = snapshotOwner();
+  const assertCurrent = () => {
+    if (epoch !== syncEpoch || signal.aborted || !stillOwner(snap)) throw new StaleSyncError();
+  };
+  setState({ status: "syncing", message: null });
+  armSyncWatchdog(epoch);
+  try {
+    await withSyncTimeout(
+      (async () => {
+        const remote = await fetchRemote(signal);
+        assertCurrent();
+        if (remote && remote.token === null) throw new Error(t("error.sync"));
+        if (remote && remote.updatedAt !== meta.remoteSeenAt) throw new CasStaleError();
+        await snapshotBeforeRestore().catch(() => {
+          throw new Error(t("cloud.history.preRestoreFailed"));
+        });
+        assertCurrent();
+        const syncedAt = remote?.updatedAt ?? null;
+        applyRemote({ payload: appData, updatedAt: syncedAt ?? 0 });
+        // Bis zur bestätigten Schreibung gilt der Stand als ungesicherte lokale Änderung.
+        const changedAt = Math.max(Date.now(), (syncedAt ?? 0) + 1);
+        saveMeta({
+          lastSyncedAt: syncedAt,
+          remoteSeenAt: syncedAt,
+          localChangedAt: changedAt,
+          localWorkChangedAt: changedAt,
+        });
+        await push(
+          getData(),
+          undefined,
+          () => epoch === syncEpoch,
+          remote?.token ?? null,
+          remote?.rev ?? null,
+          signal,
+        );
+      })(),
+    );
+    assertCurrent();
+    setState({ status: "synced", pending: false, message: null, lastSyncedAt: meta.lastSyncedAt });
+  } catch (error) {
+    abandonManualRun(epoch, error);
     throw error;
   } finally {
     if (epoch === syncEpoch) {
@@ -1622,6 +1845,13 @@ export async function restoreNow(): Promise<boolean> {
     if (!remote) {
       setState({ status: "idle", message: null });
       return false;
+    }
+    if (isE2EEnforced() && activeVault) {
+      armSyncWatchdog(epoch);
+      await withSyncTimeout(snapshotBeforeRestore(), PRE_RESTORE_TIMEOUT_MS).catch(
+        (error: unknown) => console.warn("[cloud] pre-restore snapshot failed", errorCode(error)),
+      );
+      if (epoch !== syncEpoch || signal.aborted || !stillOwner(snap)) throw new StaleSyncError();
     }
     applyRemote(remote);
     setState({ status: "synced", pending: false, message: null, lastSyncedAt: meta.lastSyncedAt });
@@ -1797,6 +2027,7 @@ async function autoSync(): Promise<void> {
   const changedAtStart = meta.localChangedAt;
   const workChangedAtStart = meta.localWorkChangedAt ?? null;
   const snap = snapshotOwner();
+  let written: EncryptedEnvelopeV1 | null = null;
   setState({ status: "syncing", message: null });
   armSyncWatchdog(epoch);
   try {
@@ -1833,7 +2064,7 @@ async function autoSync(): Promise<void> {
           if (targetData === remote.payload) {
             applyRemote(remote);
           }
-          await push(
+          written = await push(
             getData(),
             { local: changedAtStart, work: workChangedAtStart },
             () => epoch === syncEpoch,
@@ -1914,7 +2145,7 @@ async function autoSync(): Promise<void> {
         if (epoch !== syncEpoch || signal.aborted) return;
         if (decision === "push") {
           if (remote && remote.token === null) throw new Error(t("error.sync"));
-          await push(
+          written = await push(
             local,
             { local: changedAtStart, work: workChangedAtStart },
             () => epoch === syncEpoch,
@@ -1960,6 +2191,7 @@ async function autoSync(): Promise<void> {
       syncing = false;
     }
   }
+  if (written && stillOwner(snap)) void snapshotWrittenBackup(written, "auto_daily");
   // Local edits during sync left pending=true without a timer — push after debounce.
   if (state.pending && state.status === "synced" && userId && !applyingRemote) {
     if (timeout) clearTimeout(timeout);

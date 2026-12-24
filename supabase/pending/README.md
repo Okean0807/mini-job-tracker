@@ -38,4 +38,8 @@ Supabase Branching / `db push`.
   plaintext & `kdf.iter < 600000`, atomic `withdraw_cloud_consent`, rollback x2
   idempotency). Takes effect in production only when v1.1 is merged into `main`.
   Rollback: `rollback/20261214000000_v11_cloud_consent_and_e2e_guard.rollback.sql`.
+- `20261224000000_v12_backup_snapshots.sql` lives in `supabase/migrations/` (T-48). Verified
+  on an isolated PostgreSQL 16 (`scripts/db-tests/v12_snapshots_run.sh`); Supabase Preview run
+  and owner approval are still required before merging into `main`.
+  Rollback: `20261224000000_v12_backup_snapshots.rollback.sql` (this directory).
 

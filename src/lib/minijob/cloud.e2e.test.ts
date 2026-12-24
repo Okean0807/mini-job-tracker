@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { SnapshotsDouble } from "../../test-utils/snapshots-double";
 import { setFeatureOverridesForTest } from "./feature-flags";
 import {
   isEncryptedEnvelopeV1,
@@ -149,6 +150,13 @@ function createMemoryIdb() {
 
 vi.mock("@/integrations/supabase/client", async () => {
   const { makeBackupsTable } = await import("../../test-utils/backups-double");
+  const { makeSnapshotsTable } = await import("../../test-utils/snapshots-double");
+  const snapshots: SnapshotsDouble = {
+    rows: [],
+    failInsert: null,
+    failSelect: null,
+    selects: 0,
+  };
   return {
     supabase: {
       rpc: async (fn: string, params?: Record<string, unknown>) => {
@@ -174,6 +182,7 @@ vi.mock("@/integrations/supabase/client", async () => {
           }
           if (!server.failVerifyReadOnce) {
             server.remote = null;
+            snapshots.rows = [];
           }
           return { data: [{ status: "withdrawn", consent_epoch: nextEpoch }], error: null };
         }
@@ -189,6 +198,7 @@ vi.mock("@/integrations/supabase/client", async () => {
             }),
           };
         }
+        if (table === "backup_snapshots") return makeSnapshotsTable(snapshots);
         const checkConsentTrigger = (payload: unknown) => {
           const p = payload as { consent_epoch?: unknown } | null;
           const epoch = typeof p?.consent_epoch === "number" ? p.consent_epoch : null;
