@@ -815,7 +815,7 @@ function SettingsPage() {
 
       <p className="pb-4 text-center text-xs text-muted-foreground" data-testid="app-version">
         MiniJob Tracker · v
-        {typeof __APP_VERSION__ === "string" && __APP_VERSION__ ? __APP_VERSION__ : "1.2.0"}
+        {typeof __APP_VERSION__ === "string" && __APP_VERSION__ ? __APP_VERSION__ : "1.2.1"}
       </p>
     </main>
   );

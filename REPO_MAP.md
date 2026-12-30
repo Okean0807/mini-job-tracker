@@ -5,6 +5,7 @@ AiNoticeDialog.tsx (52L): AiNoticeDialog
 AnnualReportCard.tsx (255L) [!SPLIT]: AnnualReportCard
 BackupHistory.tsx (215L) [!SPLIT]: BackupHistory
 CloudVaultControls.tsx (908L) [!SPLIT]: Art9ConsentDialog, VaultSetupDialog, VaultUnlockDialog, VaultChangePassphraseDialog, VaultResetDialog +1
+ConfirmDialog.tsx (68L): ConfirmDialog
 CustomTaskDialog.tsx (88L): CustomTaskDialog
 CustomTasksCard.tsx (61L): CustomTasksCard
 DashboardCustomizer.tsx (178L): DashboardCustomizer
@@ -21,7 +22,7 @@ LegalForecastCard.tsx (158L): LegalForecastCard
 LegalLinks.tsx (59L): LegalLinks
 LegalPageShell.tsx (32L): LegalPageShell
 LimitCard.tsx (231L) [!SPLIT]: LimitCard
-LocalDataImport.tsx (283L) [!SPLIT]: LocalDataImportPrompt, LocalDataImportSection
+LocalDataImport.tsx (325L) [!SPLIT]: LocalDataImportPrompt, LocalDataImportSection
 MonthCalendar.tsx (312L) [!SPLIT]: KIND_STYLE, primaryDayKind, isHolidayWorkDay, buildDayTitle, CalendarKindLegend +1
 ObjectDialog.tsx (193L): ObjectDialog
 ObjectPicker.tsx (219L) [!SPLIT]: ObjectPicker
@@ -34,6 +35,7 @@ PaydayCard.tsx (213L) [!SPLIT]: PaydayCard
 PinLock.tsx (99L): PinLock
 RetroImpactDialog.tsx (112L): RetroImpactDialog
 ScopeBoundary.tsx (24L): useActiveScopeKey, ScopeBoundary
+SharedBackupImport.tsx (74L): SharedBackupImport
 ShiftDialog.tsx (2613L) [!SPLIT]: ShiftDialog
 ShiftList.tsx (112L): ShiftList
 SickRecalcNotice.tsx (196L): SickRecalcNotice, SickConfirmationLapsedNotice
@@ -86,7 +88,7 @@ pwa.ts (38L): registerServiceWorker
 utils.ts (7L): cn
 [src/lib/i18n]
 core.ts (41L): LANGUAGES, LOCALES, detectLanguage, mergeBundles
-index.ts (102L): LANGUAGES, LOCALES, detectLanguage, Lang, tl +5
+index.ts (104L): LANGUAGES, LOCALES, detectLanguage, Lang, tl +5
 [src/lib/i18n/dict]
 a11y.ts (241L) [!SPLIT]: a11y
 annual.ts (171L): annual
@@ -100,11 +102,12 @@ entry.ts (356L) [!SPLIT]: entry
 goals.ts (166L): goalsDict
 hours.ts (56L): hoursDict
 jobs.ts (535L) [!SPLIT]: jobsDict
-local-data.ts (92L): localDataDict
+local-data.ts (119L): localDataDict
 objects.ts (123L): objectsDict
 orders.ts (241L) [!SPLIT]: ordersDict
 reports.ts (648L) [!SPLIT]: reports
 settings.ts (881L) [!SPLIT]: settingsDict
+share-confirm.ts (65L): shareConfirmDict
 v1-legal.ts (176L): v1LegalDict
 v2.ts (723L) [!SPLIT]: v2
 widgets.ts (151L): widgets
@@ -166,7 +169,7 @@ json-import-toast.ts (16L): importJsonBackupWithToast
 legal-links.ts (23L): LEGAL_LINKS, LEGAL_OVERVIEW_PATH, isLegalPath
 limit-alert.ts (51L): NEAR_LIMIT_PERCENT, limitAlertLevel, effectiveLimitShares
 limits.ts (356L) [!SPLIT]: legalMonthlyLimit, usesLegalLimit, monthlyLimitOf, limitSourceOf, monthlyHoursLimit +6
-local-backup-restore.ts (35L): restoreLocalBackupFile
+local-backup-restore.ts (41L): readLocalBackupFile, restoreLocalBackupFile
 local-data-import.ts (259L) [!SPLIT]: ImportSource, canDiscardLegacy, hasLegacyData, findLegacyCandidate, findDemoCandidate +5
 month-label.ts (8L): monthLabel
 multi-minijob.ts (336L) [!SPLIT]: activityOptions, monthPeriod, yearPeriod, rollingPeriod, minijobActivity +7
@@ -189,6 +192,7 @@ retro-impact.ts (197L): retroImpact, absenceRangeChange, needsRetroConfirmation
 rounding.ts (10L): roundMoney, roundHours
 schedule.ts (178L): jobsPlannedOn, generateFixedMonth, absenceDraftForDate, generateAbsence, absenceDayTimes +2
 service.ts (480L) [!SPLIT]: context, upsertShift, addShift, persistDialogShift, updateShift +48
+share-target.ts (31L): SHARE_TARGET_PATH, SHARE_CACHE, SHARE_KEY, SHARE_MAX_BYTES, SHARE_PARAM +2
 shift-kind-style.ts (70L): KIND_ORDER, KIND_STYLE, getEntryIndicatorClass
 sick-confirmation.ts (221L) [!SPLIT]: SICK_RULE_CONTINUOUS, sickRuleForSave, sickMonthSignature, sanitizeSickConfirmations, sanitizeLapsedMonths +6
 stats-avg-rate.ts (9L): avgHourlyRate
@@ -225,10 +229,10 @@ warnings.ts (147L): NEAR_LIMIT_RATIO, evaluateForecastMonthWarning, evaluateRoll
 csp.ts (75L): STATIC_CSP_VALUE, BASE_SECURITY_HEADERS, generateCspNonce, buildCspHeader, injectScriptNonce +1
 [src]
 router.tsx (17L): getRouter
-server.ts (66L): default
+server.ts (69L): default
 start.ts (34L): startInstance
 [src/routes]
-__root.tsx (351L) [!SPLIT]: Route
+__root.tsx (353L) [!SPLIT]: Route
 assistent.tsx (468L) [!SPLIT]: Route
 datenschutz.tsx (509L) [!SPLIT]: Route
 dokumente.tsx (572L) [!SPLIT]: Route

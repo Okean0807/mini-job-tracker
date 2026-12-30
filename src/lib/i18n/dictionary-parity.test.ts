@@ -19,6 +19,7 @@ import { goalsDict } from "./dict/goals";
 import { hoursDict } from "./dict/hours";
 import { v1LegalDict } from "./dict/v1-legal";
 import { cloudHistoryDict } from "./dict/cloud-history";
+import { shareConfirmDict } from "./dict/share-confirm";
 import { jobsDict } from "./dict/jobs";
 import { localDataDict } from "./dict/local-data";
 import { objectsDict } from "./dict/objects";
@@ -52,6 +53,7 @@ const merged = mergeBundles([
   hoursDict,
   v1LegalDict,
   cloudHistoryDict,
+  shareConfirmDict,
 ]);
 
 const LANGS: Lang[] = ["en", "ru", "tr", "pl"];

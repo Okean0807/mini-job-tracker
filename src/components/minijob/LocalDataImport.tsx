@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
+import { ConfirmDialog } from "@/components/minijob/ConfirmDialog";
 import { JsonBackupImportButton } from "@/components/minijob/JsonBackupImport";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n";
@@ -41,6 +42,34 @@ function countsOf(c: ImportCandidate) {
   return { shifts: c.counts.shifts, jobs: c.counts.jobs, docs: c.counts.docs };
 }
 
+/** Rückfrage vor „Mit leerem Konto starten“: ein Fehltipp blendet sonst die Testdaten aus. */
+function EmptyAccountDialog({
+  open,
+  onClose,
+  onDone,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const { t } = useT();
+  return (
+    <ConfirmDialog
+      open={open}
+      title={t("local.import.demo.emptyTitle")}
+      confirmLabel={t("local.import.demo.empty")}
+      testId="empty-account-dialog"
+      onClose={onClose}
+      onConfirm={() => {
+        declineImport("demo");
+        onDone();
+      }}
+    >
+      <p>{t("local.import.demo.emptyBody")}</p>
+    </ConfirmDialog>
+  );
+}
+
 /**
  * Einmaliger, expliziter Dialog: „Lokale Daten gefunden“ (Legacy) bzw.
  * „Testdaten übernehmen / Mit leerem Konto starten“ nach Login aus dem Testmodus.
@@ -56,6 +85,7 @@ export function LocalDataImportPrompt() {
 
   const [source, setSource] = useState<ImportSource | undefined>(undefined);
   const [candidate, setCandidate] = useState<ImportCandidate | null>(null);
+  const [confirmEmpty, setConfirmEmpty] = useState(false);
 
   // Neu bewerten bei Scope-/Login-Wechsel, Datenänderung oder nach einer Entscheidung.
   useEffect(() => {
@@ -65,14 +95,14 @@ export function LocalDataImportPrompt() {
   }, [scope, signedIn, version, snoozed, data]);
 
   useEffect(() => {
-    if (!source) return;
+    if (!source || confirmEmpty) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape")
         setSnoozed((prev) => new Set(prev).add(`${scope}:${source}`));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [scope, source]);
+  }, [scope, source, confirmEmpty]);
 
   if (!source || !candidate) return null;
   const inAccount = scope.startsWith("u:");
@@ -80,6 +110,11 @@ export function LocalDataImportPrompt() {
 
   function done() {
     setVersion((v) => v + 1);
+  }
+
+  // Ersetzt den Dialog, statt darüber zu liegen; Abbrechen führt zurück zur Auswahl.
+  if (confirmEmpty && isDemo) {
+    return <EmptyAccountDialog open onClose={() => setConfirmEmpty(false)} onDone={done} />;
   }
 
   return (
@@ -121,10 +156,8 @@ export function LocalDataImportPrompt() {
             <>
               <Button
                 variant="outline"
-                onClick={() => {
-                  declineImport("demo");
-                  done();
-                }}
+                data-testid="demo-prompt-empty-btn"
+                onClick={() => setConfirmEmpty(true)}
               >
                 {t("local.import.demo.empty")}
               </Button>
@@ -173,6 +206,7 @@ export function LocalDataImportSection() {
   const [demo, setDemo] = useState<ImportCandidate | null>(null);
   const [demoDecision, setDemoDecision] = useState<string | null>(null);
   const [discardable, setDiscardable] = useState(false);
+  const [confirm, setConfirm] = useState<"discard" | "empty" | null>(null);
 
   useEffect(() => {
     setLegacy(findLegacyCandidate());
@@ -221,17 +255,8 @@ export function LocalDataImportSection() {
             <Button
               size="sm"
               variant="outline"
-              onClick={() => {
-                if (
-                  typeof window === "undefined" ||
-                  !window.confirm(t("local.section.discardConfirm"))
-                ) {
-                  return;
-                }
-                discardLegacyData();
-                toast.success(t("local.section.discarded"));
-                setVersion((v) => v + 1);
-              }}
+              data-testid="legacy-discard-btn"
+              onClick={() => setConfirm("discard")}
             >
               {t("local.section.discard")}
             </Button>
@@ -264,10 +289,7 @@ export function LocalDataImportSection() {
               size="sm"
               variant="outline"
               data-testid="demo-empty-account-btn"
-              onClick={() => {
-                declineImport("demo");
-                setVersion((v) => v + 1);
-              }}
+              onClick={() => setConfirm("empty")}
             >
               {t("local.import.demo.empty")}
             </Button>
@@ -277,6 +299,26 @@ export function LocalDataImportSection() {
       {inAccount ? (
         <p className="text-xs text-muted-foreground">{t("local.import.cloudHint")}</p>
       ) : null}
+      <ConfirmDialog
+        open={confirm === "discard"}
+        title={t("local.section.discardTitle")}
+        confirmLabel={t("local.section.discard")}
+        destructive
+        testId="legacy-discard-dialog"
+        onClose={() => setConfirm(null)}
+        onConfirm={() => {
+          discardLegacyData();
+          toast.success(t("local.section.discarded"));
+          setVersion((v) => v + 1);
+        }}
+      >
+        <p>{t("local.section.discardConfirm")}</p>
+      </ConfirmDialog>
+      <EmptyAccountDialog
+        open={confirm === "empty"}
+        onClose={() => setConfirm(null)}
+        onDone={() => setVersion((v) => v + 1)}
+      />
     </section>
   );
 }

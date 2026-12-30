@@ -86,6 +86,33 @@ const en: typeof de = {
     "Already decided: test mode data will not be imported into this account.",
 };
 
-// ru/tr/pl: English until translated (German stays the global fallback for missing keys).
-const langs: Record<Lang, typeof de> = { de, en, ru: en, tr: en, pl: en };
+// ru/tr/pl: dialog texts translated, the rest English until translated (German stays the global fallback).
+const ru: typeof de = {
+  ...en,
+  "local.import.demo.empty": "Начать с пустого аккаунта",
+  "local.section.discard": "Удалить навсегда",
+  "local.section.discardConfirm":
+    "Удалить старые локальные данные (более ранняя версия приложения) с этого устройства навсегда? Отменить это действие нельзя.",
+  "local.section.discarded": "Старые локальные данные удалены.",
+};
+
+const tr: typeof de = {
+  ...en,
+  "local.import.demo.empty": "Boş hesapla başla",
+  "local.section.discard": "Kalıcı olarak sil",
+  "local.section.discardConfirm":
+    "Eski yerel veriler (önceki uygulama sürümü) bu cihazdan kalıcı olarak silinsin mi? Bu işlem geri alınamaz.",
+  "local.section.discarded": "Eski yerel veriler silindi.",
+};
+
+const pl: typeof de = {
+  ...en,
+  "local.import.demo.empty": "Zacznij z pustym kontem",
+  "local.section.discard": "Usuń trwale",
+  "local.section.discardConfirm":
+    "Czy na pewno trwale usunąć stare dane lokalne (wcześniejsza wersja aplikacji) z tego urządzenia? Tej operacji nie można cofnąć.",
+  "local.section.discarded": "Stare dane lokalne usunięte.",
+};
+
+const langs: Record<Lang, typeof de> = { de, en, ru, tr, pl };
 export const localDataDict: Bundle = langs;
