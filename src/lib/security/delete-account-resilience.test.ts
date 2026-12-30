@@ -271,13 +271,13 @@ describe("delete-account resilience (fake clients)", () => {
     expect(h.admin.auth.admin.deleteUser).not.toHaveBeenCalled();
   });
 
-  it.each(["documents", "document_folders", "backups"])(
+  it.each(["documents", "document_folders", "backup_snapshots", "backups"])(
     "R12 DB error in %s stops later tables and deleteUser",
     async (t) => {
       const h = harness(new TreeBucket(files(1)), { failTable: t });
       const r = await h.call();
       expect(r.body).toEqual({ error: `data-delete-failed:${t}` });
-      const tables = ["documents", "document_folders", "backups"];
+      const tables = ["documents", "document_folders", "backup_snapshots", "backups"];
       const after = tables.slice(tables.indexOf(t) + 1);
       for (const a of after) expect(h.order.some((x) => x.startsWith(`db:${a}`))).toBe(false);
       expect(h.admin.auth.admin.deleteUser).not.toHaveBeenCalled();

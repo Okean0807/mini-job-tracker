@@ -3,6 +3,7 @@
 AbsenceDialog.tsx (306L) [!SPLIT]: AbsenceDialog
 AiNoticeDialog.tsx (52L): AiNoticeDialog
 AnnualReportCard.tsx (255L) [!SPLIT]: AnnualReportCard
+BackupHistory.tsx (215L) [!SPLIT]: BackupHistory
 CloudVaultControls.tsx (908L) [!SPLIT]: Art9ConsentDialog, VaultSetupDialog, VaultUnlockDialog, VaultChangePassphraseDialog, VaultResetDialog +1
 CustomTaskDialog.tsx (88L): CustomTaskDialog
 CustomTasksCard.tsx (61L): CustomTasksCard
@@ -15,11 +16,12 @@ GoalsCard.tsx (101L): GoalsCard
 ImportDialog.tsx (236L) [!SPLIT]: ImportDialog
 InsightsCard.tsx (68L): InsightsCard
 JobDialog.tsx (750L) [!SPLIT]: JobDialog, SupplementRow
+JsonBackupImport.tsx (38L): JsonBackupImportButton
 LegalForecastCard.tsx (158L): LegalForecastCard
 LegalLinks.tsx (59L): LegalLinks
 LegalPageShell.tsx (32L): LegalPageShell
 LimitCard.tsx (231L) [!SPLIT]: LimitCard
-LocalDataImport.tsx (281L) [!SPLIT]: LocalDataImportPrompt, LocalDataImportSection
+LocalDataImport.tsx (283L) [!SPLIT]: LocalDataImportPrompt, LocalDataImportSection
 MonthCalendar.tsx (312L) [!SPLIT]: KIND_STYLE, primaryDayKind, isHolidayWorkDay, buildDayTitle, CalendarKindLegend +1
 ObjectDialog.tsx (193L): ObjectDialog
 ObjectPicker.tsx (219L) [!SPLIT]: ObjectPicker
@@ -58,7 +60,7 @@ client.server.ts (74L): supabaseAdmin
 client.ts (54L): supabase
 previewAuthStorage.ts (88L): brokeredPreviewStorage
 public-env.ts (61L): envString, missingSupabasePublicEnvMessage, resolveSupabasePublicEnv
-types.ts (253L) [!SPLIT]: Constants
+types.ts (283L) [!SPLIT]: Constants
 [src/lib/ai]
 availability.ts (22L): resolveAiAvailability, isNavItemAvailable
 feature-flag.ts (15L): AI_DISABLED_MESSAGE, isAiFeatureEnabled
@@ -84,12 +86,13 @@ pwa.ts (38L): registerServiceWorker
 utils.ts (7L): cn
 [src/lib/i18n]
 core.ts (41L): LANGUAGES, LOCALES, detectLanguage, mergeBundles
-index.ts (100L): LANGUAGES, LOCALES, detectLanguage, Lang, tl +5
+index.ts (102L): LANGUAGES, LOCALES, detectLanguage, Lang, tl +5
 [src/lib/i18n/dict]
 a11y.ts (241L) [!SPLIT]: a11y
 annual.ts (171L): annual
 assistant.ts (222L) [!SPLIT]: assistant
 cloud-e2e.ts (378L) [!SPLIT]: cloudE2eDict
+cloud-history.ts (124L): cloudHistoryDict
 common.ts (501L) [!SPLIT]: common
 dashboard.ts (501L) [!SPLIT]: dashboard
 docs.ts (341L) [!SPLIT]: docsDict
@@ -129,7 +132,8 @@ biometric.ts (162L): canUsePlatformAuthenticator, shouldUnlockFromBiometric, reg
 calc.ts (290L) [!SPLIT]: toMinutes, shiftHours, nightHours, weekday, shiftBreakdown +20
 catalog.ts (285L) [!SPLIT]: normalizeCatalogText, normalizeWorkCode, normalizeTaskCompare, isBuiltinWorkCode, builtinWorkCodes +11
 cloud-cas.ts (170L): nextToken, sameInstant, casWrite, resolvePendingWrite
-cloud.ts (2327L) [!SPLIT]: isValidPayload, META_KEY_BASE, SYNC_TIMEOUT_MS, metaForUser, markWizardPendingFirstSync +36
+cloud-snapshots.ts (186L): MAX_SNAPSHOTS, AUTO_SNAPSHOT_INTERVAL_MS, getSnapshotListState, useSnapshotListState, resetSnapshotList +9
+cloud.ts (2559L) [!SPLIT]: isValidPayload, META_KEY_BASE, SYNC_TIMEOUT_MS, metaForUser, markWizardPendingFirstSync +40
 cross-tab-merge.ts (206L) [!SPLIT]: CROSS_TAB_COLLECTIONS, stableEqual, mergeAppData
 csv.ts (260L) [!SPLIT]: csvHeaders, csvTemplate, neutralizeCsvFormula, stripCsvFormulaGuard, parseCsv +4
 dashboard.ts (141L): WIDGET_IDS, WIDGET_LABEL_KEY, DEFAULT_DASHBOARD, LAYOUT_PRESETS, presetConfig +5
@@ -158,6 +162,7 @@ industry-minimum-wage.ts (204L) [!SPLIT]: INDUSTRY_MINIMUM_WAGE_SECTORS, findInd
 insights.ts (66L): buildInsights, averageDayHours
 iso-week.ts (98L): isoWeekOf, isoWeekStart, isoWeekEnd, isoWeeksInYear, isValidIsoWeek +4
 json-backup-import.ts (22L): importJsonBackupFile
+json-import-toast.ts (16L): importJsonBackupWithToast
 legal-links.ts (23L): LEGAL_LINKS, LEGAL_OVERVIEW_PATH, isLegalPath
 limit-alert.ts (51L): NEAR_LIMIT_PERCENT, limitAlertLevel, effectiveLimitShares
 limits.ts (356L) [!SPLIT]: legalMonthlyLimit, usesLegalLimit, monthlyLimitOf, limitSourceOf, monthlyHoursLimit +6
@@ -225,9 +230,9 @@ start.ts (34L): startInstance
 [src/routes]
 __root.tsx (351L) [!SPLIT]: Route
 assistent.tsx (468L) [!SPLIT]: Route
-datenschutz.tsx (494L) [!SPLIT]: Route
+datenschutz.tsx (509L) [!SPLIT]: Route
 dokumente.tsx (572L) [!SPLIT]: Route
-einstellungen.tsx (1556L) [!SPLIT]: Route, SyncStatusRow
+einstellungen.tsx (1548L) [!SPLIT]: Route, SyncStatusRow
 impressum.tsx (74L): Route
 index.tsx (509L) [!SPLIT]: Route
 jobs.tsx (328L) [!SPLIT]: Route
@@ -238,7 +243,9 @@ statistik.tsx (976L) [!SPLIT]: Route
 handler.ts (227L) [!SPLIT]: BUCKET, LIST_PAGE_SIZE, REMOVE_BATCH_SIZE, MAX_FOLDER_DEPTH, corsHeaders +5
 [supabase/functions/upload-document]
 handler.ts (208L) [!SPLIT]: BUCKET, MAX_SIZE, ALLOWED, corsHeaders, json +4
+[supabase/pending]
+20261224000000_v12_backup_snapshots.rollback.sql (51L): withdraw_cloud_consent
 [src/components/ui]
 46 files (UI primitives)
 [supabase/migrations]
-12 files; objects: ai_rate_limits, backups, consume_ai_rate_limit, document_folders, documents, enforce_backups_consent, enforce_document_account_isolation, grant_cloud_consent, update_updated_at_column, user_cloud_consent, withdraw_cloud_consent
+13 files; objects: ai_rate_limits, backup_snapshots, backups, consume_ai_rate_limit, document_folders, documents, enforce_backup_snapshots_consent, enforce_backups_consent, enforce_document_account_isolation, grant_cloud_consent, prune_backup_snapshots, update_updated_at_column, user_cloud_consent, withdraw_cloud_consent

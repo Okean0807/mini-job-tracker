@@ -26,6 +26,9 @@ const EXPECTED = [
   // T-46a (v1.1): moved from supabase/pending after isolated PG 17 forward/42501/23514/rollback run;
   // applied to production only when v1.1 is merged into main.
   "20261214000000_v11_cloud_consent_and_e2e_guard.sql",
+  // T-48 (v1.2): verified by scripts/db-tests/v12_snapshots_run.sh (isolated PG 16);
+  // applied to production only when v1.2 is merged into main.
+  "20261224000000_v12_backup_snapshots.sql",
 ];
 
 // Pinned SHA-256 of migration file bytes.
@@ -58,6 +61,9 @@ const PINNED_SHA256: Record<string, string> = {
   // verified on isolated PG 17 (forward x2, 42501, 23514, rollback x2) in T-46a
   "20261214000000_v11_cloud_consent_and_e2e_guard.sql":
     "5c43d2cdcafebd19afca2678ff86b83dc81f8e154605e4518e1bdca1ad28f180",
+  // the exact bytes exercised by scripts/db-tests/v12_snapshots_run.sh (PG 16)
+  "20261224000000_v12_backup_snapshots.sql":
+    "69b51197cdfb60109690441ae8d1b267d4e817702a7eb7808efcd20cd8411927",
 };
 
 const read = (f: string) => readFileSync(resolve(MIGRATIONS_DIR, f));
@@ -65,7 +71,7 @@ const read = (f: string) => readFileSync(resolve(MIGRATIONS_DIR, f));
 describe("supabase migrations guard (must mirror production history)", () => {
   const files = readdirSync(MIGRATIONS_DIR).sort();
 
-  it("contains exactly the 12 expected migration files", () => {
+  it("contains exactly the 13 expected migration files", () => {
     expect(files).toEqual(EXPECTED);
   });
 

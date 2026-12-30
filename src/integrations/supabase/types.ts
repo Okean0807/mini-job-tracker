@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      backup_snapshots: {
+        Row: {
+          consent_epoch: number;
+          created_at: string;
+          id: string;
+          payload: Json;
+          reason: string;
+          source_rev: number;
+          user_id: string;
+        };
+        Insert: {
+          consent_epoch: number;
+          created_at?: string;
+          id?: string;
+          payload: Json;
+          reason: string;
+          source_rev?: number;
+          user_id: string;
+        };
+        Update: {
+          consent_epoch?: number;
+          created_at?: string;
+          id?: string;
+          payload?: Json;
+          reason?: string;
+          source_rev?: number;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       backups: {
         Row: {
           payload: Json

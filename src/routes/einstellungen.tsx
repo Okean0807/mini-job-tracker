@@ -28,6 +28,7 @@ import { signInWithOAuthProvider } from "@/lib/minijob/oauth-sign-in";
 import { deleteMyAccount } from "@/lib/minijob/account-delete";
 import { markOAuthPending } from "@/lib/minijob/storage-scope";
 import { LocalDataImportSection } from "@/components/minijob/LocalDataImport";
+import { BackupHistory } from "@/components/minijob/BackupHistory";
 import { CloudVaultPanel } from "@/components/minijob/CloudVaultControls";
 import { formatDate, formatDateDE, formatEuro, formatHours, isoDate } from "@/lib/minijob/calc";
 import { defaultRateBelowMinimum } from "@/lib/minijob/wage-compliance";
@@ -51,6 +52,7 @@ import {
 import { downloadText, shiftsToCsv } from "@/lib/minijob/csv";
 import { exportXlsx, sickExportFields } from "@/lib/minijob/export";
 import { holidaysFor } from "@/lib/minijob/holidays";
+import { importJsonBackupWithToast } from "@/lib/minijob/json-import-toast";
 import {
   getLastBackupAt,
   markBackup,
@@ -64,7 +66,6 @@ import {
 } from "@/lib/minijob/biometric";
 import { setupBiometricInScope } from "@/lib/minijob/biometric-setup";
 import { setGeoConsent } from "@/lib/minijob/geo-consent";
-import { restoreLocalBackupFile } from "@/lib/minijob/local-backup-restore";
 import { syncActionErrorMessage } from "@/lib/minijob/sync-action-error";
 import { isValidPin, validatePinConfirm } from "@/lib/minijob/pin";
 import {
@@ -814,7 +815,7 @@ function SettingsPage() {
 
       <p className="pb-4 text-center text-xs text-muted-foreground" data-testid="app-version">
         MiniJob Tracker · v
-        {typeof __APP_VERSION__ === "string" && __APP_VERSION__ ? __APP_VERSION__ : "1.1.1"}
+        {typeof __APP_VERSION__ === "string" && __APP_VERSION__ ? __APP_VERSION__ : "1.2.0"}
       </p>
     </main>
   );
@@ -1045,16 +1046,6 @@ function LocalBackup({ shiftCount }: { shiftCount: number }) {
 
   const download = () => downloadLocalBackup(t);
 
-  function upload(file: File) {
-    // Datei wird async gelesen: nur in den Namensraum schreiben, der beim Start aktiv war.
-    void restoreLocalBackupFile(file).then((result) => {
-      if (result === "stale") return;
-      if (result === "invalid") toast.error(t("set.localBackup.invalid"));
-      else if (result === "read-error") toast.error(t("error.fileRead"));
-      else toast.success(t("set.localBackup.restored"));
-    });
-  }
-
   return (
     <Section title={t("set.localBackup.title")}>
       <p className="text-xs text-muted-foreground">
@@ -1073,7 +1064,7 @@ function LocalBackup({ shiftCount }: { shiftCount: number }) {
               className="hidden"
               onChange={(e) => {
                 const file = e.target.files?.[0];
-                if (file) upload(file);
+                if (file) void importJsonBackupWithToast(file, t);
                 e.target.value = "";
               }}
             />
@@ -1329,6 +1320,7 @@ function CloudSync({
           <CloudDownload className="size-4" /> {t("set.account.cloud.restore")}
         </Button>
       </div>
+      <BackupHistory busy={busy} setBusy={setBusy} />
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogTrigger asChild>
           <Button

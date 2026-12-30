@@ -198,7 +198,7 @@ describe("account deletion removes local personal data of the account", () => {
   });
 });
 
-describe("v1.1 Datenschutz-Seite = docs/legal/DATENSCHUTZ.md (lokal + optionale E2E-Cloud)", () => {
+describe("v1.2 Datenschutz-Seite = docs/legal/DATENSCHUTZ.md (lokal + optionale E2E-Cloud)", () => {
   const page = read("src/routes/datenschutz.tsx");
   const doc = read("docs/legal/DATENSCHUTZ.md");
   const flat = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -250,9 +250,10 @@ describe("v1.1 Datenschutz-Seite = docs/legal/DATENSCHUTZ.md (lokal + optionale 
 
   it("nennt keine abgeschalteten KI-Dienste als aktiv und beschreibt v1.1 E2E-Cloud, Art. 9, Standort-Widerruf und persist()", () => {
     expect(page).not.toMatch(/Gemini|Tavily/);
-    expect(pageText).toContain("Version 1.1");
+    expect(pageText).toContain("Version 1.2");
     expect(pageText).toContain("Art. 9 Abs. 2 lit. a DSGVO");
     expect(pageText).toContain("Ende-zu-Ende-verschlüsselt");
+    expect(pageText).toMatch(/bis zu 10 der letzten [^.]*Backup-Versionen \(Verlauf\)/);
     expect(pageText).toContain("Einstellungen → Datenschutz · Standort");
     expect(pageText).toContain("navigator.storage.persist()");
   });
@@ -262,7 +263,7 @@ describe("public deletion wording matches what the code guarantees", () => {
   const page = read("src/routes/datenschutz.tsx").replace(/\s+/g, " ");
   const handler = read("supabase/functions/delete-account/handler.ts");
   const client = read("src/lib/minijob/account-delete.ts");
-  const start = page.indexOf("„Konto löschen“");
+  const start = page.indexOf("Kontolöschung („Konto löschen“)");
   const item = page.slice(start, page.indexOf("</li>", start));
 
   it("separates app cloud copies from the provider's technical backups", () => {
@@ -281,9 +282,11 @@ describe("public deletion wording matches what the code guarantees", () => {
   });
 
   it("every item named on the page is deleted by the server function", () => {
-    // Dokumente (Storage objects + rows), Ordner, Cloud-Sicherungen (= backups table), Konto (Auth user)
+    // Dokumente (Storage objects + rows), Ordner, Cloud-Sicherungen (= backups + backup_snapshots tables), Konto (Auth user)
     expect(handler).toMatch(/BUCKET = ["']documents["']/);
-    expect(handler).toMatch(/\[\s*"documents",\s*"document_folders",\s*"backups"\s*\] as const/);
+    expect(handler).toMatch(
+      /\[\s*"documents",\s*"document_folders",\s*"backup_snapshots",\s*"backups",?\s*\] as const/,
+    );
     expect(handler).toMatch(/auth\.admin\.deleteUser\(user\.id\)/);
     expect(item).toMatch(/Dokumente, Ordner, Cloud-Sicherungen/);
   });

@@ -8,7 +8,7 @@ export const Route = createFileRoute("/datenschutz")({
 });
 
 /**
- * Datenschutzerklärung Version 1.1 (lokal + optionale E2E-Cloud-Sicherung). Der Wortlaut
+ * Datenschutzerklärung Version 1.2 (lokal + optionale E2E-Cloud-Sicherung). Der Wortlaut
  * entspricht Wort für Wort `docs/legal/DATENSCHUTZ.md` (Prüfung: `legal-readiness.test.ts`).
  * Bei Textänderungen beide Stellen gemeinsam anpassen.
  */
@@ -21,7 +21,7 @@ function DatenschutzPage() {
 
       <div className="mt-6 space-y-4" data-testid="datenschutz-final">
         <p className="text-sm text-muted-foreground">
-          <strong className="text-foreground">Stand: 14.12.2026 (Version 1.1)</strong>
+          <strong className="text-foreground">Stand: 24.12.2026 (Version 1.2)</strong>
         </p>
         <p className="text-sm text-muted-foreground">
           Der Schutz Ihrer personenbezogenen Daten ist uns wichtig. Nachfolgend informieren wir Sie
@@ -54,7 +54,7 @@ function DatenschutzPage() {
           <h2 className="text-lg font-bold">2. Überblick über die Datenverarbeitung</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Die App <strong className="text-foreground">MiniJob Tracker</strong> speichert Ihre
-            Arbeits- und Verdienstdaten standardmäßig lokal auf Ihrem Gerät. In Version 1.1 können
+            Arbeits- und Verdienstdaten standardmäßig lokal auf Ihrem Gerät. In Version 1.2 können
             Sie zusätzlich optional ein Benutzerkonto (Anmeldung per Google über Supabase Auth) und
             eine Ende-zu-Ende-verschlüsselte Cloud-Synchronisierung aktivieren.
           </p>
@@ -181,7 +181,7 @@ function DatenschutzPage() {
           <p className="mt-2 text-sm text-muted-foreground">
             Wenn Sie Abwesenheiten der Art „krank“ eintragen, erfassen Sie Angaben mit
             Gesundheitsbezug (Datum sowie Anzahl der Krankheitstage bzw. Abwesenheitsstunden). Eine
-            Berechnung oder Schätzung von Entgeltfortzahlung in Euro findet in Version 1.1 nicht
+            Berechnung oder Schätzung von Entgeltfortzahlung in Euro findet in Version 1.2 nicht
             statt.
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -201,9 +201,9 @@ function DatenschutzPage() {
             <strong className="text-foreground">Widerruf in einem Klick:</strong> Sie können diese
             Einwilligung jederzeit mit Wirkung für die Zukunft unter{" "}
             <strong className="text-foreground">„Einstellungen → Konto“</strong> mit einem Klick
-            widerrufen. Die Synchronisierung wird sofort gestoppt, die verschlüsselte Cloud-Kopie in
-            der aktiven Datenbank wird gelöscht und der lokale Schlüssel entfernt; Ihre lokalen
-            Daten auf dem Gerät bleiben erhalten.
+            widerrufen. Die Synchronisierung wird sofort gestoppt, die verschlüsselte Cloud-Kopie
+            samt Backup-Verlauf in der aktiven Datenbank wird gelöscht und der lokale Schlüssel
+            entfernt; Ihre lokalen Daten auf dem Gerät bleiben erhalten.
           </p>
         </section>
 
@@ -232,9 +232,13 @@ function DatenschutzPage() {
               Die Cloud-Sicherung wird vor dem Versand auf deinem Gerät Ende-zu-Ende-verschlüsselt
               (AES-256-GCM); wir haben keinen Zugriff auf dein Verschlüsselungs-Passwort, deinen
               Wiederherstellungsschlüssel oder die unverschlüsselten Inhalte — wir können deine
-              Daten nicht lesen. Bei Widerruf der Einwilligung oder Löschung deines Kontos wird der
-              verschlüsselte Datensatz in der aktiven Datenbank unverzüglich gelöscht. Aus
-              technischen Gründen können verschlüsselte Kopien in automatischen
+              Daten nicht lesen. Zusätzlich werden bis zu 10 der letzten
+              Ende-zu-Ende-verschlüsselten Backup-Versionen (Verlauf) gespeichert, um dich vor
+              versehentlichem Überschreiben zu schützen; ältere Versionen werden automatisch
+              gelöscht. Bei Widerruf der Einwilligung („Einwilligung widerrufen &amp; Cloud
+              löschen“) oder Löschung deines Kontos („Konto löschen“) wird der verschlüsselte
+              Datensatz zusammen mit dem gesamten Verlauf in der aktiven Datenbank unverzüglich
+              gelöscht. Aus technischen Gründen können verschlüsselte Kopien in automatischen
               Datenbank-Sicherungen unseres Hosting-Partners (Supabase) noch bis zum Ablauf der
               jeweiligen Backup-Aufbewahrungsfrist verbleiben und werden danach automatisch
               überschrieben; ohne deinen Schlüssel sind diese Sicherungen nicht lesbar.
@@ -303,10 +307,10 @@ function DatenschutzPage() {
         </section>
 
         <section className="rounded-xl border bg-card p-5">
-          <h2 className="text-lg font-bold">7. Deaktivierte Funktionen in Version 1.1</h2>
+          <h2 className="text-lg font-bold">7. Deaktivierte Funktionen in Version 1.2</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Die Berechnung bzw. Schätzung von Entgeltfortzahlung im Krankheitsfall in Euro, die
-            Spracheingabe (Web Speech API) sowie der KI-Assistent sind in Version 1.1 deaktiviert.
+            Spracheingabe (Web Speech API) sowie der KI-Assistent sind in Version 1.2 deaktiviert.
             Es werden keine Daten an Spracherkennungs- oder KI-Dienste übermittelt. Sollten solche
             Funktionen in einer späteren Version eingeführt werden, wird diese Datenschutzerklärung
             vorab entsprechend aktualisiert.
@@ -319,9 +323,15 @@ function DatenschutzPage() {
             <table className="w-full min-w-[46rem] border-collapse text-left text-xs text-muted-foreground [overflow-wrap:normal] [word-break:normal] hyphens-none">
               <thead>
                 <tr>
-                  <th className="min-w-[9rem] border-b px-3 py-2 font-semibold text-foreground">Empfänger</th>
-                  <th className="min-w-[9rem] border-b px-3 py-2 font-semibold text-foreground">Rolle</th>
-                  <th className="min-w-[9rem] border-b px-3 py-2 font-semibold text-foreground">Daten</th>
+                  <th className="min-w-[9rem] border-b px-3 py-2 font-semibold text-foreground">
+                    Empfänger
+                  </th>
+                  <th className="min-w-[9rem] border-b px-3 py-2 font-semibold text-foreground">
+                    Rolle
+                  </th>
+                  <th className="min-w-[9rem] border-b px-3 py-2 font-semibold text-foreground">
+                    Daten
+                  </th>
                   <th className="min-w-[9rem] border-b px-3 py-2 font-semibold text-foreground">
                     Sitz / Server
                   </th>
@@ -404,6 +414,11 @@ function DatenschutzPage() {
             <li>
               <strong className="text-foreground">Lokale App-Daten:</strong> bleiben auf Ihrem Gerät
               gespeichert, bis Sie sie in der App oder über die Browser-Einstellungen löschen.
+            </li>
+            <li>
+              <strong className="text-foreground">Backup-Verlauf (Cloud):</strong> höchstens die 10
+              letzten verschlüsselten Versionen; ältere werden automatisch gelöscht, alle übrigen
+              bei Widerruf der Einwilligung oder Kontolöschung.
             </li>
             <li>
               <strong className="text-foreground">Kontolöschung („Konto löschen“):</strong> Über
