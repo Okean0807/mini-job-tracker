@@ -387,7 +387,7 @@ function StatsPage() {
       </Tabs>
 
       {/* Periodennavigation */}
-      <div className="mt-3 flex items-center gap-2">
+      <div className="mt-3 flex items-center gap-2 [.large-text_&]:flex-wrap [.large-text_&]:justify-center">
         <Button
           variant="outline"
           size="icon"
@@ -581,7 +581,7 @@ function StatsPage() {
 
           {/* Hauptdiagramm */}
           <section className="mt-4 rounded-2xl border bg-card p-4 shadow-card">
-            <div className="mb-3 flex items-center justify-between gap-2">
+            <div className="mb-3 flex items-center justify-between gap-2 [.large-text_&]:flex-wrap">
               <h2 className="text-sm font-semibold">{chartTitle}</h2>
               <div className="flex rounded-full border p-0.5 text-xs">
                 <button
@@ -865,7 +865,7 @@ function StatsPage() {
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               {t("stats.export.menu")}
             </p>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="large-stack grid grid-cols-2 gap-3">
               {period === "monat" ? (
                 <>
                   <Button

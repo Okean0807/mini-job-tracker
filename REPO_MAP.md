@@ -90,7 +90,7 @@ utils.ts (7L): cn
 core.ts (41L): LANGUAGES, LOCALES, detectLanguage, mergeBundles
 index.ts (104L): LANGUAGES, LOCALES, detectLanguage, Lang, tl +5
 [src/lib/i18n/dict]
-a11y.ts (241L) [!SPLIT]: a11y
+a11y.ts (256L) [!SPLIT]: a11y
 annual.ts (171L): annual
 assistant.ts (222L) [!SPLIT]: assistant
 cloud-e2e.ts (378L) [!SPLIT]: cloudE2eDict
@@ -200,10 +200,10 @@ stats-charts.ts (151L): daysInCalendarMonth, buildDailyMonthSeries, dailyChartTi
 stats-legal.ts (57L): statsLegalYearUsage, withLegalYearLimit
 stats-week.ts (331L) [!SPLIT]: initialWeekForMonth, plannedRange, buildWeekStats, buildWeekComparison, roundPercent +3
 storage-scope.ts (158L): GUEST_SCOPE, DEMO_SCOPE, userScope, ACTIVE_SCOPE_POINTER_KEY, LEGACY_KEYS +13
-store.ts (1050L) [!SPLIT]: STORAGE_KEY_BASE, getActiveScope, getActiveScopeOwner, onScopeChange, getScopeGeneration +54
+store.ts (1051L) [!SPLIT]: STORAGE_KEY_BASE, getActiveScope, getActiveScopeOwner, onScopeChange, getScopeGeneration +54
 sync-action-error.ts (34L): localizedCryptoError, syncActionErrorMessage
-theme.ts (47L): ACCENTS, THEME_MODES, TEXT_SCALE, prefersDark, applyAppearance
-types.ts (563L) [!SPLIT]: Lang, EMPLOYMENT_TYPES, DEFAULT_SUPPLEMENTS, EMPTY_WEEK, DEFAULT_NOTIFICATIONS +6
+theme.ts (58L): ACCENTS, THEME_MODES, TEXT_SCALE, prefersDark, applyAppearance
+types.ts (566L) [!SPLIT]: Lang, EMPLOYMENT_TYPES, DEFAULT_SUPPLEMENTS, EMPTY_WEEK, DEFAULT_NOTIFICATIONS +6
 uimode.ts (81L): visible, UI_MODES, PREVIEW_FEATURES, featuresForMode, previewVisibility +1
 voice.ts (312L) [!SPLIT]: voiceSupported, listenOnce, parseVoice
 wage-compliance.ts (88L): checkShiftWage, checkShiftWageFromRate, findWageViolations, defaultRateBelowMinimum
@@ -232,11 +232,11 @@ router.tsx (17L): getRouter
 server.ts (69L): default
 start.ts (34L): startInstance
 [src/routes]
-__root.tsx (353L) [!SPLIT]: Route
+__root.tsx (354L) [!SPLIT]: Route
 assistent.tsx (468L) [!SPLIT]: Route
 datenschutz.tsx (509L) [!SPLIT]: Route
 dokumente.tsx (572L) [!SPLIT]: Route
-einstellungen.tsx (1548L) [!SPLIT]: Route, SyncStatusRow
+einstellungen.tsx (1555L) [!SPLIT]: Route, SyncStatusRow
 impressum.tsx (74L): Route
 index.tsx (509L) [!SPLIT]: Route
 jobs.tsx (328L) [!SPLIT]: Route

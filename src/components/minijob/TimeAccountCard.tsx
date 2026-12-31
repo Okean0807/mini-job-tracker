@@ -43,7 +43,7 @@ export function TimeAccountCard({ account, monthLabel, year }: TimeAccountCardPr
       </p>
       <p className="text-xs text-muted-foreground">{t("timeAccount.saldo")}</p>
 
-      <div className="mt-4 grid grid-cols-2 gap-3">
+      <div className="large-stack mt-4 grid grid-cols-2 gap-3">
         <Metric icon={Clock} label={t("timeAccount.soll")} value={formatHours(account.soll)} />
         <Metric icon={Clock} label={t("timeAccount.ist")} value={formatHours(account.ist)} />
         <Metric

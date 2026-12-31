@@ -240,7 +240,7 @@ export function LocalDataImportSection() {
           ) : (
             <p className="text-xs text-muted-foreground">{t("local.section.legacyImported")}</p>
           )}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="large-stack grid grid-cols-2 gap-2">
             {legacy ? (
               <Button
                 size="sm"
@@ -273,7 +273,7 @@ export function LocalDataImportSection() {
                 ? t("local.section.counts", countsOf(demo))
                 : t("local.section.demoNone")}
           </p>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="large-stack grid grid-cols-2 gap-2">
             {demo && demoDecision === null ? (
               <Button
                 size="sm"

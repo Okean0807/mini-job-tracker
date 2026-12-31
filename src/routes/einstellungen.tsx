@@ -578,7 +578,7 @@ function SettingsPage() {
           </Section>
 
           <Section title={t("set.design.accent")}>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="large-pairs grid grid-cols-3 gap-2">
               {ACCENTS.map((a) => (
                 <button
                   key={a.id}
@@ -689,7 +689,7 @@ function SettingsPage() {
           <Section title={t("a11y.title")}>
             <div className="grid gap-2">
               <Label>{t("a11y.textSize")}</Label>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="large-pairs grid grid-cols-4 gap-2">
                 {(["s", "m", "l", "xl"] as TextSize[]).map((size) => (
                   <button
                     key={size}
@@ -707,9 +707,16 @@ function SettingsPage() {
               </div>
             </div>
 
+            <ToggleRow
+              title={t("a11y.largeText")}
+              description={t("a11y.largeTextDesc")}
+              checked={settings.largeText}
+              onChange={(largeText) => updateSettings({ largeText })}
+            />
+
             <div className="grid gap-2">
               <Label>{t("a11y.touch")}</Label>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="large-stack grid grid-cols-3 gap-2">
                 {(["normal", "large", "glove"] as TouchSize[]).map((size) => (
                   <button
                     key={size}
@@ -815,7 +822,7 @@ function SettingsPage() {
 
       <p className="pb-4 text-center text-xs text-muted-foreground" data-testid="app-version">
         MiniJob Tracker · v
-        {typeof __APP_VERSION__ === "string" && __APP_VERSION__ ? __APP_VERSION__ : "1.2.1"}
+        {typeof __APP_VERSION__ === "string" && __APP_VERSION__ ? __APP_VERSION__ : "1.3.0"}
       </p>
     </main>
   );

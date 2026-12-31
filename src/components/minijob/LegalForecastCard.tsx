@@ -124,7 +124,7 @@ export function LegalForecastCard({
         )}
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+      <div className="large-stack mt-4 grid grid-cols-2 gap-3 text-sm">
         <Metric label={t("legalForecast.projected")} value={formatEuro(projected)} />
         <Metric label={t("legalForecast.regular")} value={formatEuro(regular)} />
         <Metric label={t("legalForecast.maximum")} value={formatEuro(maximum)} />
