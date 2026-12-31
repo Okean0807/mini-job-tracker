@@ -1,5 +1,6 @@
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 
+import { CollapsibleCard } from "@/components/minijob/CollapsibleCard";
 import { monthLabel } from "@/lib/minijob/month-label";
 import { formatEuro } from "@/lib/minijob/calc";
 import { evaluateRollingWarning } from "@/lib/minijob/legal";
@@ -103,55 +104,48 @@ export function LegalForecastCard({
     }
   })();
 
+  const rows = [
+    [t("legalForecast.projected"), formatEuro(projected)],
+    [t("legalForecast.regular"), formatEuro(regular)],
+    [t("legalForecast.maximum"), formatEuro(maximum)],
+    [t("legalForecast.specialMonths"), String(forecast.unpredictableMonths)],
+  ] as const;
+
   return (
-    <section
-      className="rounded-2xl border bg-card p-4 shadow-card"
-      aria-label={t("legalForecast.title")}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            {t("legalForecast.title")}
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t("legalForecast.subtitle")}
-          </p>
-        </div>
-        {critical || warning ? (
+    <CollapsibleCard
+      title={t("legalForecast.title")}
+      testId="legal-forecast"
+      icon={
+        critical || warning ? (
           <AlertTriangle className="size-5 shrink-0 text-destructive" aria-hidden />
         ) : (
           <CheckCircle2 className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-        )}
-      </div>
-
-      <div className="large-stack mt-4 grid grid-cols-2 gap-3 text-sm">
-        <Metric label={t("legalForecast.projected")} value={formatEuro(projected)} />
-        <Metric label={t("legalForecast.regular")} value={formatEuro(regular)} />
-        <Metric label={t("legalForecast.maximum")} value={formatEuro(maximum)} />
-        <Metric label={t("legalForecast.specialMonths")} value={String(forecast.unpredictableMonths)} />
-      </div>
-
-      <div className="mt-4 rounded-xl border bg-muted/30 p-3">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          {t("legalForecast.statusLabel")}
-        </p>
-        <p className="mt-1 text-sm font-medium">{statusText}</p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {t("legalForecast.remainingSpecialMonths", { count: assessment.remainingSpecialMonths })}
-        </p>
-        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-          {t("legalForecast.disclaimer")}
-        </p>
-      </div>
-    </section>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border p-2.5">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 tabular-nums font-semibold">{value}</p>
-    </div>
+        )
+      }
+      summary={
+        <>
+          <span className="font-semibold text-card-foreground">
+            {formatEuro(projected)} / {formatEuro(regular)}
+          </span>{" "}
+          · {statusText}
+        </>
+      }
+    >
+      <p className="text-xs text-muted-foreground">{t("legalForecast.subtitle")}</p>
+      <dl className="mt-1 divide-y text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-3 py-2">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="text-right font-semibold tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-2 text-xs text-muted-foreground">
+        {t("legalForecast.remainingSpecialMonths", { count: assessment.remainingSpecialMonths })}
+      </p>
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+        {t("legalForecast.disclaimer")}
+      </p>
+    </CollapsibleCard>
   );
 }

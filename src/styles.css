@@ -333,7 +333,7 @@
   flex-shrink: 0;
 }
 /* Lange Dialoge scrollen, statt oben und unten aus dem Bild zu laufen */
-.large-text :is([role="dialog"], [role="alertdialog"]) {
+.large-text :is([role="dialog"], [role="alertdialog"]):not([data-sheet]) {
   max-height: 100dvh;
   overflow-y: auto;
 }

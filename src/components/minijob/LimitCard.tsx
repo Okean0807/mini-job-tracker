@@ -1,13 +1,14 @@
 import { useId } from "react";
 import { Gauge } from "lucide-react";
 
-import { LimitRing } from "@/components/minijob/LimitRing";
+import { LimitDial } from "@/components/minijob/LimitDial";
 import { Progress } from "@/components/ui/progress";
 import { useT } from "@/lib/i18n";
 import { formatEuro, formatHours } from "@/lib/minijob/calc";
 import { monthLabel } from "@/lib/minijob/month-label";
 import { limitLevel } from "@/lib/minijob/limit-alert";
 import type { LimitUsage } from "@/lib/minijob/limits";
+import type { WhatIfBasis } from "@/lib/minijob/what-if";
 import { cn } from "@/lib/utils";
 
 interface LimitCardProps {
@@ -35,8 +36,10 @@ interface LimitCardProps {
   uncertainMonths?: readonly string[];
   /** D2: Monat enthält geplante (zukünftige) Einträge, die nicht mitgezählt werden. */
   actualOnlyNote?: boolean;
-  /** Bento-Stil: dunkle Akzentkarte mit Ring statt Verdienst-Balken. */
-  hero?: boolean;
+  /** Hauptkarte: Zifferblatt statt Verdienst-Balken; "dark" = dunkle Akzentkarte (Bento). */
+  hero?: false | "plain" | "dark";
+  /** Nur mit `hero`: Satz für die lokale Vorschau „Was wäre wenn?“. */
+  whatIfBasis?: WhatIfBasis | null | undefined;
 }
 
 export function LimitCard({
@@ -52,13 +55,13 @@ export function LimitCard({
   uncertainMonths,
   actualOnlyNote,
   hero = false,
+  whatIfBasis,
 }: LimitCardProps) {
   const { t } = useT();
   const titleId = useId();
-  const ringLabelId = useId();
   const cardClass = cn(
     "rounded-2xl border bg-card p-4 text-card-foreground shadow-card",
-    hero && "limit-hero",
+    hero === "dark" && "limit-hero",
   );
   if (notApplicable) {
     return (
@@ -132,25 +135,7 @@ export function LimitCard({
       </div>
 
       {hero ? (
-        <div className="mt-3 flex items-center gap-4">
-          <LimitRing
-            share={usage.earningsShare}
-            level={limitLevel(usage.earningsShare)}
-            labelledBy={`${ringLabelId} ${titleId}`}
-          />
-          <div className="min-w-0 flex-1">
-            <p id={ringLabelId} className="text-xs text-muted-foreground">
-              {t("limit.earnings")}
-            </p>
-            <p className="text-2xl font-bold tabular-nums">{formatEuro(usage.earnings)}</p>
-            <p className="text-xs text-muted-foreground tabular-nums">
-              / {formatEuro(usage.earningsLimit)}
-            </p>
-            <p className="mt-1 text-xs tabular-nums">
-              {t("limit.leftAmount", { amount: formatEuro(usage.earningsLeft) })}
-            </p>
-          </div>
-        </div>
+        <LimitDial usage={usage} titleId={titleId} basis={whatIfBasis} />
       ) : (
         <Bar
           titleId={titleId}

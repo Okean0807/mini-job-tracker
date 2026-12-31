@@ -42,7 +42,8 @@ import {
   openGeneratedDocument,
   type GeneratedDocument,
 } from "@/lib/minijob/generated-docs";
-import { InsightSwitch } from "@/components/minijob/InsightSwitch";
+import { InsightHeader } from "@/components/minijob/InsightHeader";
+import { MonthDocuments } from "@/components/minijob/MonthDocuments";
 import { onScopeChange, useAppData } from "@/lib/minijob/store";
 
 export const Route = createFileRoute("/dokumente")({
@@ -244,9 +245,9 @@ function DocumentsPage() {
 
   return (
     <main className="mx-auto max-w-lg px-4 pt-6">
-      <InsightSwitch uiMode={settings.uiMode} />
-      <h1 className="text-2xl font-extrabold tracking-tight">{t("doc.pageTitle")}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">{t("doc.subtitle")}</p>
+      <InsightHeader uiMode={settings.uiMode} title={t("doc.pageTitle")} />
+      <MonthDocuments onCreated={refreshGenerated} />
+      <h2 className="mt-6 text-sm font-semibold text-muted-foreground">{t("docs.library")}</h2>
 
       {authStatus === "loading" ? (
         <div
@@ -260,13 +261,13 @@ function DocumentsPage() {
       ) : (
         <>
           {authStatus === "signed_out" ? (
-            <div className="mt-4 rounded-2xl border border-dashed p-4 text-center text-sm text-muted-foreground">
+            <div className="mt-3 rounded-2xl border border-dashed p-4 text-center text-sm text-muted-foreground">
               {isCloudEnabled() ? t("doc.signedOutUploads") : t("doc.localOnly")}
             </div>
           ) : null}
 
           {signedIn ? (
-            <section className="mt-5 space-y-3 rounded-2xl border bg-card p-4">
+            <section className="mt-3 space-y-3 rounded-2xl border bg-card p-4">
               <div className="space-y-1.5">
                 <Label htmlFor="doc-file">{t("doc.file")}</Label>
                 <Input
@@ -360,7 +361,7 @@ function DocumentsPage() {
             </section>
           ) : null}
 
-          <section className="mt-5 space-y-3">
+          <section className="mt-3 space-y-3">
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}

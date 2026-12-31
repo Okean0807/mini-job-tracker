@@ -253,3 +253,24 @@
 [data-level="over"] > svg > .limit-ring-value {
   stroke: var(--limit-over);
 }
+.limit-ring-value,
+.limit-ring-preview {
+  transition: stroke-dasharray 0.35s ease;
+}
+/* „Was wäre wenn?“: gleiche Farbstufen, durchscheinend unter dem echten Wert */
+.limit-ring-preview {
+  stroke: var(--limit-ok);
+  opacity: 0.5;
+}
+.limit-ring-preview[data-level="near"] {
+  stroke: var(--limit-near);
+}
+.limit-ring-preview[data-level="over"] {
+  stroke: var(--limit-over);
+}
+@media (prefers-reduced-motion: reduce) {
+  .limit-ring-value,
+  .limit-ring-preview {
+    transition: none;
+  }
+}

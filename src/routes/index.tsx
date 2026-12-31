@@ -12,10 +12,12 @@ import { LegalForecastCard } from "@/components/minijob/LegalForecastCard";
 import { TimeAccountCard } from "@/components/minijob/TimeAccountCard";
 import { PaydayCard } from "@/components/minijob/PaydayCard";
 import { InsightsCard } from "@/components/minijob/InsightsCard";
+import { CollapsibleCard } from "@/components/minijob/CollapsibleCard";
 import { MonthCalendar } from "@/components/minijob/MonthCalendar";
+import { MonthEntries } from "@/components/minijob/MonthEntries";
+import { RepeatShiftTile } from "@/components/minijob/RepeatShiftTile";
 import { AbsenceDialog } from "@/components/minijob/AbsenceDialog";
 import { ShiftDialog } from "@/components/minijob/ShiftDialog";
-import { ShiftList } from "@/components/minijob/ShiftList";
 import {
   SickConfirmationLapsedNotice,
   SickRecalcNotice,
@@ -58,6 +60,7 @@ import {
 import { payPeriods } from "@/lib/minijob/payday";
 import { makeResolver } from "@/lib/minijob/resolve";
 import { updateSettings, useAppData } from "@/lib/minijob/store";
+import { whatIfBasis } from "@/lib/minijob/what-if";
 import type { Shift, WidgetId } from "@/lib/minijob/types";
 
 export const Route = createFileRoute("/")({
@@ -92,6 +95,7 @@ function DashboardPage() {
   const [selectedDate, setSelectedDate] = useState(isoDate(now));
   const [editingId, setEditingId] = useState<string | null>(null);
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [dayFilter, setDayFilter] = useState<string | null>(null);
 
   const resolve = useMemo(() => makeResolver(jobs, settings), [jobs, settings]);
   const monthShifts = useMemo(() => sortProofShifts(shiftsInMonth(shifts, year, month)), [shifts, year, month]);
@@ -166,6 +170,8 @@ function DashboardPage() {
   }, [festJob, year, month, shifts, settings.bundesland]);
   const monthLabel = monthNames()[month] ?? "";
   const ui = settings.uiMode;
+  const isPastMonth = year * 12 + month < now.getFullYear() * 12 + now.getMonth();
+  const simulation = useMemo(() => whatIfBasis({ jobs, settings }), [jobs, settings]);
 
   function openNew(date: string) {
     setSelectedDate(date);
@@ -188,17 +194,45 @@ function DashboardPage() {
     setDialogOpen(true);
   }
 
+  /** Weiterer Eintrag für den Tag – oder, wenn dort nur Abwesenheit steht, deren Zeitraum. */
+  function editDay(date: string) {
+    const dayShifts = shifts.filter((s) => s.date === date);
+    if (dayShifts.length === 0) {
+      openNew(date);
+      return;
+    }
+    // Nur Abwesenheit(en): bestehendes Absence-Edit. Arbeit oder Mix → neuer Eintrag
+    // (mehrere Intervalle am selben Tag). Bearbeiten bleibt über ShiftList.
+    const hasArbeitOrOther = dayShifts.some((s) => !isAbsenceKind(s.kind));
+    if (!hasArbeitOrOther) {
+      const absence = dayShifts.find((s) => isAbsenceKind(s.kind));
+      if (absence) {
+        setAbsenceSeed(absence);
+        setAbsenceOpen(true);
+        return;
+      }
+    }
+    openNew(date);
+  }
+
   // Bearbeiten über die stabile Shift.id (aktueller Stand aus dem Store).
   const editing = editingId ? (shifts.find((s) => s.id === editingId) ?? null) : null;
 
   const dash = settings.dashboard;
   const bento = settings.designStyle === "bento";
   const active = activeWidgets(dash, ui);
-  // Bento: Monatsgrenze und Kennzahlen stehen oben – ausgeblendete Widgets bleiben ausgeblendet.
-  const heroWidgets = bento
-    ? (["limitMonth", "stats"] as const).filter((id) => active.includes(id))
-    : [];
-  const widgets = active.filter((id) => !heroWidgets.some((heroId) => heroId === id));
+  // Oben: Monatsgrenze, dann Schnellaktionen, Angepinntes (Bento: Kennzahlen), Kalender, Liste.
+  // Alles Übrige steht eingeklappt darunter; ausgeblendete Widgets bleiben ausgeblendet.
+  const heroWidgets: WidgetId[] = active.filter((id) => id === "limitMonth");
+  const rest = active.filter((id) => !heroWidgets.includes(id) && id !== "timer");
+  const isMain = (id: WidgetId) =>
+    id === "calendar" ||
+    id === "shifts" ||
+    (bento && id === "stats") ||
+    dash.pinned.includes(id);
+  const mainWidgets = rest.filter(isMain);
+  const showForecast = rest.includes("legalForecast") && !isMain("legalForecast");
+  const moreWidgets = rest.filter((id) => !isMain(id) && id !== "legalForecast");
 
   const widgetNodes: Record<WidgetId, React.ReactNode> = {
     timer: <WorkTimer timer={timer} jobs={jobs} settings={settings} />,
@@ -251,6 +285,7 @@ function DashboardPage() {
     ),
     limitMonth: (
       <LimitCard
+        key={`${year}-${month}`}
         usage={monthLimit}
         scopeLabel={`${t("limit.month")} · ${monthLabel}`}
         rate={settings.defaultRate}
@@ -259,7 +294,8 @@ function DashboardPage() {
         multipleMinijobs={multiMinijobMonth}
         o4Uncertain={!!multiMinijob.monthUncertain}
         actualOnlyNote={monthHasPlanned}
-        hero={bento}
+        hero={bento ? "dark" : "plain"}
+        whatIfBasis={isPastMonth ? null : simulation}
       />
     ),
     legalForecast: (
@@ -299,41 +335,31 @@ function DashboardPage() {
         onChangeMonth={(y, m) => {
           setYear(y);
           setMonth(m);
+          setDayFilter(null);
         }}
+        selectedDate={dayFilter}
         onSelectDay={(date) => {
-          const dayShifts = shifts.filter((s) => s.date === date);
-          if (dayShifts.length === 0) {
-            openNew(date);
+          if (!active.includes("shifts") || !shifts.some((s) => s.date === date)) {
+            setDayFilter(null);
+            editDay(date);
             return;
           }
-          // Nur Abwesenheit(en): bestehendes Absence-Edit. Arbeit oder Mix → neuer Eintrag
-          // (mehrere Intervalle am selben Tag). Bearbeiten bleibt über ShiftList.
-          const hasArbeitOrOther = dayShifts.some((s) => !isAbsenceKind(s.kind));
-          if (!hasArbeitOrOther) {
-            const absence = dayShifts.find((s) => isAbsenceKind(s.kind));
-            if (absence) {
-              setAbsenceSeed(absence);
-              setAbsenceOpen(true);
-              return;
-            }
-          }
-          openNew(date);
+          setDayFilter(dayFilter === date ? null : date);
         }}
       />
     ),
     shifts: (
-      <section>
-        <h2 className="mb-2 text-sm font-semibold text-muted-foreground">
-          {t("dash.entriesInMonth", { month: monthLabel })}
-        </h2>
-        <ShiftList
-          shifts={monthShifts}
-          history={shifts}
-          jobs={jobs}
-          resolve={resolve}
-          onSelect={openEdit}
-        />
-      </section>
+      <MonthEntries
+        monthLabel={monthLabel}
+        shifts={monthShifts}
+        history={shifts}
+        jobs={jobs}
+        resolve={resolve}
+        day={dayFilter}
+        onClearDay={() => setDayFilter(null)}
+        onSelect={openEdit}
+        onEditDay={editDay}
+      />
     ),
   };
 
@@ -409,7 +435,7 @@ function DashboardPage() {
       />
 
       {heroWidgets.length > 0 ? (
-        <div className="mt-4 grid grid-cols-2 items-start gap-3" data-testid="bento-hero">
+        <div className="mt-4 grid grid-cols-2 items-start gap-3" data-testid="month-hero">
           {heroWidgets.map((id) => (
             <div key={id} className="col-span-2">
               {widgetNodes[id]}
@@ -418,17 +444,10 @@ function DashboardPage() {
         </div>
       ) : null}
 
-      {isFest && timeAccount ? (
-        <div className="mt-4 grid grid-cols-2 items-start gap-3">
-          <TimeAccountCard account={timeAccount} monthLabel={monthLabel} year={year} />
-        </div>
-      ) : null}
-
-      {isSelf ? (
-        <div className="mt-4 grid grid-cols-2 items-start gap-3">
-          <OrdersCard orders={orders} jobs={jobs} payments={payments} />
-        </div>
-      ) : null}
+      <div className="large-stack mt-3 grid grid-cols-2 gap-3" data-testid="quick-actions">
+        <RepeatShiftTile />
+        {active.includes("timer") ? widgetNodes.timer : null}
+      </div>
 
       <div className="mt-4">
         <TodayImportantCard
@@ -441,15 +460,40 @@ function DashboardPage() {
           yearUsage={yearLimit}
           limitFlags={unreliable}
           onNewEntry={() => openNew(isoDate(new Date()))}
+          compact
         />
       </div>
 
+      {isSelf ? (
+        <div className="mt-4 grid grid-cols-2 items-start gap-3">
+          <OrdersCard orders={orders} jobs={jobs} payments={payments} />
+        </div>
+      ) : null}
+
       <div className="mt-4 grid grid-cols-2 items-start gap-3">
-        {widgets.map((id) => (
+        {mainWidgets.map((id) => (
           <div key={id} className={spanClass(widgetSize(dash, id))}>
             {widgetNodes[id]}
           </div>
         ))}
+      </div>
+
+      <div className="mt-4 space-y-3">
+        {isFest && timeAccount ? (
+          <TimeAccountCard account={timeAccount} monthLabel={monthLabel} year={year} />
+        ) : null}
+        {showForecast ? widgetNodes.legalForecast : null}
+        {moreWidgets.length > 0 ? (
+          <CollapsibleCard title={t("dash.moreReports")} testId="more-reports" bare>
+            <div className="grid grid-cols-2 items-start gap-3">
+              {moreWidgets.map((id) => (
+                <div key={id} className={spanClass(widgetSize(dash, id))}>
+                  {widgetNodes[id]}
+                </div>
+              ))}
+            </div>
+          </CollapsibleCard>
+        ) : null}
       </div>
 
       <DashboardCustomizer

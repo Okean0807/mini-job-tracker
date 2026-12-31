@@ -22,7 +22,7 @@ import {
 } from "recharts";
 import { toast } from "sonner";
 
-import { InsightSwitch } from "@/components/minijob/InsightSwitch";
+import { InsightHeader } from "@/components/minijob/InsightHeader";
 import { JobBadge } from "@/components/minijob/JobBadge";
 import { SpriteIcon } from "@/components/minijob/SpriteIcon";
 import { StatCard } from "@/components/minijob/StatCard";
@@ -38,7 +38,6 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useT } from "@/lib/i18n";
 import { buildAnnualReport, withAllJobsO4 } from "@/lib/minijob/annual";
 import { exportAnnualPdf, exportAnnualXlsx } from "@/lib/minijob/annual-export";
-import { exportArbeitsnachweisPdf } from "@/lib/minijob/arbeitsnachweis";
 import {
   formatDate,
   formatEuro,
@@ -49,8 +48,9 @@ import {
   shiftsInMonth,
   shiftsInYear,
 } from "@/lib/minijob/calc";
-import { DOCUMENT_LOCALE, td } from "@/lib/minijob/document-i18n";
+import { td } from "@/lib/minijob/document-i18n";
 import { exportPdf, exportXlsx, sickExportFields } from "@/lib/minijob/export";
+import { createMonthDocument, type MonthDocumentKind } from "@/lib/minijob/month-documents";
 import { monthTimeAccount } from "@/lib/minijob/fest-time-account";
 import { payPeriods } from "@/lib/minijob/payday";
 import {
@@ -79,7 +79,6 @@ import { initialWeekForMonth } from "@/lib/minijob/stats-week";
 import { useAppData } from "@/lib/minijob/store";
 import type { Shift } from "@/lib/minijob/types";
 import { primaryWorkMode } from "@/lib/minijob/work-mode";
-import { exportWorkReportPdf } from "@/lib/minijob/worklog";
 
 export const Route = createFileRoute("/statistik")({
   head: () => ({
@@ -242,6 +241,13 @@ function StatsPage() {
     toast.success(t("stats.toast.exportSuccess"));
   }
 
+  function createForMonth(kind: MonthDocumentKind) {
+    const jobId = jobFilter === "alle" ? undefined : jobFilter;
+    if (createMonthDocument(kind, { shifts, jobs, settings }, { year, month, jobId }))
+      toast.success(t("stats.toast.exportSuccess"));
+    else toast.error(t("stats.toast.noData"));
+  }
+
   function doAnnualExport(kind: ExportFormat) {
     if (annualReport.entries === 0) {
       toast.error(t("stats.toast.noData"));
@@ -370,10 +376,7 @@ function StatsPage() {
 
   return (
     <main className="mx-auto max-w-lg px-4 pt-6 pb-8">
-      <InsightSwitch uiMode={settings.uiMode} />
-      <div className="flex items-start justify-between gap-2">
-        <h1 className="text-2xl font-extrabold tracking-tight">{t("stats.title")}</h1>
-      </div>
+      <InsightHeader uiMode={settings.uiMode} title={t("stats.title")} />
 
       {/* S5 / E1: Woche | Monat | Jahr (Default Monat) */}
       <Tabs value={period} onValueChange={(v) => selectPeriod(v as PeriodKind)} className="mt-4">
@@ -427,7 +430,7 @@ function StatsPage() {
           <button
             type="button"
             onClick={() => setJobFilter("alle")}
-            className={`rounded-full border px-3 py-1 text-xs font-medium ${
+            className={`min-h-9 rounded-full border px-3 py-1 text-xs font-medium ${
               jobFilter === "alle" ? "border-primary bg-primary/10" : "bg-card"
             }`}
           >
@@ -438,12 +441,12 @@ function StatsPage() {
               key={j.id}
               type="button"
               onClick={() => setJobFilter(j.id)}
-              className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${
+              className={`flex min-h-9 max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${
                 jobFilter === j.id ? "border-primary bg-primary/10" : "bg-card"
               }`}
             >
               <span className="size-2 rounded-full" style={{ backgroundColor: j.color }} />
-              {j.name}
+              <span className="truncate">{j.name}</span>
             </button>
           ))}
         </div>
@@ -869,75 +872,16 @@ function StatsPage() {
             <div className="large-stack grid gap-3 min-[400px]:grid-cols-2">
               {period === "monat" ? (
                 <>
-                  <Button
-                    variant="outline"
-                    onClick={() =>
-                      doExport(
-                        "xlsx",
-                        monthShifts,
-                        td("report.monthTitle", {
-                          month: months[month] ?? "",
-                          year,
-                        }),
-                        monthSoll,
-                      )
-                    }
-                  >
+                  <Button variant="outline" onClick={() => createForMonth("xlsx")}>
                     <FileSpreadsheet className="size-4" /> {t("stats.export.listExcel")}
                   </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() =>
-                      doExport(
-                        "pdf",
-                        monthShifts,
-                        td("report.monthTitle", {
-                          month: months[month] ?? "",
-                          year,
-                        }),
-                        monthSoll,
-                      )
-                    }
-                  >
+                  <Button variant="outline" onClick={() => createForMonth("pdf")}>
                     <FileDown className="size-4" /> {t("stats.export.listPdf")}
                   </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      if (monthShifts.length === 0) {
-                        toast.error(t("stats.toast.noData"));
-                        return;
-                      }
-                      exportWorkReportPdf(monthShifts, {
-                        jobs,
-                        month: `${monthNames(DOCUMENT_LOCALE)[month] ?? ""} ${year}`,
-                        includePhotos: true,
-                      });
-                      toast.success(t("stats.toast.exportSuccess"));
-                    }}
-                  >
+                  <Button variant="outline" onClick={() => createForMonth("worklog")}>
                     <ClipboardList className="size-4" /> {t("stats.export.worklog")}
                   </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      if (monthShifts.length === 0) {
-                        toast.error(t("stats.toast.noData"));
-                        return;
-                      }
-                      exportArbeitsnachweisPdf(monthShifts, {
-                        jobs,
-                        month,
-                        year,
-                        employeeName: settings.employeeName ?? "",
-                        customCodes: settings.workCodes ?? [],
-                        ...(jobs.length === 1 && jobs[0]
-                          ? { employer: jobs[0].employer ?? jobs[0].name }
-                          : {}),
-                      });
-                      toast.success(t("stats.toast.exportSuccess"));
-                    }}
-                  >
+                  <Button variant="outline" onClick={() => createForMonth("proof")}>
                     <ClipboardList className="size-4" /> {t("stats.export.proof")}
                   </Button>
                 </>

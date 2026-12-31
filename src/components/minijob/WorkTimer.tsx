@@ -22,45 +22,49 @@ export function WorkTimer({ timer, jobs, settings }: WorkTimerProps) {
   const activeJob = timerJob(timer, { jobs, settings });
   const breakMinutes = timer ? Math.round(timerBreakMinutes(timer, now)) : 0;
 
-  return (
-    <div className="rounded-2xl border bg-card p-4 shadow-card">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            {t("timer.tracking")}
-          </p>
-          {timer ? (
-            <p className="mt-1 text-sm font-semibold">
-              {t(timer.pausedAt == null ? "timer.runningAbove" : "timer.pausedAbove")}
-            </p>
-          ) : (
-            <p className="mt-1 text-3xl font-bold tabular-nums">00:00:00</p>
-          )}
-          <p className="text-xs text-muted-foreground">
-            {activeJob ? activeJob.name : t("timer.noJob")}
-            {breakMinutes ? ` ${t("timer.breakMinutes", { minutes: breakMinutes })}` : ""}
-          </p>
-        </div>
-        {timer ? (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => updateTimerBreak(timer.breakMinutes + 15)}
-          >
-            <SpriteIcon name="status-break" className="size-4" /> {t("timer.addBreak")}
-          </Button>
-        ) : (
-          <Button
-            size="lg"
-            onClick={() => {
-              startTimer(activeJob?.id);
-              toast.success(t("timer.startedToast"));
-            }}
-          >
-            <Play className="size-4" /> {t("timer.start")}
-          </Button>
-        )}
+  const tile =
+    "flex h-full w-full min-w-0 flex-col rounded-2xl border bg-card p-3.5 text-left shadow-card only:col-span-full";
+  const job = (
+    <span className="mt-1.5 block w-full truncate text-xs text-muted-foreground">
+      {activeJob ? activeJob.name : t("timer.noJob")}
+      {breakMinutes ? ` ${t("timer.breakMinutes", { minutes: breakMinutes })}` : ""}
+    </span>
+  );
+
+  if (timer) {
+    return (
+      <div className={tile} data-testid="timer-tile">
+        <p className="text-sm font-semibold">
+          {t(timer.pausedAt == null ? "timer.runningAbove" : "timer.pausedAbove")}
+        </p>
+        {job}
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-2 w-full"
+          onClick={() => updateTimerBreak(timer.breakMinutes + 15)}
+        >
+          <SpriteIcon name="status-break" className="size-4" /> {t("timer.addBreak")}
+        </Button>
       </div>
-    </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className={tile}
+      data-testid="timer-tile"
+      onClick={() => {
+        startTimer(activeJob?.id);
+        toast.success(t("timer.startedToast"));
+      }}
+    >
+      <span className="flex w-full items-center justify-between gap-2 text-sm font-semibold">
+        {t("timer.tile")}
+        <Play className="size-4 shrink-0 text-primary" aria-hidden />
+      </span>
+      {job}
+      <span className="mt-auto pt-1 text-xs font-semibold">{t("timer.start")}</span>
+    </button>
   );
 }

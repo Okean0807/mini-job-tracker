@@ -15,7 +15,9 @@ describe("a11y T-31", () => {
   it("jobs: keine verschachtelten interaktiven Elemente (kein span role=button in der Karte)", () => {
     const src = read("jobs.tsx");
     expect(src).not.toMatch(/<span[^>]*role="button"/);
-    expect(src).toMatch(/\{t\("job\.setActive"\)\}\s*<\/button>/);
+    const card = read("../components/minijob/JobWalletCard.tsx");
+    expect(card).not.toMatch(/role="button"/);
+    expect(card).toMatch(/\{t\("job\.makeDefault"\)\}\s*<\/button>/);
   });
   it("statistik: Tabs ohne TabsContent verweisen nicht per aria-controls ins Leere", () => {
     const src = read("statistik.tsx");

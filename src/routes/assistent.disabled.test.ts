@@ -60,9 +60,9 @@ describe("/assistent while the AI is off", () => {
 });
 
 describe("navigation and legal page", () => {
-  it("InsightSwitch filters the AI entry through the server-confirmed availability", () => {
+  it("InsightHeader filters the AI entry through the server-confirmed availability", () => {
     expect(component("BottomDock")).not.toMatch(/assistent/);
-    const fn = component("InsightSwitch");
+    const fn = component("InsightHeader");
     expect(fn).toMatch(/useAiAvailability\(\)/);
     expect(fn).toMatch(/isNavItemAvailable\(n\.to, aiAvailability\)/);
   });

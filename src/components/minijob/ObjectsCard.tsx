@@ -2,6 +2,7 @@ import { Building2, Plus } from "lucide-react";
 import { useState } from "react";
 
 import { ObjectDialog } from "@/components/minijob/ObjectDialog";
+import { CollapsibleCard } from "@/components/minijob/CollapsibleCard";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n";
 import { objectAddressPreview } from "@/lib/minijob/work-objects";
@@ -23,18 +24,15 @@ export function ObjectsCard({ objects }: { objects: WorkObject[] }) {
   }
 
   return (
-    <section className="rounded-2xl border bg-card p-4 shadow-card" aria-label={t("object.title")}>
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          {t("object.title")}
-        </span>
-        <Building2 className="size-4 text-muted-foreground" />
-      </div>
-
+    <CollapsibleCard
+      title={t("object.title")}
+      summary={objects.length > 0 ? String(objects.length) : null}
+      icon={<Building2 className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
+    >
       {objects.length === 0 ? (
-        <p className="mt-3 text-sm text-muted-foreground">{t("object.empty")}</p>
+        <p className="text-sm text-muted-foreground">{t("object.empty")}</p>
       ) : (
-        <ul className="mt-3 space-y-2">
+        <ul className="divide-y">
           {objects.map((obj) => {
             const preview = objectAddressPreview(obj);
             return (
@@ -42,7 +40,7 @@ export function ObjectsCard({ objects }: { objects: WorkObject[] }) {
                 <button
                   type="button"
                   onClick={() => openEdit(obj)}
-                  className="w-full rounded-xl border bg-background px-3 py-2 text-left hover:bg-muted/50"
+                  className="min-h-11 w-full px-1 py-2.5 text-left hover:bg-muted/50"
                 >
                   <p className="truncate text-sm font-medium">{obj.name}</p>
                   {preview ? (
@@ -60,6 +58,6 @@ export function ObjectsCard({ objects }: { objects: WorkObject[] }) {
       </Button>
 
       <ObjectDialog open={open} onOpenChange={setOpen} object={editing} />
-    </section>
+    </CollapsibleCard>
   );
 }
