@@ -20,6 +20,7 @@ import { PinLock } from "@/components/minijob/PinLock";
 import { isLegalPath } from "@/lib/minijob/legal-links";
 import { OnboardingWizard } from "@/components/minijob/OnboardingWizard";
 import { LocalDataImportPrompt } from "@/components/minijob/LocalDataImport";
+import { SharedBackupImport } from "@/components/minijob/SharedBackupImport";
 import { ScopeBoundary, useActiveScopeKey } from "@/components/minijob/ScopeBoundary";
 import { shouldShowOnboardingWizard } from "@/lib/minijob/wizard-flow";
 import { initCloudSync, useSyncState } from "../lib/minijob/cloud";
@@ -342,6 +343,7 @@ function RootComponent() {
         </div>
       ) : null}
       {ready && !locked ? <LocalDataImportPrompt /> : null}
+      {ready && !locked && !showWizard ? <SharedBackupImport key={`share:${scope}`} /> : null}
       <SyncAlerts />
       <StorageAlert />
       <Toaster position="top-center" />

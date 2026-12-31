@@ -12,6 +12,7 @@ import { goalsDict } from "./dict/goals";
 import { hoursDict } from "./dict/hours";
 import { v1LegalDict } from "./dict/v1-legal";
 import { cloudHistoryDict } from "./dict/cloud-history";
+import { shareConfirmDict } from "./dict/share-confirm";
 import { cloudE2eDict } from "./dict/cloud-e2e";
 import { ordersDict } from "./dict/orders";
 import { objectsDict } from "./dict/objects";
@@ -49,6 +50,7 @@ const BUNDLE: Bundle = mergeBundles([
   hoursDict,
   v1LegalDict,
   cloudHistoryDict,
+  shareConfirmDict,
   cloudE2eDict,
 ]);
 

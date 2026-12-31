@@ -63,6 +63,8 @@ export default defineConfig({
         devOptions: { enabled: false },
         manifest: false,
         workbox: {
+          // Handles POST /share-target before the Workbox routes (which only serve GET).
+          importScripts: ["/share-target-sw.js"],
           // Only hashed Vite client emit under assets/ — public icons/manifest come from
           // includeAssets (avoids duplicate entries when generateSW also runs after Nitro
           // copyPublicAssets).

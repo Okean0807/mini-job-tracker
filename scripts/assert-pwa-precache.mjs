@@ -46,4 +46,10 @@ if (!hasHashedAsset) {
   process.exit(1);
 }
 
+const shareScript = "share-target-sw.js";
+if (!sw.includes(`/${shareScript}`) || !existsSync(resolve(".vercel/output/static", shareScript))) {
+  console.error(`assert-pwa-precache: ${shareScript} is not imported by sw.js or not shipped`);
+  process.exit(1);
+}
+
 console.log(`assert-pwa-precache: OK — ${entries.length} precache entries (sample: ${urls.slice(0, 5).join(", ")})`);

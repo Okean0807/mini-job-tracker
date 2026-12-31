@@ -44,11 +44,14 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+import { shareTargetFallback } from "./lib/minijob/share-target";
 import { applySecurityHeaders } from "./lib/security/csp";
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const shared = shareTargetFallback(request);
+      if (shared) return await applySecurityHeaders(shared);
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await applySecurityHeaders(await normalizeCatastrophicSsrResponse(response));
