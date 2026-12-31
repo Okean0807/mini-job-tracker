@@ -48,9 +48,10 @@ export function JobWalletCard({
         aria-hidden
       />
       <div className="py-4 pl-5 pr-4">
-        <div className="flex items-start gap-3">
+        <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
           <JobBadge job={job} className="size-11" />
-          <div className="min-w-0 flex-1">
+          {/* Passt das längste Wort nicht neben den Satz, rückt der Satz in die nächste Zeile. */}
+          <div className="max-w-[calc(100%-3.5rem)] flex-1">
             <h2 className="font-semibold leading-snug break-words">{job.name}</h2>
             <p className="text-xs text-muted-foreground">
               {t("mode." + job.mode)}
@@ -61,7 +62,7 @@ export function JobWalletCard({
               {t(entries === 1 ? "job.entries_one" : "job.entries_other", { count: entries })}
             </p>
           </div>
-          <p className="shrink-0 text-right text-lg font-bold tabular-nums">
+          <p className="ml-auto shrink-0 text-right text-lg font-bold tabular-nums">
             {formatEuro(rate)}
             <span className="block text-xs font-normal text-muted-foreground">
               {t("job.perHour")}

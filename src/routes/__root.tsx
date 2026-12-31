@@ -164,8 +164,8 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
-/** Hinweise unter der oberen Kapsel statt darüber. */
-const TOAST_OFFSET = { top: "calc(4.5rem + env(safe-area-inset-top))" };
+/** Hinweise unter Kapsel und Seitenkopf statt darüber (Höhe: shell.css). */
+const TOAST_OFFSET = { top: "calc(var(--toast-top) + env(safe-area-inset-top))" };
 
 /**
  * Konflikte/Fehler beim Cloud-Abgleich sichtbar machen: sonst stoppt das

@@ -345,6 +345,9 @@
 .large-text .large-tiles {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
 }
+.large-text .large-half {
+  flex-basis: 40%;
+}
 .large-text .large-pairs {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }

@@ -45,7 +45,7 @@ describe("v1.1 audit fixes", () => {
     const shell = read("../shell.css");
     expect(shell).toMatch(/bottom: calc\(0\.75rem \+ env\(safe-area-inset-bottom\)\)/);
     expect(shell).toMatch(/padding: calc\(0\.5rem \+ env\(safe-area-inset-top\)\)/);
-    expect(read("./einstellungen.tsx")).toMatch(/overflow-x-auto/);
+    expect(read("./einstellungen.tsx")).toMatch(/<TabsList className="[^"]*\bflex-wrap\b/);
     expect(shell).toMatch(/padding-bottom: calc\(var\(--dock-clear\) \+ var\(--dock-gap\)\)/);
   });
 

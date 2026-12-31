@@ -148,28 +148,22 @@ function SettingsPage() {
       <h1 className="text-2xl font-extrabold tracking-tight">{t("set.title")}</h1>
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as SettingsTab)} className="mt-4">
-        <div className="relative">
-          <TabsList className="flex w-full justify-start overflow-x-auto scroll-smooth pr-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <TabsTrigger value="allgemein" className="min-w-fit flex-1 shrink-0">
-              {t("set.tabs.general")}
+        <TabsList className="flex h-auto w-full flex-wrap">
+          <TabsTrigger value="allgemein" className="large-half flex-auto px-2">
+            {t("set.tabs.general")}
+          </TabsTrigger>
+          <TabsTrigger value="design" className="large-half flex-auto px-2">
+            {t("set.tabs.design")}
+          </TabsTrigger>
+          <TabsTrigger value="lohn" className="large-half flex-auto px-2">
+            {t("set.tabs.wage")}
+          </TabsTrigger>
+          {isCloudEnabled() ? (
+            <TabsTrigger value="konto" className="large-half flex-auto px-2">
+              {t("set.tabs.account")}
             </TabsTrigger>
-            <TabsTrigger value="design" className="min-w-fit flex-1 shrink-0">
-              {t("set.tabs.design")}
-            </TabsTrigger>
-            <TabsTrigger value="lohn" className="min-w-fit flex-1 shrink-0">
-              {t("set.tabs.wage")}
-            </TabsTrigger>
-            {isCloudEnabled() ? (
-              <TabsTrigger value="konto" className="min-w-fit flex-1 shrink-0">
-                {t("set.tabs.account")}
-              </TabsTrigger>
-            ) : null}
-          </TabsList>
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 right-0 w-8 rounded-r-lg bg-gradient-to-l from-muted to-transparent"
-          />
-        </div>
+          ) : null}
+        </TabsList>
 
         <TabsContent value="allgemein" className="mt-4 space-y-4 pb-6">
           <LocalDataNotice />

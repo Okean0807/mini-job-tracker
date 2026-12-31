@@ -23,7 +23,7 @@ InsightHeader.tsx (59L): InsightHeader
 InsightsCard.tsx (68L): InsightsCard
 JobBadge.tsx (24L): JobBadge
 JobDialog.tsx (750L) [!SPLIT]: JobDialog, SupplementRow
-JobWalletCard.tsx (125L): JobWalletCard
+JobWalletCard.tsx (126L): JobWalletCard
 JsonBackupImport.tsx (38L): JsonBackupImportButton
 LegalForecastCard.tsx (152L): LegalForecastCard
 LegalLinks.tsx (59L): LegalLinks
@@ -264,7 +264,7 @@ __root.tsx (312L) [!SPLIT]: Route
 assistent.tsx (468L) [!SPLIT]: Route
 datenschutz.tsx (509L) [!SPLIT]: Route
 dokumente.tsx (575L) [!SPLIT]: Route
-einstellungen.tsx (1573L) [!SPLIT]: Route, SyncStatusRow
+einstellungen.tsx (1567L) [!SPLIT]: Route, SyncStatusRow
 impressum.tsx (74L): Route
 index.tsx (562L) [!SPLIT]: Route
 jobs.tsx (303L) [!SPLIT]: Route

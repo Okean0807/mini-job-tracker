@@ -2,6 +2,13 @@
  * App-Rahmen (v2.0, Etappe 2.1): Flächen „Obsidian Velvet“ (dunkel) / „Porcelain Glass“ (hell),
  * obere Kapsel und schwebendes Dock. Farben kommen aus design-styles.css.
  */
+/* Unterkante des Seitenkopfs, auch mit laufendem Timer in der Kapsel */
+:root {
+  --toast-top: 8.75rem;
+}
+[data-touch="glove"] {
+  --toast-top: 11.25rem;
+}
 .app-shell {
   --dock-gap: calc(0.75rem + env(safe-area-inset-bottom));
   --dock-clear: 7rem;
