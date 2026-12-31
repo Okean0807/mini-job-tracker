@@ -55,16 +55,20 @@ afterEach(() => {
   setFeatureOverridesForTest({});
 });
 
+function openDesignTab() {
+  const tab = [...container.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) =>
+    el.textContent?.includes("Design"),
+  );
+  act(() => {
+    tab?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
+  });
+}
+
 describe("Einstellungen Großschrift-Modus (v1.3.0)", () => {
   it("Schalter im Design-Tab schaltet die Einstellung ein", () => {
     replaceAll({ shifts: [], jobs: [], settings: { language: "de" } } as never);
     act(() => root.render(createElement(SettingsPage)));
-    const tab = [...container.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) =>
-      el.textContent?.includes("Design"),
-    );
-    act(() => {
-      tab?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
-    });
+    openDesignTab();
     const toggle = [...container.querySelectorAll<HTMLElement>('[role="switch"]')].find((el) =>
       el.parentElement?.textContent?.includes("Großschrift-Modus"),
     );
@@ -74,15 +78,33 @@ describe("Einstellungen Großschrift-Modus (v1.3.0)", () => {
   });
 });
 
-describe("Einstellungen version footer (v1.3.0)", () => {
-  it("renders MiniJob Tracker · v1.3.0 matching package.json", () => {
+describe("Einstellungen Stilauswahl (v1.4.0)", () => {
+  it("zeigt drei Stile, markiert den aktiven und speichert mit einem Tipp", () => {
+    replaceAll({ shifts: [], jobs: [], settings: { language: "de" } } as never);
+    state.data = { ...getData() };
+    act(() => root.render(createElement(SettingsPage)));
+    openDesignTab();
+    const buttons = [
+      ...container.querySelectorAll<HTMLElement>('[data-testid="design-style-picker"] button'),
+    ];
+    expect(buttons.map((b) => b.getAttribute("aria-pressed"))).toEqual(["true", "false", "false"]);
+    expect(buttons[0]?.textContent).toContain("Ruhiger Fintech");
+    expect(buttons[1]?.textContent).toContain("Warmes Tagebuch");
+    expect(buttons[2]?.textContent).toContain("Bento-Dashboard");
+    act(() => buttons[2]?.click());
+    expect(getData().settings.designStyle).toBe("bento");
+  });
+});
+
+describe("Einstellungen version footer (v1.4.0)", () => {
+  it("renders MiniJob Tracker · v1.4.0 matching package.json", () => {
     const pkg = JSON.parse(
       readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../package.json"), "utf8"),
     ) as { version?: string };
-    expect(pkg.version).toBe("1.3.0");
+    expect(pkg.version).toBe("1.4.0");
 
     act(() => root.render(createElement(SettingsPage)));
     const el = container.querySelector('[data-testid="app-version"]');
-    expect(el?.textContent).toBe("MiniJob Tracker · v1.3.0");
+    expect(el?.textContent).toBe("MiniJob Tracker · v1.4.0");
   });
 });

@@ -1,0 +1,55 @@
+import type { Bundle } from "../core";
+
+/** v1.4: Stilauswahl in Einstellungen -> Design. */
+export const designStyleDict: Bundle = {
+  de: {
+    "design.style.title": "Stil",
+    "design.style.fintech": "Ruhiger Fintech",
+    "design.style.fintechDesc": "Kühl, klar, Zahlen im Mittelpunkt.",
+    "design.style.journal": "Warmes Tagebuch",
+    "design.style.journalDesc": "Cremetöne, weiche Karten, Terrakotta.",
+    "design.style.bento": "Bento-Dashboard",
+    "design.style.bentoDesc": "Starke Kacheln, Monatsgrenze ganz oben.",
+    "design.accentDefault": "Standard",
+  },
+  en: {
+    "design.style.title": "Style",
+    "design.style.fintech": "Calm fintech",
+    "design.style.fintechDesc": "Cool, clear, numbers first.",
+    "design.style.journal": "Warm journal",
+    "design.style.journalDesc": "Cream tones, soft cards, terracotta.",
+    "design.style.bento": "Bento dashboard",
+    "design.style.bentoDesc": "Bold tiles, monthly limit at the top.",
+    "design.accentDefault": "Default",
+  },
+  ru: {
+    "design.style.title": "Стиль",
+    "design.style.fintech": "Спокойный финтех",
+    "design.style.fintechDesc": "Холодный, чёткий, цифры на первом плане.",
+    "design.style.journal": "Тёплый дневник",
+    "design.style.journalDesc": "Кремовые тона, мягкие карточки, терракота.",
+    "design.style.bento": "Bento-дашборд",
+    "design.style.bentoDesc": "Яркие плитки, лимит месяца вверху.",
+    "design.accentDefault": "Обычный",
+  },
+  tr: {
+    "design.style.title": "Stil",
+    "design.style.fintech": "Sakin fintek",
+    "design.style.fintechDesc": "Serin, net, sayılar ön planda.",
+    "design.style.journal": "Sıcak günlük",
+    "design.style.journalDesc": "Krem tonları, yumuşak kartlar, terrakota.",
+    "design.style.bento": "Bento panosu",
+    "design.style.bentoDesc": "Güçlü kutular, aylık sınır en üstte.",
+    "design.accentDefault": "Varsayılan",
+  },
+  pl: {
+    "design.style.title": "Styl",
+    "design.style.fintech": "Spokojny fintech",
+    "design.style.fintechDesc": "Chłodny, czytelny, liczby na pierwszym planie.",
+    "design.style.journal": "Ciepły dziennik",
+    "design.style.journalDesc": "Kremowe tony, miękkie karty, terakota.",
+    "design.style.bento": "Pulpit bento",
+    "design.style.bentoDesc": "Wyraziste kafelki, limit miesiąca na górze.",
+    "design.accentDefault": "Domyślny",
+  },
+};

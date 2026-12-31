@@ -19,6 +19,7 @@ import { goalsDict } from "./dict/goals";
 import { hoursDict } from "./dict/hours";
 import { v1LegalDict } from "./dict/v1-legal";
 import { cloudHistoryDict } from "./dict/cloud-history";
+import { designStyleDict } from "./dict/design-style";
 import { shareConfirmDict } from "./dict/share-confirm";
 import { jobsDict } from "./dict/jobs";
 import { localDataDict } from "./dict/local-data";
@@ -54,6 +55,7 @@ const merged = mergeBundles([
   v1LegalDict,
   cloudHistoryDict,
   shareConfirmDict,
+  designStyleDict,
 ]);
 
 const LANGS: Lang[] = ["en", "ru", "tr", "pl"];
@@ -78,6 +80,7 @@ const SAME_AS_DE: Record<"ru" | "tr" | "pl", Record<string, string>> = {
     "legalForecast.statusLabel": "tr: „Status“ gleich geschrieben",
     "employment.minijob": "Fachbegriff Minijob",
     "dash.layout.compact": "tr: „Kompakt“ als Lehnwort üblich",
+    "design.style.title": "tr: „Stil“ gleich geschrieben",
   },
   pl: {
     "app.name": "Eigenname",

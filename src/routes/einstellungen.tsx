@@ -29,6 +29,7 @@ import { deleteMyAccount } from "@/lib/minijob/account-delete";
 import { markOAuthPending } from "@/lib/minijob/storage-scope";
 import { LocalDataImportSection } from "@/components/minijob/LocalDataImport";
 import { BackupHistory } from "@/components/minijob/BackupHistory";
+import { DesignStylePicker } from "@/components/minijob/DesignStylePicker";
 import { CloudVaultPanel } from "@/components/minijob/CloudVaultControls";
 import { formatDate, formatDateDE, formatEuro, formatHours, isoDate } from "@/lib/minijob/calc";
 import { defaultRateBelowMinimum } from "@/lib/minijob/wage-compliance";
@@ -78,7 +79,7 @@ import {
 } from "@/lib/minijob/store";
 import { LANGUAGES, useT } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n";
-import { ACCENTS, THEME_MODES } from "@/lib/minijob/theme";
+import { ACCENTS, designStyleOf, THEME_MODES } from "@/lib/minijob/theme";
 import { UI_MODES, isPreviewPending, previewVisibility, type Feature } from "@/lib/minijob/uimode";
 import {
   BUNDESLAENDER,
@@ -559,6 +560,13 @@ function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="design" className="mt-4 space-y-4 pb-6">
+          <Section title={t("design.style.title")}>
+            <DesignStylePicker
+              value={designStyleOf(settings.designStyle)}
+              onChange={(designStyle) => updateSettings({ designStyle })}
+            />
+          </Section>
+
           <Section title={t("set.design.mode")}>
             <div className="grid grid-cols-3 gap-2">
               {THEME_MODES.map((m) => (
@@ -578,7 +586,7 @@ function SettingsPage() {
           </Section>
 
           <Section title={t("set.design.accent")}>
-            <div className="large-pairs grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {ACCENTS.map((a) => (
                 <button
                   key={a.id}
@@ -591,8 +599,11 @@ function SettingsPage() {
                       : "bg-card",
                   )}
                 >
-                  <span className="size-4 rounded-full" style={{ backgroundColor: a.swatch }} />
-                  {a.label}
+                  <span
+                    className="size-4 shrink-0 rounded-full"
+                    style={{ backgroundColor: a.swatch }}
+                  />
+                  {a.id === "teal" ? t("design.accentDefault") : a.label}
                 </button>
               ))}
             </div>
@@ -689,7 +700,7 @@ function SettingsPage() {
           <Section title={t("a11y.title")}>
             <div className="grid gap-2">
               <Label>{t("a11y.textSize")}</Label>
-              <div className="large-pairs grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 gap-2 min-[400px]:grid-cols-4 large-pairs">
                 {(["s", "m", "l", "xl"] as TextSize[]).map((size) => (
                   <button
                     key={size}
@@ -822,7 +833,7 @@ function SettingsPage() {
 
       <p className="pb-4 text-center text-xs text-muted-foreground" data-testid="app-version">
         MiniJob Tracker · v
-        {typeof __APP_VERSION__ === "string" && __APP_VERSION__ ? __APP_VERSION__ : "1.3.0"}
+        {typeof __APP_VERSION__ === "string" && __APP_VERSION__ ? __APP_VERSION__ : "1.4.0"}
       </p>
     </main>
   );

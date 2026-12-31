@@ -183,8 +183,8 @@ describe("LimitCard progressbar accessible names", () => {
     expect(txt(year)).toContain("7.500,00 € / 7.236,00 € · noch 0,00 €");
     expect(txt(year)).toContain("540,00 h / 536,00 h · noch 0,00 h");
     // Überschreitung: roter Balken + Hinweis nur in der Jahreskarte
-    expect(bars(year).every((b) => b.className.includes("[&>div]:bg-destructive"))).toBe(true);
-    expect(bars(month).some((b) => b.className.includes("[&>div]:bg-destructive"))).toBe(false);
+    expect(bars(year).every((b) => b.dataset["level"] === "over")).toBe(true);
+    expect(bars(month).some((b) => b.dataset["level"] === "over")).toBe(false);
     expect(year.textContent).toContain(tl("de", "limit.overExplain"));
     expect(month.textContent).not.toContain(tl("de", "limit.overExplain"));
   });

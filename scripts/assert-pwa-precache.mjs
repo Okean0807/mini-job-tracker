@@ -46,6 +46,13 @@ if (!hasHashedAsset) {
   process.exit(1);
 }
 
+for (const required of ["sprites/minijob-sprites.svg", "theme-boot.js"]) {
+  if (!urls.includes(required) || !existsSync(resolve(".vercel/output/static", required))) {
+    console.error(`assert-pwa-precache: ${required} is not precached or not shipped`);
+    process.exit(1);
+  }
+}
+
 const shareScript = "share-target-sw.js";
 if (!sw.includes(`/${shareScript}`) || !existsSync(resolve(".vercel/output/static", shareScript))) {
   console.error(`assert-pwa-precache: ${shareScript} is not imported by sw.js or not shipped`);

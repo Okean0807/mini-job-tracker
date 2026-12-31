@@ -1,5 +1,4 @@
-import { CalendarDays } from "lucide-react";
-
+import { SpriteIcon } from "@/components/minijob/SpriteIcon";
 import { useT } from "@/lib/i18n";
 import { streetHouseLine } from "@/lib/minijob/arbeitsnachweis";
 import { formatDate, formatEuro, formatHours, shiftBreakdown } from "@/lib/minijob/calc";
@@ -7,6 +6,7 @@ import { shiftPayroll } from "@/lib/minijob/payroll";
 import { effectiveShiftRate } from "@/lib/minijob/rate";
 import type { ResolveOptions } from "@/lib/minijob/resolve";
 import { getEntryIndicatorClass } from "@/lib/minijob/shift-kind-style";
+import { KIND_SPRITE } from "@/lib/minijob/sprite-ids";
 import type { Job, Shift } from "@/lib/minijob/types";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +25,7 @@ export function ShiftList({ shifts, jobs, resolve, onSelect, history }: ShiftLis
   if (shifts.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed bg-card/50 p-8 text-center">
-        <CalendarDays className="mx-auto size-8 text-muted-foreground" />
+        <SpriteIcon name="empty-shifts" className="mx-auto h-16 w-24 text-muted-foreground" />
         <p className="mt-3 text-sm text-muted-foreground">{t("list.empty")}</p>
       </div>
     );
@@ -59,6 +59,10 @@ export function ShiftList({ shifts, jobs, resolve, onSelect, history }: ShiftLis
                   {job ? ` · ${job.name}` : ""}
                 </p>
                 <p className="truncate text-xs text-muted-foreground">
+                  <SpriteIcon
+                    name={KIND_SPRITE[s.kind]}
+                    className="mr-1 inline-block size-3.5 align-[-0.15em]"
+                  />
                   {s.kind === "arbeit"
                     ? `${s.start}–${s.end}${s.breakMinutes ? ` ${t("list.breakMinutes", { minutes: s.breakMinutes })}` : ""}`
                     : t(`kind.${s.kind}`)}
