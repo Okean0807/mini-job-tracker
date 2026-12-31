@@ -5,22 +5,29 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "index.tsx"), "utf8");
+const dock = readFileSync(
+  join(dirname(fileURLToPath(import.meta.url)), "../components/minijob/BottomDock.tsx"),
+  "utf8",
+);
+const newEntry = readFileSync(
+  join(dirname(fileURLToPath(import.meta.url)), "../components/minijob/NewEntryDialogs.tsx"),
+  "utf8",
+);
 const shiftDialog = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), "../components/minijob/ShiftDialog.tsx"),
   "utf8",
 );
 
-describe("Dashboard FAB (pre-release)", () => {
+describe("Neuer Eintrag: Dock-„+“ statt FAB (v2.0)", () => {
   it("removes floating Urlaub/Krank AbsenceDialog trigger", () => {
     expect(src).not.toMatch(/t\("dash\.absence"\)/);
     expect(src).not.toMatch(/Palmtree/);
-    // Single FAB only — no second floating button for absence
-    expect(src).toMatch(/dash-fab fixed/);
-    expect(src.match(/dash\.newEntry/g)?.length ?? 0).toBeGreaterThanOrEqual(1);
+    // Genau ein schwebender Knopf: das „+“ im Dock
+    expect(src).not.toMatch(/dash-fab/);
+    expect(dock.match(/dock\.newEntry/g)).toHaveLength(1);
   });
 
-  it("keeps + Eintrag / Neuer Eintrag FAB and ShiftDialog", () => {
-    expect(src).toMatch(/t\("dash\.newEntry"\)/);
+  it("keeps new entry on the overview and ShiftDialog", () => {
     expect(src).toMatch(/openNew\(isoDate\(new Date\(\)\)\)/);
     expect(src).toMatch(/ShiftDialog/);
   });
@@ -34,6 +41,8 @@ describe("Dashboard FAB (pre-release)", () => {
     expect(shiftDialog).toMatch(/"sonstige"/);
     expect(shiftDialog).toMatch(/onRequestAbsence/);
     expect(src).toMatch(/onRequestAbsence=\{requestAbsence\}/);
+    expect(newEntry).toMatch(/onRequestAbsence=/);
+    expect(newEntry).toMatch(/<AbsenceDialog/);
   });
 
   it("AbsenceDialog remains for calendar edit of existing absences", () => {

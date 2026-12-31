@@ -141,6 +141,11 @@ describe("Kontrast (WCAG AA) der 6 Kombinationen", () => {
       ["muted-foreground/muted", c["muted-foreground"]!, c["muted"]!],
       ["secondary-foreground/secondary", c["secondary-foreground"]!, c["secondary"]!],
       ["accent-foreground/accent", c["accent-foreground"]!, c["accent"]!],
+      // Hintergrundschein und durchscheinende Karten (shell.css)
+      ["Schein", c["muted-foreground"]!, mix(c["primary"]!, c["background"]!, 0.1)],
+      ["primary/Schein", c["primary"]!, mix(c["primary"]!, c["background"]!, 0.1)],
+      ["Karte 82 %", c["muted-foreground"]!, mix(c["card"]!, c["background"]!, 0.82)],
+      ["primary/Karte 82 %", c["primary"]!, mix(c["card"]!, c["background"]!, 0.82)],
       ["Banner", c["accent-foreground"]!, mix(c["accent"]!, c["background"]!, 0.2)],
       ["primary-foreground/primary", c["primary-foreground"]!, c["primary"]!],
       ["Button hover", c["primary-foreground"]!, mix(c["primary"]!, c["background"]!, 0.9)],

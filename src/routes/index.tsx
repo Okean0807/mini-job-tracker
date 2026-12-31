@@ -1,6 +1,6 @@
 import { hasPlannedEntries } from "@/components/minijob/planned-entries";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AlertTriangle, Clock, Euro, LayoutGrid, Plus, TrendingUp } from "lucide-react";
+import { AlertTriangle, Clock, Euro, LayoutGrid, TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { DashboardCustomizer } from "@/components/minijob/DashboardCustomizer";
@@ -451,19 +451,6 @@ function DashboardPage() {
           </div>
         ))}
       </div>
-
-      <div className="dash-fab fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-40 flex flex-col items-end gap-2">
-        <Button
-          size="lg"
-          onClick={() => openNew(isoDate(new Date()))}
-          className="h-12 rounded-full px-4 shadow-float"
-        >
-          <Plus className="size-5" /> {t("dash.newEntry")}
-        </Button>
-      </div>
-
-      {/* Scroll clearance so last cards sit above FAB + tall glove/large nav */}
-      <div className="dash-fab-spacer h-36" aria-hidden />
 
       <DashboardCustomizer
         open={customizeOpen}

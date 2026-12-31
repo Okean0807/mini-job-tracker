@@ -2469,7 +2469,12 @@ export function initCloudSync() {
   initialized = true;
 
   loadMetaForActiveScope();
-  setState({ lastSyncedAt: meta.lastSyncedAt });
+  // Gleiches Konto nach Neuladen: adoptUser meldet dann nichts mehr.
+  setState({
+    lastSyncedAt: meta.lastSyncedAt,
+    consentStatus: effectiveConsentStatus(),
+    vaultId: meta.vaultId ?? null,
+  });
 
   onDataChange((data) => scheduleBackup(data));
 

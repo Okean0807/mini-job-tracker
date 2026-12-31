@@ -22,6 +22,7 @@ import {
 } from "recharts";
 import { toast } from "sonner";
 
+import { InsightSwitch } from "@/components/minijob/InsightSwitch";
 import { JobBadge } from "@/components/minijob/JobBadge";
 import { SpriteIcon } from "@/components/minijob/SpriteIcon";
 import { StatCard } from "@/components/minijob/StatCard";
@@ -369,6 +370,7 @@ function StatsPage() {
 
   return (
     <main className="mx-auto max-w-lg px-4 pt-6 pb-8">
+      <InsightSwitch uiMode={settings.uiMode} />
       <div className="flex items-start justify-between gap-2">
         <h1 className="text-2xl font-extrabold tracking-tight">{t("stats.title")}</h1>
       </div>

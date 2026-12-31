@@ -2,6 +2,7 @@
 @source "../src";
 @import "tw-animate-css";
 @import "./design-styles.css";
+@import "./shell.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -347,12 +348,12 @@
 .large-text .large-pairs {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-/* Untere Navigation: Spaltenbreite nach Beschriftung, sonst wird „Einstellungen“ gekürzt. */
-.large-text nav.fixed li {
+/* Dock: Spaltenbreite nach Beschriftung, damit bei 360 px nichts gekürzt wird. */
+.large-text .dock li {
   flex: 1 1 auto;
 }
-.large-text nav.fixed a[href] {
-  font-size: 0.625rem;
+.large-text .dock a[href] {
+  font-size: 0.6875rem;
   padding-inline: 0;
 }
 
@@ -380,22 +381,19 @@
 }
 
 /*
- * Bottom nav has 6 items on a narrow mobile width. Glove/large touch rules
- * inflate every a[href] (font-size + min-height + padding), which makes
- * labels like Übersicht/Einstellungen overflow, overlap, or clip when
- * Schriftgröße=Sehr groß (root font-size 125%). Keep tall touch targets
- * but compact, truncatable labels that stay inside each column.
+ * Dock: Handschuh-/Groß-Regeln vergrößern jeden a[href]; hohe Flächen bleiben,
+ * die Beschriftung bleibt klein und in ihrer Spalte.
  */
-[data-touch="large"] nav a[href],
-[data-touch="glove"] nav a[href] {
-  font-size: 0.625rem;
+[data-touch="large"] .dock a[href],
+[data-touch="glove"] .dock a[href] {
+  font-size: 0.6875rem;
   line-height: 1.15;
   min-width: 0;
   padding-inline: 0.125rem;
   overflow: hidden;
 }
-[data-touch="large"] nav a[href] .nav-label,
-[data-touch="glove"] nav a[href] .nav-label {
+[data-touch="large"] .dock a[href] .nav-label,
+[data-touch="glove"] .dock a[href] .nav-label {
   /* Single-line ellipsis — avoid mid-word breaks like "Übersich-t". */
   white-space: nowrap;
   overflow: hidden;
@@ -406,38 +404,11 @@
   word-break: normal;
   overflow-wrap: normal;
 }
-[data-touch="large"] nav a[href] {
+[data-touch="large"] .dock a[href] {
   min-height: 2.75rem;
   padding-block: 0.5rem;
 }
-[data-touch="glove"] nav a[href] {
+[data-touch="glove"] .dock a[href] {
   min-height: 3.25rem;
   padding-block: 0.7rem;
-}
-
-/* Extra shell padding so content + FAB clear the taller glove/large bottom nav */
-[data-touch="large"] .app-shell {
-  padding-bottom: 7rem;
-}
-[data-touch="glove"] .app-shell {
-  padding-bottom: 7.75rem;
-}
-
-/* Dashboard FAB sits above bottom nav; keep main content from sitting under it */
-.app-shell main {
-  padding-bottom: 5.5rem;
-}
-[data-touch="large"] .app-shell main {
-  padding-bottom: 8.5rem;
-}
-[data-touch="glove"] .app-shell main {
-  padding-bottom: 10rem;
-}
-
-/* Raise FAB further when glove/large nav is taller (overrides Tailwind bottom-20) */
-[data-touch="large"] .dash-fab {
-  bottom: 7rem;
-}
-[data-touch="glove"] .dash-fab {
-  bottom: 8rem;
 }

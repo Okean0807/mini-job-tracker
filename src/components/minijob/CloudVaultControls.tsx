@@ -407,7 +407,7 @@ export function VaultUnlockDialog({
             {t("cloud.vault.lockedHint")}
           </DialogDescription>
         </DialogHeader>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="large-stack grid grid-cols-[auto_minmax(0,1fr)] gap-2">
           <Button
             size="sm"
             variant={mode === "passphrase" ? "default" : "outline"}

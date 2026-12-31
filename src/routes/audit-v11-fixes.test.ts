@@ -42,9 +42,11 @@ describe("v1.1 audit fixes", () => {
 
   it("C: mobile layout guards (tables, nav, tabs, FAB)", () => {
     expect(read("./datenschutz.tsx")).not.toMatch(/min-w-\[32rem\]/);
-    expect(read("./__root.tsx")).toMatch(/px-2 pb-\[env\(safe-area-inset-bottom\)\]/);
+    const shell = read("../shell.css");
+    expect(shell).toMatch(/bottom: calc\(0\.75rem \+ env\(safe-area-inset-bottom\)\)/);
+    expect(shell).toMatch(/padding: calc\(0\.5rem \+ env\(safe-area-inset-top\)\)/);
     expect(read("./einstellungen.tsx")).toMatch(/overflow-x-auto/);
-    expect(read("./index.tsx")).toMatch(/dash-fab-spacer h-36/);
+    expect(shell).toMatch(/padding-bottom: calc\(var\(--dock-clear\) \+ var\(--dock-gap\)\)/);
   });
 
   it("D: hourly-rate inputs accept cent values like 13.90", () => {

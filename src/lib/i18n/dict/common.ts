@@ -6,11 +6,9 @@ export const common: Bundle = {
     "app.name": "MiniJob Tracker",
     "app.greeting": "Guten Tag",
 
-    "nav.overview": "Übersicht",
     "nav.stats": "Statistik",
     "nav.jobs": "Jobs",
     "nav.ai": "KI",
-    "nav.settings": "Einstellungen",
 
     "action.save": "Speichern",
     "action.cancel": "Abbrechen",
@@ -105,11 +103,9 @@ export const common: Bundle = {
     "app.name": "MiniJob Tracker",
     "app.greeting": "Hello",
 
-    "nav.overview": "Overview",
     "nav.stats": "Statistics",
     "nav.jobs": "Jobs",
     "nav.ai": "AI",
-    "nav.settings": "Settings",
 
     "action.save": "Save",
     "action.cancel": "Cancel",
@@ -204,11 +200,9 @@ export const common: Bundle = {
     "app.name": "MiniJob Tracker",
     "app.greeting": "Добрый день",
 
-    "nav.overview": "Обзор",
     "nav.stats": "Статистика",
     "nav.jobs": "Работы",
     "nav.ai": "ИИ",
-    "nav.settings": "Настройки",
 
     "action.save": "Сохранить",
     "action.cancel": "Отмена",
@@ -303,11 +297,9 @@ export const common: Bundle = {
     "app.name": "MiniJob Tracker",
     "app.greeting": "İyi günler",
 
-    "nav.overview": "Genel bakış",
     "nav.stats": "İstatistik",
     "nav.jobs": "İşler",
     "nav.ai": "YZ",
-    "nav.settings": "Ayarlar",
 
     "action.save": "Kaydet",
     "action.cancel": "İptal",
@@ -402,11 +394,9 @@ export const common: Bundle = {
     "app.name": "MiniJob Tracker",
     "app.greeting": "Dzień dobry",
 
-    "nav.overview": "Przegląd",
     "nav.stats": "Statystyki",
     "nav.jobs": "Prace",
     "nav.ai": "AI",
-    "nav.settings": "Ustawienia",
 
     "action.save": "Zapisz",
     "action.cancel": "Anuluj",

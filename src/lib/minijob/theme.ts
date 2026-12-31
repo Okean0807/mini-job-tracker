@@ -25,17 +25,17 @@ export const DESIGN_STYLES: {
   {
     id: "fintech",
     light: ["#f8fafc", "#047857", "#e8eef5"],
-    dark: ["#0b1120", "#34d399", "#223049"],
+    dark: ["#080d18", "#34d399", "#223049"],
   },
   {
     id: "journal",
     light: ["#faf9f6", "#9a4629", "#efe7db"],
-    dark: ["#181615", "#e39a7b", "#38322d"],
+    dark: ["#12100f", "#e39a7b", "#38322d"],
   },
   {
     id: "bento",
-    light: ["#eceff5", "#1d4ed8", "#e1e6f0"],
-    dark: ["#0a0b10", "#8fb4ff", "#2a2e3d"],
+    light: ["#f1f3f8", "#1d4ed8", "#e1e6f0"],
+    dark: ["#08090d", "#8fb4ff", "#2a2e3d"],
   },
 ];
 

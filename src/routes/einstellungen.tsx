@@ -79,6 +79,11 @@ import {
 } from "@/lib/minijob/store";
 import { LANGUAGES, useT } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n";
+import {
+  onSettingsTabRequest,
+  requestedSettingsTab,
+  type SettingsTab,
+} from "@/lib/minijob/settings-tab";
 import { ACCENTS, designStyleOf, THEME_MODES } from "@/lib/minijob/theme";
 import { UI_MODES, isPreviewPending, previewVisibility, type Feature } from "@/lib/minijob/uimode";
 import {
@@ -122,6 +127,8 @@ function SettingsPage() {
   const [bioCapability, setBioCapability] = useState<BiometricCapability>("unsupported");
   const [previewMode, setPreviewMode] = useState<UiMode | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [tab, setTab] = useState<SettingsTab>(() => requestedSettingsTab() ?? "allgemein");
+  useEffect(() => onSettingsTabRequest(setTab), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -140,7 +147,7 @@ function SettingsPage() {
     <main className="mx-auto max-w-lg px-4 pt-6">
       <h1 className="text-2xl font-extrabold tracking-tight">{t("set.title")}</h1>
 
-      <Tabs defaultValue="allgemein" className="mt-4">
+      <Tabs value={tab} onValueChange={(value) => setTab(value as SettingsTab)} className="mt-4">
         <div className="relative">
           <TabsList className="flex w-full justify-start overflow-x-auto scroll-smooth pr-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <TabsTrigger value="allgemein" className="min-w-fit flex-1 shrink-0">

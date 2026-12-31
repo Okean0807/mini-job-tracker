@@ -4,6 +4,7 @@ AbsenceDialog.tsx (306L) [!SPLIT]: AbsenceDialog
 AiNoticeDialog.tsx (52L): AiNoticeDialog
 AnnualReportCard.tsx (255L) [!SPLIT]: AnnualReportCard
 BackupHistory.tsx (224L) [!SPLIT]: BackupHistory
+BottomDock.tsx (102L): BottomDock
 CloudVaultControls.tsx (908L) [!SPLIT]: Art9ConsentDialog, VaultSetupDialog, VaultUnlockDialog, VaultChangePassphraseDialog, VaultResetDialog +1
 ConfirmDialog.tsx (68L): ConfirmDialog
 CustomTaskDialog.tsx (88L): CustomTaskDialog
@@ -12,10 +13,12 @@ DashboardCustomizer.tsx (178L): DashboardCustomizer
 DesignStylePicker.tsx (60L): DesignStylePicker
 DocumentDialog.tsx (179L): DocumentDialog
 DurationChips.tsx (54L): DURATION_PRESETS, DurationChips
+DynamicIslandBar.tsx (141L): DynamicIslandBar
 FolderDialog.tsx (115L): FolderDialog
 GoalDialog.tsx (216L) [!SPLIT]: GoalDialog
 GoalsCard.tsx (101L): GoalsCard
 ImportDialog.tsx (236L) [!SPLIT]: ImportDialog
+InsightSwitch.tsx (42L): InsightSwitch
 InsightsCard.tsx (68L): InsightsCard
 JobBadge.tsx (24L): JobBadge
 JobDialog.tsx (750L) [!SPLIT]: JobDialog, SupplementRow
@@ -27,6 +30,7 @@ LimitCard.tsx (269L) [!SPLIT]: LimitCard
 LimitRing.tsx (53L): LimitRing
 LocalDataImport.tsx (325L) [!SPLIT]: LocalDataImportPrompt, LocalDataImportSection
 MonthCalendar.tsx (312L) [!SPLIT]: KIND_STYLE, primaryDayKind, isHolidayWorkDay, buildDayTitle, CalendarKindLegend +1
+NewEntryDialogs.tsx (54L): NewEntryDialogs
 ObjectDialog.tsx (193L): ObjectDialog
 ObjectPicker.tsx (219L) [!SPLIT]: ObjectPicker
 ObjectsCard.tsx (66L): ObjectsCard
@@ -47,15 +51,17 @@ StatCard.tsx (48L): StatCard
 StatsWeekView.tsx (420L) [!SPLIT]: StatsWeekView
 TimeAccountCard.tsx (83L): TimeAccountCard
 TodayImportantCard.tsx (155L): TodayImportantCard
+VaultUnlockHost.tsx (31L): VaultUnlockHost
 WorkCodeDialog.tsx (103L): WorkCodeDialog
 WorkCodesCard.tsx (64L): WorkCodesCard
-WorkTimer.tsx (96L): WorkTimer
+WorkTimer.tsx (67L): WorkTimer
 entry-test-harness.ts (147L): DAY, closed, setup, teardown, open +7
 planned-entries.ts (23L): localIsoDate, hasPlannedEntries
 [src/hooks]
 use-ai-availability.ts (40L): useAiAvailability
 use-auth-session.ts (49L): AuthSessionStatus, useAuthSession
 use-mobile.tsx (20L): useIsMobile
+use-timer-now.ts (16L): useTimerNow
 [src/integrations/lovable]
 index.ts (39L): lovable
 [src/integrations/supabase]
@@ -92,15 +98,15 @@ pwa.ts (38L): registerServiceWorker
 utils.ts (7L): cn
 [src/lib/i18n]
 core.ts (41L): LANGUAGES, LOCALES, detectLanguage, mergeBundles
-index.ts (106L): LANGUAGES, LOCALES, detectLanguage, Lang, tl +5
+index.ts (108L): LANGUAGES, LOCALES, detectLanguage, Lang, tl +5
 [src/lib/i18n/dict]
 a11y.ts (256L) [!SPLIT]: a11y
 annual.ts (171L): annual
 assistant.ts (222L) [!SPLIT]: assistant
 cloud-e2e.ts (378L) [!SPLIT]: cloudE2eDict
 cloud-history.ts (124L): cloudHistoryDict
-common.ts (501L) [!SPLIT]: common
-dashboard.ts (501L) [!SPLIT]: dashboard
+common.ts (491L) [!SPLIT]: common
+dashboard.ts (496L) [!SPLIT]: dashboard
 design-style.ts (56L): designStyleDict
 docs.ts (341L) [!SPLIT]: docsDict
 entry.ts (356L) [!SPLIT]: entry
@@ -113,6 +119,7 @@ orders.ts (241L) [!SPLIT]: ordersDict
 reports.ts (648L) [!SPLIT]: reports
 settings.ts (881L) [!SPLIT]: settingsDict
 share-confirm.ts (65L): shareConfirmDict
+shell.ts (116L): shellDict
 v1-legal.ts (176L): v1LegalDict
 v2.ts (723L) [!SPLIT]: v2
 widgets.ts (151L): widgets
@@ -141,7 +148,7 @@ calc.ts (290L) [!SPLIT]: toMinutes, shiftHours, nightHours, weekday, shiftBreakd
 catalog.ts (285L) [!SPLIT]: normalizeCatalogText, normalizeWorkCode, normalizeTaskCompare, isBuiltinWorkCode, builtinWorkCodes +11
 cloud-cas.ts (170L): nextToken, sameInstant, casWrite, resolvePendingWrite
 cloud-snapshots.ts (186L): MAX_SNAPSHOTS, AUTO_SNAPSHOT_INTERVAL_MS, getSnapshotListState, useSnapshotListState, resetSnapshotList +9
-cloud.ts (2559L) [!SPLIT]: isValidPayload, META_KEY_BASE, SYNC_TIMEOUT_MS, metaForUser, markWizardPendingFirstSync +40
+cloud.ts (2564L) [!SPLIT]: isValidPayload, META_KEY_BASE, SYNC_TIMEOUT_MS, metaForUser, markWizardPendingFirstSync +40
 cross-tab-merge.ts (206L) [!SPLIT]: CROSS_TAB_COLLECTIONS, stableEqual, mergeAppData
 csv.ts (260L) [!SPLIT]: csvHeaders, csvTemplate, neutralizeCsvFormula, stripCsvFormulaGuard, parseCsv +4
 dashboard.ts (141L): WIDGET_IDS, WIDGET_LABEL_KEY, DEFAULT_DASHBOARD, LAYOUT_PRESETS, presetConfig +5
@@ -168,6 +175,7 @@ import-file-kind.ts (19L): MAX_IMPORT_BYTES, importFileKind
 import-offers.ts (121L): readImportDecision, writeImportDecision, markLegacyConsumed, isLegacyConsumed, legacyConsumedBy +4
 industry-minimum-wage.ts (204L) [!SPLIT]: INDUSTRY_MINIMUM_WAGE_SECTORS, findIndustrySector, findIndustryGroup, industryMinimumWageFor, bindingMinimumWageFor
 insights.ts (66L): buildInsights, averageDayHours
+island-status.ts (16L): islandStatus
 iso-week.ts (98L): isoWeekOf, isoWeekStart, isoWeekEnd, isoWeeksInYear, isValidIsoWeek +4
 json-backup-import.ts (22L): importJsonBackupFile
 json-import-toast.ts (16L): importJsonBackupWithToast
@@ -197,6 +205,7 @@ retro-impact.ts (197L): retroImpact, absenceRangeChange, needsRetroConfirmation
 rounding.ts (10L): roundMoney, roundHours
 schedule.ts (178L): jobsPlannedOn, generateFixedMonth, absenceDraftForDate, generateAbsence, absenceDayTimes +2
 service.ts (480L) [!SPLIT]: context, upsertShift, addShift, persistDialogShift, updateShift +48
+settings-tab.ts (27L): requestSettingsTab, requestedSettingsTab, onSettingsTabRequest
 share-target.ts (31L): SHARE_TARGET_PATH, SHARE_CACHE, SHARE_KEY, SHARE_MAX_BYTES, SHARE_PARAM +2
 shift-kind-style.ts (70L): KIND_ORDER, KIND_STYLE, getEntryIndicatorClass
 sick-confirmation.ts (221L) [!SPLIT]: SICK_RULE_CONTINUOUS, sickRuleForSave, sickMonthSignature, sanitizeSickConfirmations, sanitizeLapsedMonths +6
@@ -206,10 +215,10 @@ stats-charts.ts (151L): daysInCalendarMonth, buildDailyMonthSeries, dailyChartTi
 stats-legal.ts (57L): statsLegalYearUsage, withLegalYearLimit
 stats-week.ts (331L) [!SPLIT]: initialWeekForMonth, plannedRange, buildWeekStats, buildWeekComparison, roundPercent +3
 storage-scope.ts (158L): GUEST_SCOPE, DEMO_SCOPE, userScope, ACTIVE_SCOPE_POINTER_KEY, LEGACY_KEYS +13
-store.ts (1052L) [!SPLIT]: STORAGE_KEY_BASE, getActiveScope, getActiveScopeOwner, onScopeChange, getScopeGeneration +54
+store.ts (1064L) [!SPLIT]: STORAGE_KEY_BASE, getActiveScope, getActiveScopeOwner, onScopeChange, getScopeGeneration +56
 sync-action-error.ts (34L): localizedCryptoError, syncActionErrorMessage
 theme.ts (91L): ACCENTS, THEME_MODES, DESIGN_STYLES, DEFAULT_DESIGN_STYLE, designStyleOf +3
-types.ts (572L) [!SPLIT]: Lang, EMPLOYMENT_TYPES, DEFAULT_SUPPLEMENTS, EMPTY_WEEK, DEFAULT_NOTIFICATIONS +6
+types.ts (575L) [!SPLIT]: Lang, EMPLOYMENT_TYPES, DEFAULT_SUPPLEMENTS, EMPTY_WEEK, DEFAULT_NOTIFICATIONS +6
 uimode.ts (81L): visible, UI_MODES, PREVIEW_FEATURES, featuresForMode, previewVisibility +1
 voice.ts (312L) [!SPLIT]: voiceSupported, listenOnce, parseVoice
 wage-compliance.ts (88L): checkShiftWage, checkShiftWageFromRate, findWageViolations, defaultRateBelowMinimum
@@ -217,6 +226,7 @@ week-plan.ts (57L): weekForDate, absencePlanDay
 wizard-flow.ts (146L): WIZARD_STEPS, WIZARD_STEP_COUNT, WIZARD_STEP_INDEX, isPersonalizedStep, workModeFollowsCloud +6
 work-mode.ts (50L): isEmployeeMinijobMode, workModeAppliesMinijobLimit, jobsApplyMinijobLimit, primaryWorkMode, resolvePayType
 work-objects.ts (293L) [!SPLIT]: resolveEntryDate, applyObjectToFormFields, objectAddressPreview, withEntryDate, normalizeCompareValue +9
+work-timer.ts (58L): timerJob, timerBreakMinutes, timerWorkedSeconds, timerEarnings, finishTimer
 worklog.ts (213L) [!SPLIT]: CLEANING_TASKS, templateValue, taskLabel, taskListLabel, compressPhoto +3
 xlsx-export.ts (26L): createXlsxBook, createXlsxSheet, appendXlsxSheet, writeXlsx
 [src/lib/minijob/crypto]
@@ -238,17 +248,17 @@ router.tsx (17L): getRouter
 server.ts (69L): default
 start.ts (34L): startInstance
 [src/routes]
-__root.tsx (357L) [!SPLIT]: Route
+__root.tsx (312L) [!SPLIT]: Route
 assistent.tsx (468L) [!SPLIT]: Route
 datenschutz.tsx (509L) [!SPLIT]: Route
-dokumente.tsx (572L) [!SPLIT]: Route
-einstellungen.tsx (1566L) [!SPLIT]: Route, SyncStatusRow
+dokumente.tsx (574L) [!SPLIT]: Route
+einstellungen.tsx (1573L) [!SPLIT]: Route, SyncStatusRow
 impressum.tsx (74L): Route
-index.tsx (531L) [!SPLIT]: Route
+index.tsx (518L) [!SPLIT]: Route
 jobs.tsx (326L) [!SPLIT]: Route
 ki-hinweise.tsx (104L): Route
 rechtliches.tsx (24L): Route
-statistik.tsx (975L) [!SPLIT]: Route
+statistik.tsx (977L) [!SPLIT]: Route
 [supabase/functions/delete-account]
 handler.ts (227L) [!SPLIT]: BUCKET, LIST_PAGE_SIZE, REMOVE_BATCH_SIZE, MAX_FOLDER_DEPTH, corsHeaders +5
 [supabase/functions/upload-document]

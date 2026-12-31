@@ -42,6 +42,7 @@ import {
   openGeneratedDocument,
   type GeneratedDocument,
 } from "@/lib/minijob/generated-docs";
+import { InsightSwitch } from "@/components/minijob/InsightSwitch";
 import { onScopeChange, useAppData } from "@/lib/minijob/store";
 
 export const Route = createFileRoute("/dokumente")({
@@ -71,7 +72,7 @@ type HubItem = { kind: "upload"; doc: DocumentRow } | { kind: "generated"; doc: 
 
 function DocumentsPage() {
   const { t } = useT();
-  const { jobs } = useAppData();
+  const { jobs, settings } = useAppData();
   const { status: authStatus, session } = useAuthSession();
   const [docs, setDocs] = useState<DocumentRow[]>([]);
   const [generated, setGenerated] = useState<GeneratedDocument[]>([]);
@@ -243,6 +244,7 @@ function DocumentsPage() {
 
   return (
     <main className="mx-auto max-w-lg px-4 pt-6">
+      <InsightSwitch uiMode={settings.uiMode} />
       <h1 className="text-2xl font-extrabold tracking-tight">{t("doc.pageTitle")}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{t("doc.subtitle")}</p>
 

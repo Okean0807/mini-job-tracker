@@ -20,7 +20,7 @@
 :root[data-design-style="fintech"] {
   --style-accent: #047857;
   --radius: 0.75rem;
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.06);
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 14px 30px -22px rgb(15 23 42 / 0.28);
 }
 :root[data-design-style="fintech"] body {
   font-variant-numeric: tabular-nums;
@@ -40,7 +40,7 @@
   --accent-foreground: #451a03;
   --destructive: #b91c1c;
   --destructive-foreground: #ffffff;
-  --border: #e2e8f0;
+  --border: rgb(15 23 42 / 0.09);
   --input: #cbd5e1;
 }
 :root[data-design-style="fintech"]:is([data-accent="teal"], :not([data-accent])) {
@@ -55,11 +55,11 @@
   --style-accent: #34d399;
 }
 :root.dark[data-design-style="fintech"]:not(.high-contrast) {
-  --background: #0b1120;
+  --background: #080d18;
   --foreground: #e6edf6;
-  --card: #131c2e;
+  --card: #121a2b;
   --card-foreground: #e6edf6;
-  --popover: #131c2e;
+  --popover: #121a2b;
   --popover-foreground: #e6edf6;
   --secondary: #223049;
   --secondary-foreground: #e6edf6;
@@ -69,7 +69,7 @@
   --accent-foreground: #fef3c7;
   --destructive: #f87171;
   --destructive-foreground: #2a0a0a;
-  --border: #26334d;
+  --border: rgb(255 255 255 / 0.08);
   --input: #3a4a68;
 }
 :root.dark[data-design-style="fintech"]:is([data-accent="teal"], :not([data-accent])) {
@@ -106,7 +106,7 @@
   --accent-foreground: #3b2606;
   --destructive: #9f2d23;
   --destructive-foreground: #ffffff;
-  --border: #e6ddcf;
+  --border: rgb(92 58 33 / 0.13);
   --input: #d6c9b6;
 }
 :root[data-design-style="journal"]:is([data-accent="teal"], :not([data-accent])) {
@@ -125,11 +125,11 @@
   --limit-over: #e58570;
 }
 :root.dark[data-design-style="journal"]:not(.high-contrast) {
-  --background: #181615;
+  --background: #12100f;
   --foreground: #efe8df;
-  --card: #221f1d;
+  --card: #1f1c1a;
   --card-foreground: #efe8df;
-  --popover: #221f1d;
+  --popover: #1f1c1a;
   --popover-foreground: #efe8df;
   --secondary: #38322d;
   --secondary-foreground: #efe8df;
@@ -139,7 +139,7 @@
   --accent-foreground: #fbe9c8;
   --destructive: #ee9385;
   --destructive-foreground: #2c0b06;
-  --border: #3a3430;
+  --border: rgb(255 255 255 / 0.08);
   --input: #51483f;
 }
 :root.dark[data-design-style="journal"]:is([data-accent="teal"], :not([data-accent])) {
@@ -155,10 +155,10 @@
 :root[data-design-style="bento"] {
   --style-accent: #1d4ed8;
   --radius: 1.4rem;
-  --shadow-card: 0 2px 0 rgb(18 19 26 / 0.05);
+  --shadow-card: 0 1px 2px rgb(18 19 26 / 0.04), 0 18px 34px -24px rgb(18 19 26 / 0.32);
 }
 :root[data-design-style="bento"]:not(.high-contrast) {
-  --background: #eceff5;
+  --background: #f1f3f8;
   --foreground: #12131a;
   --card: #ffffff;
   --card-foreground: #12131a;
@@ -172,7 +172,7 @@
   --accent-foreground: #3a2503;
   --destructive: #b4232c;
   --destructive-foreground: #ffffff;
-  --border: #d3d9e6;
+  --border: rgb(18 19 26 / 0.09);
   --input: #bcc5d6;
 }
 :root[data-design-style="bento"]:is([data-accent="teal"], :not([data-accent])) {
@@ -187,11 +187,11 @@
   --style-accent: #8fb4ff;
 }
 :root.dark[data-design-style="bento"]:not(.high-contrast) {
-  --background: #0a0b10;
+  --background: #08090d;
   --foreground: #f1f3f9;
-  --card: #181a23;
+  --card: #161821;
   --card-foreground: #f1f3f9;
-  --popover: #181a23;
+  --popover: #161821;
   --popover-foreground: #f1f3f9;
   --secondary: #2a2e3d;
   --secondary-foreground: #f1f3f9;
@@ -201,7 +201,7 @@
   --accent-foreground: #ffedc7;
   --destructive: #ff8a8a;
   --destructive-foreground: #330508;
-  --border: #2c3040;
+  --border: rgb(255 255 255 / 0.08);
   --input: #434a60;
 }
 :root.dark[data-design-style="bento"]:is([data-accent="teal"], :not([data-accent])) {
@@ -211,6 +211,11 @@
   --ring: #8fb4ff;
   --chart-1: #8fb4ff;
   --gradient-primary: linear-gradient(135deg, #8fb4ff, #b9d0ff);
+}
+
+/* Obsidian Velvet: feine Lichtkante oben, weiche Tiefe darunter */
+:root.dark[data-design-style]:not(.high-contrast) {
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 20px 36px -28px rgb(0 0 0 / 0.9);
 }
 
 /* Limit-Balken: grün -> bernstein -> koralle */
