@@ -456,7 +456,10 @@ export interface Settings {
 export interface RunningTimer {
   jobId?: string;
   startedAt: number;
+  /** Abgeschlossene Pausen; Bruchteile möglich, gerundet wird erst beim Speichern. */
   breakMinutes: number;
+  /** Beginn der laufenden Pause. */
+  pausedAt?: number;
 }
 
 export interface AppData {

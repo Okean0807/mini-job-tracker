@@ -151,8 +151,8 @@ describe("Dashboard-Verdrahtung (index.tsx)", () => {
     join(dirname(fileURLToPath(import.meta.url)), "../../routes/index.tsx"),
     "utf8",
   );
-  it("ShiftList bekommt history={shifts} (innerhalb des eigenen Elements)", () => {
-    const lists = jsxElement(src, "ShiftList");
+  it("MonthEntries (enthält ShiftList) bekommt history={shifts} (innerhalb des eigenen Elements)", () => {
+    const lists = jsxElement(src, "MonthEntries");
     expect(lists).toHaveLength(1);
     expect(lists[0]).toMatch(/\bhistory=\{shifts\}/);
     expect(lists[0]).not.toMatch(/<ShiftDialog/);
@@ -162,10 +162,10 @@ describe("Dashboard-Verdrahtung (index.tsx)", () => {
     expect(dialogs).toHaveLength(1);
     expect(dialogs[0]).toMatch(/\bhistory=\{shifts\}/);
   });
-  it("jsxElement erkennt ein fehlendes history im ShiftList-Element (Selbsttest M144-10)", () => {
-    const mutated = src.replace(/(<ShiftList\b[\s\S]*?)\s*history=\{shifts\}/, "$1");
+  it("jsxElement erkennt ein fehlendes history im MonthEntries-Element (Selbsttest M144-10)", () => {
+    const mutated = src.replace(/(<MonthEntries\b[\s\S]*?)\s*history=\{shifts\}/, "$1");
     expect(mutated).not.toBe(src);
-    expect(jsxElement(mutated, "ShiftList")[0]).not.toMatch(/\bhistory=\{shifts\}/);
+    expect(jsxElement(mutated, "MonthEntries")[0]).not.toMatch(/\bhistory=\{shifts\}/);
   });
   it("MonthCalendar bekommt alle shifts", () => {
     expect(src).toMatch(/<MonthCalendar[\s\S]*?shifts=\{shifts\}/);

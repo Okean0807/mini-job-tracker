@@ -44,6 +44,8 @@ interface MonthCalendarProps {
   resolve: (shift: Shift) => ResolveOptions;
   onChangeMonth: (year: number, month: number) => void;
   onSelectDay: (date: string) => void;
+  /** Tag, nach dem die Liste gerade gefiltert ist. */
+  selectedDate?: string | null;
 }
 
 /** Primary kind for day cell styling — first in KIND_ORDER that appears. */
@@ -136,6 +138,7 @@ export function MonthCalendar({
   resolve,
   onChangeMonth,
   onSelectDay,
+  selectedDate,
 }: MonthCalendarProps) {
   const { t } = useT();
   const weekdays = weekdayNames(undefined, "short");
@@ -233,6 +236,7 @@ export function MonthCalendar({
               data-holiday={feiertag ? "1" : undefined}
               data-holiday-work={holidayAndWork ? "1" : undefined}
               data-pay-notice={notice}
+              aria-pressed={dayShifts.length ? iso === selectedDate : undefined}
               onClick={() => onSelectDay(iso)}
               style={
                 jobAccent
@@ -252,6 +256,7 @@ export function MonthCalendar({
                   "border-violet-500/40 bg-violet-500/10 text-violet-800 dark:text-violet-200",
                 holidayAndWork && "border-violet-500/50 ring-1 ring-violet-500/30",
                 iso === today && !dayShifts.length && "border-primary text-primary",
+                iso === selectedDate && "ring-2 ring-primary ring-offset-1 ring-offset-background",
               )}
             >
               <span className="flex items-center gap-0.5">

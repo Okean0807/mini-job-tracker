@@ -10,7 +10,8 @@ import { describe, expect, it } from "vitest";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, "assistent.tsx"), "utf8");
-const rootSrc = readFileSync(join(here, "__root.tsx"), "utf8");
+const component = (name: string) =>
+  readFileSync(join(here, `../components/minijob/${name}.tsx`), "utf8");
 const kiSrc = readFileSync(join(here, "ki-hinweise.tsx"), "utf8");
 
 function block(from: string, to?: string): string {
@@ -59,9 +60,9 @@ describe("/assistent while the AI is off", () => {
 });
 
 describe("navigation and legal page", () => {
-  it("BottomNav filters the AI entry through the server-confirmed availability", () => {
-    const start = rootSrc.indexOf("function BottomNav");
-    const fn = rootSrc.slice(start, rootSrc.indexOf("\n}\n", start) + 3);
+  it("InsightHeader filters the AI entry through the server-confirmed availability", () => {
+    expect(component("BottomDock")).not.toMatch(/assistent/);
+    const fn = component("InsightHeader");
     expect(fn).toMatch(/useAiAvailability\(\)/);
     expect(fn).toMatch(/isNavItemAvailable\(n\.to, aiAvailability\)/);
   });

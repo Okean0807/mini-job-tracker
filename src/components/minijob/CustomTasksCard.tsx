@@ -2,6 +2,7 @@ import { ClipboardList, Plus } from "lucide-react";
 import { useState } from "react";
 
 import { CustomTaskDialog } from "@/components/minijob/CustomTaskDialog";
+import { CollapsibleCard } from "@/components/minijob/CollapsibleCard";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n";
 
@@ -21,27 +22,21 @@ export function CustomTasksCard({ tasks }: { tasks: string[] }) {
   }
 
   return (
-    <section
-      className="rounded-2xl border bg-card p-4 shadow-card"
-      aria-label={t("worklog.myTasks")}
+    <CollapsibleCard
+      title={t("worklog.myTasks")}
+      summary={tasks.length > 0 ? String(tasks.length) : null}
+      icon={<ClipboardList className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
     >
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          {t("worklog.myTasks")}
-        </span>
-        <ClipboardList className="size-4 text-muted-foreground" />
-      </div>
-
       {tasks.length === 0 ? (
-        <p className="mt-3 text-sm text-muted-foreground">{t("worklog.myTasksEmpty")}</p>
+        <p className="text-sm text-muted-foreground">{t("worklog.myTasksEmpty")}</p>
       ) : (
-        <ul className="mt-3 space-y-2">
+        <ul className="divide-y">
           {tasks.map((item) => (
             <li key={item}>
               <button
                 type="button"
                 onClick={() => openEdit(item)}
-                className="w-full rounded-xl border bg-background px-3 py-2 text-left hover:bg-muted/50"
+                className="min-h-11 w-full px-1 py-2.5 text-left hover:bg-muted/50"
               >
                 <p className="truncate text-sm font-medium">{item}</p>
               </button>
@@ -55,6 +50,6 @@ export function CustomTasksCard({ tasks }: { tasks: string[] }) {
       </Button>
 
       <CustomTaskDialog open={open} onOpenChange={setOpen} item={editing} />
-    </section>
+    </CollapsibleCard>
   );
 }

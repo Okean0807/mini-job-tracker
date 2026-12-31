@@ -48,6 +48,8 @@ import {
 import { DurationChips } from "./DurationChips";
 import { ObjectPicker } from "./ObjectPicker";
 import { PauseChips } from "./PauseChips";
+import { TimeTemplateChips } from "./TimeTemplateChips";
+import { useSheetDrag } from "@/hooks/use-sheet-drag";
 import { formatDate, formatEuro, isoDate, shiftBreakdown } from "@/lib/minijob/calc";
 import {
   extrasSummaryParts,
@@ -75,6 +77,8 @@ import {
   validateEntry,
   type EntryIssue,
 } from "@/lib/minijob/entry-validate";
+import { isSickPayEstimateEnabled } from "@/lib/minijob/feature-flags";
+import { timeTemplates, type TimeTemplate } from "@/lib/minijob/time-templates";
 import { adjacentExplicitSickCase, shiftPayroll } from "@/lib/minijob/payroll";
 import { confirmedSickMonths, sickRuleForSave } from "@/lib/minijob/sick-confirmation";
 import { absenceDayTimes } from "@/lib/minijob/schedule";
@@ -148,6 +152,7 @@ interface ShiftDialogProps {
   onRequestAbsence?: (kind: "urlaub" | "krank" | "frei" | "sonstige", date: string) => void;
 }
 
+/** Erste Reihe des Umschalters: Arbeit, Urlaub, Krank; darunter die selteneren Arten. */
 const KINDS: ShiftKind[] = ["arbeit", "urlaub", "krank", "feiertag", "frei", "sonstige"];
 
 function formatEntryDate(iso: string, locale: string): string {
@@ -679,6 +684,11 @@ export function ShiftDialog({
     [jobId, resolvedShiftId],
   );
 
+  const recentTimes = useMemo(
+    () => (isEditing ? [] : timeTemplates(getData().shifts, jobId)),
+    [isEditing, jobId],
+  );
+
   // A4: Werte des letzten Eintrags – nur für neue Einträge und nur auf ausdrückliches Tippen.
   const repeatValues = useMemo(
     () =>
@@ -781,6 +791,15 @@ export function ShiftDialog({
       if (applied.end !== null) delete next.end;
       return next;
     });
+  }
+
+  function applyTimes(template: TimeTemplate) {
+    setFieldError({});
+    setStartTouched(true);
+    setEndTouched(true);
+    onStartChange(template.start);
+    onEndChange(template.end);
+    setBreakMinutes(String(template.breakMinutes));
   }
 
   /**
@@ -1128,6 +1147,10 @@ export function ShiftDialog({
     minute: t("entry.minutesShort"),
   });
   const breakValue = Math.max(0, Number(breakMinutes) || 0);
+  const saveAmount =
+    isWork && timesComplete && validation.errors.length === 0 && preview.total > 0
+      ? ` · +${formatEuro(preview.total, locale)}`
+      : "";
   const extrasSummary = extrasSummaryParts(
     {
       photos: photos.length,
@@ -1235,6 +1258,9 @@ export function ShiftDialog({
     setResetNonce((n) => n + 1);
   }
 
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const dragHandlers = useSheetDrag(sheetRef, () => onOpenChange(false));
+
   function bumpBreak(delta: number) {
     setBreakMinutes(String(Math.max(0, breakValue + delta)));
   }
@@ -1317,16 +1343,27 @@ export function ShiftDialog({
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
-          className="left-0 top-0 flex h-[100dvh] max-h-[100dvh] w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:left-[50%] sm:top-[50%] sm:h-[min(92dvh,840px)] sm:max-w-md sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-2xl [&>button]:hidden"
+          ref={sheetRef}
+          data-sheet
+          className="bottom-0 left-0 top-auto flex max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top))] w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-t-3xl border-x-0 border-b-0 p-0 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom data-[state=closed]:zoom-out-100 data-[state=open]:zoom-in-100 sm:bottom-auto sm:left-[50%] sm:top-[50%] sm:max-h-[min(92dvh,840px)] sm:max-w-md sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-2xl sm:border [&>button]:hidden"
           data-testid="shift-dialog"
           data-mode={isEditing ? "edit" : "new"}
           data-shift-id={resolvedShiftId || undefined}
           data-work={isWork ? "1" : "0"}
         >
+          <div
+            aria-hidden
+            data-draft-ignore
+            data-testid="sheet-handle"
+            className="flex shrink-0 cursor-grab touch-none justify-center pb-1 pt-2.5 sm:hidden"
+            {...dragHandlers}
+          >
+            <span className="h-1.5 w-11 rounded-full bg-muted-foreground/40" />
+          </div>
           <header
             data-draft-ignore
             data-testid="entry-header"
-            className="flex shrink-0 items-center gap-1 border-b bg-background px-1 pb-1.5 pt-[max(0.125rem,env(safe-area-inset-top))]"
+            className="flex shrink-0 items-center gap-1 border-b px-1 pb-1.5 sm:pt-1.5"
           >
             <button
               type="button"
@@ -1350,7 +1387,7 @@ export function ShiftDialog({
 
           <div
             data-testid="entry-editor-scroll"
-            className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-4 pb-4 pt-3"
+            className="min-h-0 flex-auto space-y-5 overflow-y-auto overscroll-contain px-4 pb-4 pt-3"
             onInputCapture={markTouched}
             onChangeCapture={markTouched}
             onClickCapture={markTouched}
@@ -1373,6 +1410,46 @@ export function ShiftDialog({
                 </Button>
               </div>
             ) : null}
+            <section>
+              <div
+                className="large-pairs grid grid-cols-3 gap-1 rounded-2xl bg-muted p-1"
+                role="group"
+                aria-label={t("label.kind")}
+              >
+                {KINDS.map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    data-kind={k}
+                    aria-pressed={kind === k}
+                    onClick={() => selectKind(k)}
+                    className={cn(
+                      "h-11 min-w-0 rounded-xl px-1 text-sm",
+                      kind === k
+                        ? "bg-primary font-semibold text-primary-foreground shadow-sm"
+                        : "font-medium text-foreground",
+                    )}
+                  >
+                    {t("kind." + k)}
+                  </button>
+                ))}
+              </div>
+              {absenceRangeKind && onRequestAbsence && !isEditing ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  data-testid="entry-absence-range"
+                  className="mt-1 h-11 px-3 text-primary"
+                  onClick={() => {
+                    onRequestAbsence(absenceRangeKind, entryDate);
+                    onOpenChange(false);
+                  }}
+                >
+                  <CalendarDays className="size-4" aria-hidden /> {t("absence.newTitle")}
+                </Button>
+              ) : null}
+            </section>
+
             <div className="space-y-3">
               <label className="relative flex min-h-11 items-center gap-3 rounded-xl bg-card px-3 py-2">
                 <CalendarDays className="size-5 shrink-0 text-primary" aria-hidden />
@@ -1450,45 +1527,6 @@ export function ShiftDialog({
               ) : null}
             </div>
 
-            <section>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {t("label.kind")}
-              </p>
-              <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("label.kind")}>
-                {KINDS.map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    data-kind={k}
-                    aria-pressed={kind === k}
-                    onClick={() => selectKind(k)}
-                    className={cn(
-                      "h-11 rounded-xl px-2 text-sm font-medium",
-                      kind === k
-                        ? "bg-primary/20 text-foreground ring-1 ring-primary"
-                        : "bg-card text-muted-foreground",
-                    )}
-                  >
-                    {t("kind." + k)}
-                  </button>
-                ))}
-              </div>
-              {absenceRangeKind && onRequestAbsence && !isEditing ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  data-testid="entry-absence-range"
-                  className="mt-1 h-11 px-3 text-primary"
-                  onClick={() => {
-                    onRequestAbsence(absenceRangeKind, entryDate);
-                    onOpenChange(false);
-                  }}
-                >
-                  <CalendarDays className="size-4" aria-hidden /> {t("absence.newTitle")}
-                </Button>
-              ) : null}
-            </section>
-
             {holiday ? (
               <div
                 className="rounded-2xl border border-violet-500/30 bg-violet-500/10 p-3 text-sm text-violet-950 dark:text-violet-100"
@@ -1523,6 +1561,14 @@ export function ShiftDialog({
                   <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     {t("entry.workTime")}
                   </p>
+                  <TimeTemplateChips
+                    templates={recentTimes}
+                    start={start}
+                    end={end}
+                    breakMinutes={breakValue}
+                    onSelect={applyTimes}
+                    t={t}
+                  />
                   <div className="overflow-hidden rounded-2xl bg-card">
                     <div className="grid grid-cols-2 divide-x divide-border/70">
                       <div className="px-3 pb-1.5 pt-2">
@@ -2158,21 +2204,20 @@ export function ShiftDialog({
                   <span className="text-muted-foreground">{t("shift.duration")}</span>
                   <span className="font-semibold tabular-nums">{durationText}</span>
                 </div>
-                {absencePreview.estimateSuppressed ? (
+                <div className="mt-1 flex justify-between">
+                  <span className="text-muted-foreground">{t("label.earnings")}</span>
+                  <span className="font-semibold tabular-nums" data-testid="entry-absence-earnings">
+                    {formatEuro(preview.total, locale)}
+                  </span>
+                </div>
+                {kind === "krank" && !isSickPayEstimateEnabled() ? (
                   <p
                     className="mt-1 text-xs text-muted-foreground"
                     data-testid="entry-sick-no-estimate"
                   >
                     {t("sick.noEstimate")}
                   </p>
-                ) : (
-                  <div className="mt-1 flex justify-between">
-                    <span className="text-muted-foreground">{t("label.earnings")}</span>
-                    <span className="font-semibold tabular-nums">
-                      {formatEuro(preview.total, locale)}
-                    </span>
-                  </div>
-                )}
+                ) : null}
                 {absencePreview.notice ? (
                   <p
                     className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400"
@@ -2451,7 +2496,7 @@ export function ShiftDialog({
 
           <div
             data-draft-ignore
-            className="shrink-0 grid gap-2 border-t bg-background px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+            className="grid shrink-0 gap-2 border-t px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
           >
             {/* B5: nur für neue Arbeitseinträge; Bearbeiten und Abwesenheiten behalten den
                 bisherigen Ablauf. */}
@@ -2466,11 +2511,11 @@ export function ShiftDialog({
                 {t("entry.saveAndNew")}
               </Button>
             ) : null}
-            <div className="flex gap-2">
+            <div className="large-stack grid grid-cols-[auto_minmax(0,1fr)] gap-2">
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 flex-1"
+                className="h-12"
                 onClick={() => onOpenChange(false)}
               >
                 {t("action.cancel")}
@@ -2478,10 +2523,11 @@ export function ShiftDialog({
               <Button
                 type="button"
                 data-testid="entry-save"
-                className="h-11 flex-1"
+                className="h-12 text-base font-semibold tabular-nums"
                 onClick={() => save()}
               >
                 {t("action.save")}
+                {saveAmount}
               </Button>
             </div>
           </div>

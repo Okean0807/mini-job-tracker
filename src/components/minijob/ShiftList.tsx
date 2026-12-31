@@ -32,7 +32,7 @@ export function ShiftList({ shifts, jobs, resolve, onSelect, history }: ShiftLis
   }
 
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card">
       {shifts.map((s) => {
         const options = resolve(s);
         const b = shiftBreakdown(s, options);
@@ -47,7 +47,7 @@ export function ShiftList({ shifts, jobs, resolve, onSelect, history }: ShiftLis
             <button
               type="button"
               onClick={() => onSelect(s)}
-              className="flex w-full items-center justify-between gap-3 rounded-2xl border bg-card p-4 text-left shadow-card transition-colors hover:bg-muted/60"
+              className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/60"
             >
               <span
                 className={cn("h-10 w-1.5 shrink-0 rounded-full", getEntryIndicatorClass(s.kind))}

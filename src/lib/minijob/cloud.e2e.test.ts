@@ -400,6 +400,27 @@ describe("T-45 E2E + Art. 9 DSGVO cloud integration", () => {
     expect(idbB.size()).toBe(1);
   });
 
+  it("Neuladen ohne gespeicherten Schlüssel: Einwilligung bleibt bekannt, Tresor gilt als gesperrt", async () => {
+    const first = await loadCloud(createMemoryIdb());
+    first.initCloudSync();
+    await settle();
+    await first.grantCloudConsent({ policyText: "consent-text", locale: "de" });
+    const { vaultId } = await first.setupCloudVault({ passphrase: PASS, optIn: false });
+    await first.backupNow();
+
+    const reloaded = await loadCloud(createMemoryIdb());
+    reloaded.initCloudSync();
+    expect(reloaded.getSyncState()).toMatchObject({ consentStatus: "granted", vaultId });
+    await vi.waitFor(() =>
+      expect(reloaded.getSyncState()).toMatchObject({
+        status: "locked",
+        signedIn: true,
+        consentStatus: "granted",
+        vaultUnlocked: false,
+      }),
+    );
+  });
+
   it("two-device withdrawal: Device B offline -> Device A withdraws -> Device B gets 42501, stops sync, wipes keyStore, no data resurrection", async () => {
     const idbB = createMemoryIdb();
     const deviceB = await loadCloud(idbB);

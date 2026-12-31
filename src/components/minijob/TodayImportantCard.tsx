@@ -27,6 +27,7 @@ export function TodayImportantCard({
   yearUsage,
   limitFlags,
   onNewEntry,
+  compact = false,
 }: {
   shifts: Shift[];
   jobs: Job[];
@@ -41,6 +42,8 @@ export function TodayImportantCard({
    */
   limitFlags?: { month: boolean; year: boolean };
   onNewEntry: () => void;
+  /** Kein eigener Knopf (das Dock hat „+“); ohne offene Punkte nur eine Zeile. */
+  compact?: boolean;
 }) {
   const { t } = useT();
   const today = isoDate(new Date());
@@ -86,6 +89,20 @@ export function TodayImportantCard({
     !hasPlannedToday &&
     wageViolations.length === 0 &&
     needsEmploymentType.length === 0;
+
+  if (compact && isClear && open <= 0.005) {
+    return (
+      <p className="flex items-center gap-2 px-1 text-sm text-muted-foreground">
+        <CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden />
+        <span>
+          {t("dash.todayWorked")}:{" "}
+          <span className="font-semibold text-foreground tabular-nums">
+            {formatHours(todayHours)}
+          </span>
+        </span>
+      </p>
+    );
+  }
 
   return (
     <section className="col-span-2 rounded-2xl border bg-card p-4 shadow-card" aria-labelledby="today-important-title">
@@ -142,9 +159,11 @@ export function TodayImportantCard({
         ) : null}
       </div>
 
-      <Button type="button" size="sm" className="mt-3 min-h-11 w-full" onClick={onNewEntry}>
-        <Plus className="size-4" />{t("dash.newEntry")}
-      </Button>
+      {compact ? null : (
+        <Button type="button" size="sm" className="mt-3 min-h-11 w-full" onClick={onNewEntry}>
+          <Plus className="size-4" />{t("dash.newEntry")}
+        </Button>
+      )}
     </section>
   );
 }

@@ -240,16 +240,16 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
 
         <Tabs defaultValue="basis">
           <TabsList className="h-auto w-full flex-wrap justify-stretch gap-1">
-            <TabsTrigger value="basis" className="min-w-0 flex-1 whitespace-normal px-2">
+            <TabsTrigger value="basis" className="min-w-0 flex-auto whitespace-normal px-2">
               {t("job.tabBasis")}
             </TabsTrigger>
-            <TabsTrigger value="kontakt" className="min-w-0 flex-1 whitespace-normal px-2">
+            <TabsTrigger value="kontakt" className="min-w-0 flex-auto whitespace-normal px-2">
               {t("job.tabContact")}
             </TabsTrigger>
-            <TabsTrigger value="zuschlag" className="min-w-0 flex-1 whitespace-normal px-2">
+            <TabsTrigger value="zuschlag" className="min-w-0 flex-auto whitespace-normal px-2">
               {t("job.tabSupplements")}
             </TabsTrigger>
-            <TabsTrigger value="lohn" className="min-w-0 flex-1 whitespace-normal px-2">
+            <TabsTrigger value="lohn" className="min-w-0 flex-auto whitespace-normal px-2">
               {t("job.tabPay")}
             </TabsTrigger>
           </TabsList>

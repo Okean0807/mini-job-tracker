@@ -303,7 +303,7 @@ try {
           configurable: true,
         });
       });
-      const fab = page.locator(".dash-fab button").first();
+      const fab = page.locator('[data-testid="dock-new-entry"]').first();
       if (await fab.count()) {
         await fab.click().catch(() => {});
         await page.waitForTimeout(600);

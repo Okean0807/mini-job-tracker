@@ -1,23 +1,24 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Plus, Users } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { JobBadge } from "@/components/minijob/JobBadge";
 import { JobDialog } from "@/components/minijob/JobDialog";
+import { JobWalletCard } from "@/components/minijob/JobWalletCard";
 import { OrdersCard } from "@/components/minijob/OrdersCard";
 import { SpriteIcon } from "@/components/minijob/SpriteIcon";
 import { ObjectsCard } from "@/components/minijob/ObjectsCard";
 import { WorkCodesCard } from "@/components/minijob/WorkCodesCard";
 import { CustomTasksCard } from "@/components/minijob/CustomTasksCard";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useT } from "@/lib/i18n";
-import { formatEuro } from "@/lib/minijob/calc";
-import { weeklyPlanHours } from "@/lib/minijob/schedule";
+import { formatEuro, monthNames, shiftsInMonth } from "@/lib/minijob/calc";
+import { payrollTotals } from "@/lib/minijob/payroll";
+import { resolveRate } from "@/lib/minijob/rate";
+import { makeResolver } from "@/lib/minijob/resolve";
 import {
   deleteCustomer,
   deleteProject,
@@ -28,7 +29,6 @@ import {
   useAppData,
 } from "@/lib/minijob/store";
 import { primaryWorkMode } from "@/lib/minijob/work-mode";
-import { needsEmploymentTypeReview } from "@/lib/minijob/legal/employment";
 import { type Job } from "@/lib/minijob/types";
 
 export const Route = createFileRoute("/jobs")({
@@ -54,22 +54,16 @@ function JobsPage() {
   const { t } = useT();
   const { jobs, customers, projects, payments, orders, objects, settings, shifts } = useAppData();
   const isSelf = primaryWorkMode(jobs, settings.activeJobId) === "selbststaendig";
+  const now = new Date();
+  const monthLabel = monthNames()[now.getMonth()] ?? "";
+  const monthShifts = shiftsInMonth(shifts, now.getFullYear(), now.getMonth());
+  const resolve = useMemo(() => makeResolver(jobs, settings), [jobs, settings]);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Job | null>(null);
 
   return (
     <main className="mx-auto max-w-lg px-4 pt-6">
       <h1 className="text-2xl font-extrabold tracking-tight">{t("job.pageTitle")}</h1>
-
-      <div className="mt-4">
-        <ObjectsCard objects={objects} />
-      </div>
-      <div className="mt-4">
-        <WorkCodesCard workCodes={settings.workCodes ?? []} />
-      </div>
-      <div className="mt-4">
-        <CustomTasksCard tasks={settings.customTasks ?? []} />
-      </div>
 
       {isSelf ? (
         <div className="mt-4 grid grid-cols-2 items-start gap-3">
@@ -95,58 +89,35 @@ function JobsPage() {
             </div>
           ) : null}
 
-          {jobs.map((job) => {
-            const count = shifts.filter((s) => s.jobId === job.id).length;
-            return (
-              <div
-                key={job.id}
-                className="flex w-full items-center gap-3 rounded-2xl border bg-card p-4 shadow-card"
-              >
-                <button
-                  type="button"
-                  onClick={() => {
+          {[...jobs]
+            .sort((x, y) => Number(x.archived ?? false) - Number(y.archived ?? false))
+            .map((job) => {
+              const totals = payrollTotals(
+                monthShifts.filter((s) => s.jobId === job.id),
+                resolve,
+                shifts,
+              );
+              return (
+                <JobWalletCard
+                  key={job.id}
+                  job={job}
+                  rate={resolveRate({ jobId: job.id }, jobs, settings).rate}
+                  isDefault={settings.activeJobId === job.id}
+                  monthLabel={monthLabel}
+                  hours={totals.workedHours}
+                  earnings={totals.earnings}
+                  entries={shifts.filter((s) => s.jobId === job.id).length}
+                  onEdit={() => {
                     setEditing(job);
                     setOpen(true);
                   }}
-                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                >
-                  <JobBadge job={job} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{job.name}</p>
-                    {needsEmploymentTypeReview(job) ? (
-                      <Badge
-                        variant="outline"
-                        className="mt-1 border-accent text-accent-foreground"
-                      >
-                        {t("job.employmentTypeMissing")}
-                      </Badge>
-                    ) : null}
-                    <p className="truncate text-xs text-muted-foreground">
-                      {t("mode." + job.mode)} · {formatEuro(job.rate ?? settings.defaultRate)}
-                      {t("job.perHour")}
-                      {job.mode === "fest"
-                        ? ` · ${t("job.hoursPerWeek", { hours: weeklyPlanHours(job).toFixed(1) })}`
-                        : ""}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {t(count === 1 ? "job.entries_one" : "job.entries_other", { count })}
-                      {settings.activeJobId === job.id ? t("job.activeSuffix") : ""}
-                    </p>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
+                  onMakeDefault={() => {
                     updateSettings({ activeJobId: job.id });
                     toast.success(t("job.setActiveToast", { name: job.name }));
                   }}
-                  className="shrink-0 rounded-lg border px-2 py-1 text-xs"
-                >
-                  {t("job.setActive")}
-                </button>
-              </div>
-            );
-          })}
+                />
+              );
+            })}
 
           <Button
             className="w-full"
@@ -157,6 +128,12 @@ function JobsPage() {
           >
             <Plus className="size-4" /> {t("job.add")}
           </Button>
+
+          <div className="space-y-3 pt-3">
+            <ObjectsCard objects={objects} />
+            <WorkCodesCard workCodes={settings.workCodes ?? []} />
+            <CustomTasksCard tasks={settings.customTasks ?? []} />
+          </div>
         </TabsContent>
 
         <TabsContent value="kunden" className="mt-4 space-y-4">

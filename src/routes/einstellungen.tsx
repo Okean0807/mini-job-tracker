@@ -79,6 +79,11 @@ import {
 } from "@/lib/minijob/store";
 import { LANGUAGES, useT } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n";
+import {
+  onSettingsTabRequest,
+  requestedSettingsTab,
+  type SettingsTab,
+} from "@/lib/minijob/settings-tab";
 import { ACCENTS, designStyleOf, THEME_MODES } from "@/lib/minijob/theme";
 import { UI_MODES, isPreviewPending, previewVisibility, type Feature } from "@/lib/minijob/uimode";
 import {
@@ -122,6 +127,8 @@ function SettingsPage() {
   const [bioCapability, setBioCapability] = useState<BiometricCapability>("unsupported");
   const [previewMode, setPreviewMode] = useState<UiMode | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [tab, setTab] = useState<SettingsTab>(() => requestedSettingsTab() ?? "allgemein");
+  useEffect(() => onSettingsTabRequest(setTab), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -140,29 +147,23 @@ function SettingsPage() {
     <main className="mx-auto max-w-lg px-4 pt-6">
       <h1 className="text-2xl font-extrabold tracking-tight">{t("set.title")}</h1>
 
-      <Tabs defaultValue="allgemein" className="mt-4">
-        <div className="relative">
-          <TabsList className="flex w-full justify-start overflow-x-auto scroll-smooth pr-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <TabsTrigger value="allgemein" className="min-w-fit flex-1 shrink-0">
-              {t("set.tabs.general")}
+      <Tabs value={tab} onValueChange={(value) => setTab(value as SettingsTab)} className="mt-4">
+        <TabsList className="flex h-auto w-full flex-wrap">
+          <TabsTrigger value="allgemein" className="large-half flex-auto px-2">
+            {t("set.tabs.general")}
+          </TabsTrigger>
+          <TabsTrigger value="design" className="large-half flex-auto px-2">
+            {t("set.tabs.design")}
+          </TabsTrigger>
+          <TabsTrigger value="lohn" className="large-half flex-auto px-2">
+            {t("set.tabs.wage")}
+          </TabsTrigger>
+          {isCloudEnabled() ? (
+            <TabsTrigger value="konto" className="large-half flex-auto px-2">
+              {t("set.tabs.account")}
             </TabsTrigger>
-            <TabsTrigger value="design" className="min-w-fit flex-1 shrink-0">
-              {t("set.tabs.design")}
-            </TabsTrigger>
-            <TabsTrigger value="lohn" className="min-w-fit flex-1 shrink-0">
-              {t("set.tabs.wage")}
-            </TabsTrigger>
-            {isCloudEnabled() ? (
-              <TabsTrigger value="konto" className="min-w-fit flex-1 shrink-0">
-                {t("set.tabs.account")}
-              </TabsTrigger>
-            ) : null}
-          </TabsList>
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 right-0 w-8 rounded-r-lg bg-gradient-to-l from-muted to-transparent"
-          />
-        </div>
+          ) : null}
+        </TabsList>
 
         <TabsContent value="allgemein" className="mt-4 space-y-4 pb-6">
           <LocalDataNotice />
@@ -833,7 +834,7 @@ function SettingsPage() {
 
       <p className="pb-4 text-center text-xs text-muted-foreground" data-testid="app-version">
         MiniJob Tracker · v
-        {typeof __APP_VERSION__ === "string" && __APP_VERSION__ ? __APP_VERSION__ : "1.4.0"}
+        {typeof __APP_VERSION__ === "string" && __APP_VERSION__ ? __APP_VERSION__ : "2.0.0"}
       </p>
     </main>
   );

@@ -1024,6 +1024,18 @@ export function updateTimerBreak(minutes: number) {
   commit({ ...state, timer: { ...state.timer, breakMinutes: minutes } }, false);
 }
 
+export function pauseTimer() {
+  if (!state.timer || state.timer.pausedAt != null) return;
+  commit({ ...state, timer: { ...state.timer, pausedAt: Date.now() } }, false);
+}
+
+export function resumeTimer() {
+  if (state.timer?.pausedAt == null) return;
+  const { pausedAt, ...timer } = state.timer;
+  const breakMinutes = timer.breakMinutes + Math.max(0, Date.now() - pausedAt) / 60_000;
+  commit({ ...state, timer: { ...timer, breakMinutes } }, false);
+}
+
 export function clearTimer() {
   commit({ ...state, timer: null }, false);
 }

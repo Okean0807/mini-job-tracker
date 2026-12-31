@@ -14,7 +14,8 @@ describe("entry editor mobile shell", () => {
     expect(src).toMatch(/data-testid="entry-editor-scroll"/);
     expect(src).toMatch(/data-testid="entry-save"/);
     expect(src).toMatch(/env\(safe-area-inset-bottom\)/);
-    expect(src).toMatch(/env\(safe-area-inset-top\)/);
+    expect(src).toMatch(/max-h-\[calc\(100dvh-1\.5rem-env\(safe-area-inset-top\)\)\]/);
+    expect(src).toMatch(/data-testid="sheet-handle"/);
   });
 
   it("puts Löschen in the scroll area, never next to Speichern", () => {

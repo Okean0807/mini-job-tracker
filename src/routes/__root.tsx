@@ -8,7 +8,6 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { BarChart3, Bot, Briefcase, CalendarDays, FileText, Settings } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { toast } from "sonner";
@@ -16,6 +15,8 @@ import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { BottomDock } from "@/components/minijob/BottomDock";
+import { DynamicIslandBar } from "@/components/minijob/DynamicIslandBar";
 import { PinLock } from "@/components/minijob/PinLock";
 import { isLegalPath } from "@/lib/minijob/legal-links";
 import { OnboardingWizard } from "@/components/minijob/OnboardingWizard";
@@ -36,10 +37,6 @@ import {
 } from "../lib/minijob/store";
 import { useT } from "@/lib/i18n";
 import { applyAppearance } from "../lib/minijob/theme";
-import { visible, type Feature } from "../lib/minijob/uimode";
-import { useAiAvailability } from "@/hooks/use-ai-availability";
-import { isNavItemAvailable } from "@/lib/ai/availability";
-import type { UiMode } from "../lib/minijob/types";
 import { registerServiceWorker } from "../lib/pwa";
 
 function NotFoundComponent() {
@@ -167,54 +164,8 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
-const NAV: {
-  to: string;
-  labelKey: string;
-  icon: typeof CalendarDays;
-  feature?: Feature;
-}[] = [
-  { to: "/", labelKey: "nav.overview", icon: CalendarDays },
-  { to: "/statistik", labelKey: "nav.stats", icon: BarChart3, feature: "nav.stats" },
-  { to: "/jobs", labelKey: "nav.jobs", icon: Briefcase, feature: "nav.jobs" },
-  { to: "/dokumente", labelKey: "nav.docs", icon: FileText, feature: "nav.docs" },
-  { to: "/assistent", labelKey: "nav.ai", icon: Bot, feature: "nav.ai" },
-  { to: "/einstellungen", labelKey: "nav.settings", icon: Settings },
-];
-
-function BottomNav({ uiMode }: { uiMode: UiMode }) {
-  const { t } = useT();
-  const aiAvailability = useAiAvailability();
-  const items = NAV.filter(
-    (n) => (!n.feature || visible(n.feature, uiMode)) && isNavItemAvailable(n.to, aiAvailability),
-  );
-  return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur">
-      <ul className="mx-auto flex max-w-lg px-2 pb-[env(safe-area-inset-bottom)]">
-        {items.map(({ to, labelKey, icon: Icon }) => {
-          const label = t(labelKey);
-          return (
-            <li key={to} className="min-w-0 flex-1">
-              <Link
-                to={to}
-                title={label}
-                aria-label={label}
-                activeOptions={{ exact: to === "/" }}
-                activeProps={{ className: "text-primary" }}
-                inactiveProps={{ className: "text-muted-foreground" }}
-                className="flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[10px] font-medium leading-tight sm:text-[11px]"
-              >
-                <Icon className="size-5 shrink-0" aria-hidden />
-                <span className="nav-label w-full overflow-hidden text-center text-ellipsis whitespace-nowrap break-normal">
-                  {label}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
-}
+/** Hinweise unter Kapsel und Seitenkopf statt darüber (Höhe: shell.css). */
+const TOAST_OFFSET = { top: "calc(var(--toast-top) + env(safe-area-inset-top))" };
 
 /**
  * Konflikte/Fehler beim Cloud-Abgleich sichtbar machen: sonst stoppt das
@@ -325,7 +276,9 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className="app-shell min-h-screen pb-28">
+      <div className="app-shell min-h-screen">
+        {/* key: offene Tresor-/Eintragsdialoge beim Scope-Wechsel verwerfen */}
+        {ready && !showWizard && !locked ? <DynamicIslandBar key={`island:${scope}`} /> : null}
         {ready ? (
           // key: Seiten samt offener Dialoge (Schicht, Job, Auftrag …) bei
           // Konto-/Scope-Wechsel verwerfen – nie in den neuen Namensraum speichern.
@@ -335,8 +288,10 @@ function RootComponent() {
         ) : null}
       </div>
 
-      {/* Hide nav under wizard/PIN overlays (z-40 under z-60) and while bootstrapping */}
-      {ready && !showWizard && !locked ? <BottomNav uiMode={settings.uiMode} /> : null}
+      {/* Hide island and dock under wizard/PIN overlays (z-40 under z-60) and while bootstrapping */}
+      {ready && !showWizard && !locked ? (
+        <BottomDock key={`dock:${scope}`} uiMode={settings.uiMode} />
+      ) : null}
       {locked ? <PinLock settings={settings} onUnlock={() => setUnlockedScope(scope)} /> : null}
       {ready && showWizard && !locked ? (
         // Auf den öffentlichen Rechtsseiten bleibt der Assistent gemountet (Schritt und
@@ -350,7 +305,7 @@ function RootComponent() {
       {ready && !locked && !showWizard ? <SharedBackupImport key={`share:${scope}`} /> : null}
       <SyncAlerts />
       <StorageAlert />
-      <Toaster position="top-center" />
+      <Toaster position="top-center" offset={TOAST_OFFSET} mobileOffset={TOAST_OFFSET} />
     </QueryClientProvider>
   );
 }
