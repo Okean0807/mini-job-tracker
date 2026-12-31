@@ -12,6 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { SpriteIcon } from "@/components/minijob/SpriteIcon";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useT } from "@/lib/i18n";
@@ -154,9 +155,17 @@ export function BackupHistory({
             ))}
           </ul>
         ) : (
-          <p className="text-xs text-muted-foreground" aria-live="polite">
-            {t(list.status === "ready" ? "cloud.history.empty" : "cloud.history.loading")}
-          </p>
+          <div className="text-center">
+            {list.status === "ready" ? (
+              <SpriteIcon
+                name="empty-cloud"
+                className="mx-auto mb-1 h-16 w-24 text-muted-foreground"
+              />
+            ) : null}
+            <p className="text-xs text-muted-foreground" aria-live="polite">
+              {t(list.status === "ready" ? "cloud.history.empty" : "cloud.history.loading")}
+            </p>
+          </div>
         )}
       </CollapsibleContent>
 

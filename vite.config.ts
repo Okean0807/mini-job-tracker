@@ -59,7 +59,13 @@ export default defineConfig({
         outDir: NITRO_VERCEL_STATIC,
         // Public icons/manifest are copied by Nitro after client closeBundle; include them via
         // publicDir hashing so they still land in the precache manifest.
-        includeAssets: ["favicon.png", "icons/**/*.png", "manifest.webmanifest"],
+        includeAssets: [
+          "favicon.png",
+          "icons/**/*.png",
+          "manifest.webmanifest",
+          "sprites/*.svg",
+          "theme-boot.js",
+        ],
         devOptions: { enabled: false },
         manifest: false,
         workbox: {

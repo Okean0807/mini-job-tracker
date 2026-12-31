@@ -1,7 +1,8 @@
-import { Coffee, Play, Square } from "lucide-react";
+import { Play, Square } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { SpriteIcon } from "@/components/minijob/SpriteIcon";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n";
 import { formatClock, isoDate, timeFromDate } from "@/lib/minijob/calc";
@@ -80,7 +81,7 @@ export function WorkTimer({ timer, jobs, settings }: WorkTimerProps) {
               size="sm"
               onClick={() => updateTimerBreak(timer.breakMinutes + 15)}
             >
-              <Coffee className="size-4" /> {t("timer.addBreak")}
+              <SpriteIcon name="status-break" className="size-4" /> {t("timer.addBreak")}
             </Button>
           </div>
         ) : (

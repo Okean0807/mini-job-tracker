@@ -6,6 +6,13 @@ import { NEAR_LIMIT_RATIO } from "./legal/warnings";
  */
 export const NEAR_LIMIT_PERCENT = NEAR_LIMIT_RATIO * 100;
 
+export type LimitLevel = "ok" | "near" | "over";
+
+/** Farbstufe eines einzelnen Balkens/Rings (gleiche Schwellen wie die Hinweise). */
+export function limitLevel(share: number): LimitLevel {
+  return share >= 100 ? "over" : share >= NEAR_LIMIT_PERCENT ? "near" : "ok";
+}
+
 export type LimitAlertLevel = "over" | "near" | null;
 
 /**

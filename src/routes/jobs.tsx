@@ -1,10 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Briefcase, Plus, Users } from "lucide-react";
+import { Plus, Users } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { JobBadge } from "@/components/minijob/JobBadge";
 import { JobDialog } from "@/components/minijob/JobDialog";
 import { OrdersCard } from "@/components/minijob/OrdersCard";
+import { SpriteIcon } from "@/components/minijob/SpriteIcon";
 import { ObjectsCard } from "@/components/minijob/ObjectsCard";
 import { WorkCodesCard } from "@/components/minijob/WorkCodesCard";
 import { CustomTasksCard } from "@/components/minijob/CustomTasksCard";
@@ -88,7 +90,7 @@ function JobsPage() {
         <TabsContent value="jobs" className="mt-4 space-y-3">
           {jobs.length === 0 ? (
             <div className="rounded-2xl border border-dashed p-8 text-center">
-              <Briefcase className="mx-auto size-8 text-muted-foreground" />
+              <SpriteIcon name="empty-jobs" className="mx-auto h-16 w-24 text-muted-foreground" />
               <p className="mt-3 text-sm text-muted-foreground">{t("job.empty")}</p>
             </div>
           ) : null}
@@ -108,11 +110,7 @@ function JobsPage() {
                   }}
                   className="flex min-w-0 flex-1 items-center gap-3 text-left"
                 >
-                  <span
-                    className="size-10 shrink-0 rounded-xl"
-                    style={{ backgroundColor: job.color }}
-                    aria-hidden
-                  />
+                  <JobBadge job={job} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{job.name}</p>
                     {needsEmploymentTypeReview(job) ? (

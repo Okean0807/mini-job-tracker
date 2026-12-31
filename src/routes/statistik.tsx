@@ -22,6 +22,8 @@ import {
 } from "recharts";
 import { toast } from "sonner";
 
+import { JobBadge } from "@/components/minijob/JobBadge";
+import { SpriteIcon } from "@/components/minijob/SpriteIcon";
 import { StatCard } from "@/components/minijob/StatCard";
 import { StatsWeekView } from "@/components/minijob/StatsWeekView";
 import {
@@ -461,7 +463,7 @@ function StatsPage() {
       ) : (
         <>
           {/* KPI-Zeile */}
-          <div className="mt-5 grid grid-cols-2 gap-3">
+          <div className="large-tiles mt-5 grid grid-cols-2 gap-3">
             {period === "monat" ? (
               <>
                 <StatCard
@@ -652,20 +654,17 @@ function StatsPage() {
           <section className="mt-4 space-y-3">
             <h2 className="text-sm font-semibold">{t("stats.breakdown.title")}</h2>
             {breakdown.length === 0 ? (
-              <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-                {t("stats.breakdown.empty")}
-              </p>
+              <div className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                <SpriteIcon name="empty-shifts" className="mx-auto mb-2 h-16 w-24" />
+                <p>{t("stats.breakdown.empty")}</p>
+              </div>
             ) : (
               breakdown.map(({ job, hours, earnings }) => (
                 <div
                   key={job.id}
                   className="flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-card"
                 >
-                  <span
-                    className="size-9 rounded-xl"
-                    style={{ backgroundColor: job.color }}
-                    aria-hidden
-                  />
+                  <JobBadge job={job} className="size-9" />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">{job.name}</p>
                     <p className="text-xs text-muted-foreground">
@@ -689,7 +688,7 @@ function StatsPage() {
             <AccordionItem value="payments">
               <AccordionTrigger>{t("stats.details.payments")}</AccordionTrigger>
               <AccordionContent>
-                <div className="grid grid-cols-2 gap-3 pb-2">
+                <div className="large-tiles grid grid-cols-2 gap-3 pb-2">
                   {period === "monat" ? (
                     <>
                       <StatCard
@@ -800,7 +799,7 @@ function StatsPage() {
                         months: annualReport.activeMonths,
                       })}
                     </p>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="large-tiles grid grid-cols-2 gap-3">
                       <StatCard
                         label={t("annual.kpi.workDays")}
                         value={String(annualReport.workDays)}
@@ -865,7 +864,7 @@ function StatsPage() {
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               {t("stats.export.menu")}
             </p>
-            <div className="large-stack grid grid-cols-2 gap-3">
+            <div className="large-stack grid gap-3 min-[400px]:grid-cols-2">
               {period === "monat" ? (
                 <>
                   <Button

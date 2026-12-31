@@ -1,6 +1,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "./design-styles.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -338,6 +339,10 @@
 /* Aktionsgruppen, deren Beschriftung nebeneinander nicht passt */
 .large-text .large-stack {
   grid-template-columns: minmax(0, 1fr);
+}
+/* Kennzahl-Kacheln: zwei Spalten nur, solange Beträge in eine Zeile passen. */
+.large-text .large-tiles {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
 }
 .large-text .large-pairs {
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -303,6 +303,9 @@ export type ThemeMode = "system" | "light" | "dark";
 /** Oberflächen-Modus: Einfach, Standard, Profi */
 export type UiMode = "simple" | "standard" | "pro";
 /** Schriftgröße */
+/** v1.4: Oberflächenstil, siehe src/design-styles.css. */
+export type DesignStyle = "fintech" | "journal" | "bento";
+
 export type TextSize = "s" | "m" | "l" | "xl";
 /** Bedienelement-Größe (Handschuh-Modus = extra groß) */
 export type TouchSize = "normal" | "large" | "glove";
@@ -384,6 +387,8 @@ export interface Settings {
   hoursLimitAuto: boolean;
   themeMode: ThemeMode;
   accent: Accent;
+  /** Fehlt in Backups vor v1.4; `normalize` setzt dann "fintech". */
+  designStyle?: DesignStyle;
   uiMode: UiMode;
   textSize: TextSize;
   /** v1.3: Großschrift-Modus – hebt auch feste Kleinstschrift an (Details: `.large-text`). */
@@ -478,6 +483,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hoursLimitAuto: false,
   themeMode: "system",
   accent: "teal",
+  designStyle: "fintech",
   uiMode: "standard",
   textSize: "m",
   largeText: false,

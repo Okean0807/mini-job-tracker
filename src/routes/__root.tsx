@@ -153,8 +153,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="de">
+    // suppressHydrationWarning: theme-boot.js setzt Klassen/Attribute vor der Hydration.
+    <html lang="de" data-design-style="fintech" suppressHydrationWarning>
       <head>
+        <script src="/theme-boot.js" />
         <HeadContent />
       </head>
       <body>
@@ -308,6 +310,7 @@ function RootComponent() {
   }, [
     settings.themeMode,
     settings.accent,
+    settings.designStyle,
     settings.textSize,
     settings.largeText,
     settings.touchSize,

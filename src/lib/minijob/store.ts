@@ -22,7 +22,7 @@ import {
   scopedKey,
   type StorageScope,
 } from "./storage-scope";
-import { applyAppearance } from "./theme";
+import { applyAppearance, designStyleOf } from "./theme";
 import {
   ensureCustomTasksFromShifts,
   ensureWorkCodesFromShifts,
@@ -397,6 +397,7 @@ export function normalize(input: Partial<AppData>): AppData {
   // pinEnabled ohne gültige PIN wäre nur UI-Kosmetik (Root sperrt nicht).
   settings = withConsistentPinSettings(settings);
   settings.largeText = settings.largeText === true;
+  settings.designStyle = designStyleOf(settings.designStyle);
   if (Array.isArray(settings.customTasks)) {
     settings.customTasks = settings.customTasks.filter(
       (item): item is string => typeof item === "string" && item.trim().length > 0,

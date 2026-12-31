@@ -8,6 +8,8 @@ import { CalendarDays, Clock, Euro, TrendingUp } from "lucide-react";
 import { useMemo } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
+import { JobBadge } from "@/components/minijob/JobBadge";
+import { SpriteIcon } from "@/components/minijob/SpriteIcon";
 import { StatCard } from "@/components/minijob/StatCard";
 import {
   Accordion,
@@ -144,7 +146,7 @@ export function StatsWeekView({
       </p>
 
       {/* KPI-Zeile: tatsächlich bis heute; geplant separat */}
-      <div className="mt-4 grid grid-cols-2 gap-3">
+      <div className="large-tiles mt-4 grid grid-cols-2 gap-3">
         <StatCard
           label={t("stats.week.kpi.earnings")}
           value={formatEuro(actual.earnings)}
@@ -346,20 +348,17 @@ export function StatsWeekView({
       <section className="mt-4 space-y-3" data-testid="week-breakdown">
         <h2 className="text-sm font-semibold">{t("stats.week.breakdown.title")}</h2>
         {breakdown.length === 0 ? (
-          <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-            {t("stats.week.breakdown.empty")}
-          </p>
+          <div className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+            <SpriteIcon name="empty-shifts" className="mx-auto mb-2 h-16 w-24" />
+            <p>{t("stats.week.breakdown.empty")}</p>
+          </div>
         ) : (
           breakdown.map(({ job, actual: a, planned: p }) => (
             <div
               key={job.id}
               className="flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-card"
             >
-              <span
-                className="size-9 rounded-xl"
-                style={{ backgroundColor: job.color }}
-                aria-hidden
-              />
+              <JobBadge job={job} className="size-9" />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{job.name}</p>
                 <p className="text-xs text-muted-foreground">

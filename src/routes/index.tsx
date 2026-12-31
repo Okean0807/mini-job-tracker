@@ -20,6 +20,7 @@ import {
   SickConfirmationLapsedNotice,
   SickRecalcNotice,
 } from "@/components/minijob/SickRecalcNotice";
+import { SpriteIcon } from "@/components/minijob/SpriteIcon";
 import { StatCard } from "@/components/minijob/StatCard";
 import { WorkTimer } from "@/components/minijob/WorkTimer";
 import { Button } from "@/components/ui/button";
@@ -191,12 +192,18 @@ function DashboardPage() {
   const editing = editingId ? (shifts.find((s) => s.id === editingId) ?? null) : null;
 
   const dash = settings.dashboard;
-  const widgets = activeWidgets(dash, ui);
+  const bento = settings.designStyle === "bento";
+  const active = activeWidgets(dash, ui);
+  // Bento: Monatsgrenze und Kennzahlen stehen oben – ausgeblendete Widgets bleiben ausgeblendet.
+  const heroWidgets = bento
+    ? (["limitMonth", "stats"] as const).filter((id) => active.includes(id))
+    : [];
+  const widgets = active.filter((id) => !heroWidgets.some((heroId) => heroId === id));
 
   const widgetNodes: Record<WidgetId, React.ReactNode> = {
     timer: <WorkTimer timer={timer} jobs={jobs} settings={settings} />,
     stats: (
-      <section className="grid grid-cols-2 gap-3" aria-label={t("dash.monthOverview")}>
+      <section className="large-tiles grid grid-cols-2 gap-3" aria-label={t("dash.monthOverview")}>
         <StatCard
           label={t("dash.earnings")}
           value={formatEuro(earnings)}
@@ -252,6 +259,7 @@ function DashboardPage() {
         multipleMinijobs={multiMinijobMonth}
         o4Uncertain={!!multiMinijob.monthUncertain}
         actualOnlyNote={monthHasPlanned}
+        hero={bento}
       />
     ),
     legalForecast: (
@@ -332,9 +340,12 @@ function DashboardPage() {
   return (
     <main className="mx-auto max-w-lg px-4 pt-6">
       <header className="mb-5 flex items-start justify-between gap-2">
-        <div>
-          <p className="text-sm text-muted-foreground">{t("app.greeting")}</p>
-          <h1 className="text-2xl font-extrabold tracking-tight">{t("app.name")}</h1>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <SpriteIcon name="mascot-clock" className="size-11" />
+          <div className="min-w-0">
+            <p className="text-sm text-muted-foreground">{t("app.greeting")}</p>
+            <h1 className="text-2xl font-extrabold tracking-tight">{t("app.name")}</h1>
+          </div>
         </div>
         <Button
           variant="outline"
@@ -368,6 +379,7 @@ function DashboardPage() {
 
       {jobs.length === 0 ? (
         <div className="mt-4 rounded-2xl border border-dashed p-5 text-center">
+          <SpriteIcon name="empty-jobs" className="mx-auto mb-2 h-16 w-24 text-muted-foreground" />
           <p className="text-sm text-muted-foreground">{t("dash.noJobsHint")}</p>
           <Button asChild className="mt-3">
             <Link to="/jobs">{t("dash.createJob")}</Link>
@@ -395,6 +407,16 @@ function DashboardPage() {
           })
         }
       />
+
+      {heroWidgets.length > 0 ? (
+        <div className="mt-4 grid grid-cols-2 items-start gap-3" data-testid="bento-hero">
+          {heroWidgets.map((id) => (
+            <div key={id} className="col-span-2">
+              {widgetNodes[id]}
+            </div>
+          ))}
+        </div>
+      ) : null}
 
       {isFest && timeAccount ? (
         <div className="mt-4 grid grid-cols-2 items-start gap-3">

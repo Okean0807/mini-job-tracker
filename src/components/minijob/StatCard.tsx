@@ -20,25 +20,25 @@ export function StatCard({ label, value, hint, icon: Icon, highlight, details }:
         highlight ? "bg-gradient-primary border-transparent text-primary-foreground" : "bg-card",
       )}
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <span
           className={cn(
             "text-xs font-medium uppercase tracking-wide",
-            highlight ? "opacity-80" : "text-muted-foreground",
+            highlight ? "opacity-90" : "text-muted-foreground",
           )}
         >
           {label}
         </span>
-        <Icon className="size-4 opacity-70" />
+        <Icon className="size-4 shrink-0 opacity-70" />
       </div>
       <p className="mt-2 text-2xl font-bold tabular-nums">{value}</p>
       {hint ? (
-        <p className={cn("mt-1 text-xs", highlight ? "opacity-80" : "text-muted-foreground")}>
+        <p className={cn("mt-1 text-xs", highlight ? "opacity-90" : "text-muted-foreground")}>
           {hint}
         </p>
       ) : null}
       {details?.map((line) => (
-        <p key={line} className={cn("text-xs", highlight ? "opacity-80" : "text-muted-foreground")}>
+        <p key={line} className={cn("text-xs", highlight ? "opacity-90" : "text-muted-foreground")}>
           {line}
         </p>
       ))}
