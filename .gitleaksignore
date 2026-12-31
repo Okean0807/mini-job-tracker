@@ -4,3 +4,8 @@
 # See /workspace/stat-analysis-report/pr01-secrets/IMPL.md / master fix plan A1-2.
 30be62c375cc64069453c4f89bec85938c0dcd91:.env:generic-api-key:2
 30be62c375cc64069453c4f89bec85938c0dcd91:.env:generic-api-key:5
+# T-51: synthetic test sentinels (all-caps placeholder words, never issued by any provider) in
+# unit tests of the build gate; commits are not in main, the files do not exist there.
+4891559590979102b95b9931fc8f06f923cb766b:src/lib/cloud/build-gate-bypass.test.ts:generic-api-key:19
+35862f6d65cd41acc76c18a3efc57760e3ee9ef4:src/lib/cloud/assert-build-profile.cli.test.ts:generic-api-key:14
+35862f6d65cd41acc76c18a3efc57760e3ee9ef4:src/lib/cloud/build-profile.test.ts:generic-api-key:16

@@ -18,6 +18,9 @@ export const a11y: Bundle = {
     "a11y.size.m": "Normal",
     "a11y.size.l": "Groß",
     "a11y.size.xl": "Sehr groß",
+    "a11y.largeText": "Großschrift-Modus",
+    "a11y.largeTextDesc":
+      "Sehr große Schrift, auch bei kleinen Hinweisen, und etwas mehr Abstand. Hat Vorrang vor der Schriftgröße.",
     "a11y.touch": "Buttongröße",
     "a11y.touch.normal": "Normal",
     "a11y.touch.large": "Groß",
@@ -65,6 +68,9 @@ export const a11y: Bundle = {
     "a11y.size.m": "Normal",
     "a11y.size.l": "Large",
     "a11y.size.xl": "Extra large",
+    "a11y.largeText": "Large text mode",
+    "a11y.largeTextDesc":
+      "Very large text, including small hints, and slightly more spacing. Takes priority over the font size.",
     "a11y.touch": "Button size",
     "a11y.touch.normal": "Normal",
     "a11y.touch.large": "Large",
@@ -112,6 +118,9 @@ export const a11y: Bundle = {
     "a11y.size.m": "Обычный",
     "a11y.size.l": "Большой",
     "a11y.size.xl": "Очень большой",
+    "a11y.largeText": "Режим крупного шрифта",
+    "a11y.largeTextDesc":
+      "Очень крупный текст, включая мелкие подсказки, и чуть больше отступы. Важнее настройки размера шрифта.",
     "a11y.touch": "Размер кнопок",
     "a11y.touch.normal": "Обычный",
     "a11y.touch.large": "Большой",
@@ -159,6 +168,9 @@ export const a11y: Bundle = {
     "a11y.size.m": "Normal",
     "a11y.size.l": "Büyük",
     "a11y.size.xl": "Çok büyük",
+    "a11y.largeText": "Büyük yazı modu",
+    "a11y.largeTextDesc":
+      "Küçük ipuçları dahil çok büyük yazı ve biraz daha fazla boşluk. Yazı boyutu ayarından önceliklidir.",
     "a11y.touch": "Düğme boyutu",
     "a11y.touch.normal": "Normal",
     "a11y.touch.large": "Büyük",
@@ -206,6 +218,9 @@ export const a11y: Bundle = {
     "a11y.size.m": "Normalny",
     "a11y.size.l": "Duży",
     "a11y.size.xl": "Bardzo duży",
+    "a11y.largeText": "Tryb dużego tekstu",
+    "a11y.largeTextDesc":
+      "Bardzo duży tekst, także w małych wskazówkach, i nieco większe odstępy. Ma pierwszeństwo przed rozmiarem czcionki.",
     "a11y.touch": "Rozmiar przycisków",
     "a11y.touch.normal": "Normalny",
     "a11y.touch.large": "Duży",

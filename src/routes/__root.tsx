@@ -309,6 +309,7 @@ function RootComponent() {
     settings.themeMode,
     settings.accent,
     settings.textSize,
+    settings.largeText,
     settings.touchSize,
     settings.highContrast,
     settings.reduceMotion,

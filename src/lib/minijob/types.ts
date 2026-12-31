@@ -386,6 +386,8 @@ export interface Settings {
   accent: Accent;
   uiMode: UiMode;
   textSize: TextSize;
+  /** v1.3: Großschrift-Modus – hebt auch feste Kleinstschrift an (Details: `.large-text`). */
+  largeText: boolean;
   touchSize: TouchSize;
   highContrast: boolean;
   reduceMotion: boolean;
@@ -478,6 +480,7 @@ export const DEFAULT_SETTINGS: Settings = {
   accent: "teal",
   uiMode: "standard",
   textSize: "m",
+  largeText: false,
   touchSize: "normal",
   highContrast: false,
   reduceMotion: false,

@@ -270,6 +270,87 @@
   scroll-behavior: auto !important;
 }
 
+/*
+ * Großschrift-Modus (v1.3): Root-Schrift 125 % (theme.ts). Abstände wachsen nur auf 110 %,
+ * damit bei 360 px Breite genug Platz für den Text bleibt; feste px-Kleinstschrift wächst mit.
+ */
+.large-text {
+  --spacing: 0.22rem;
+  --text-xs: 0.8rem;
+  --text-2xl: 1.4rem;
+  --text-3xl: 1.5rem;
+}
+.large-text body {
+  overflow-wrap: break-word;
+}
+.large-text .text-\[10px\],
+.large-text .text-\[11px\] {
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+.large-text .text-\[15px\] {
+  font-size: 1rem;
+}
+/* Kalenderzellen sind bei 360 px nur gut 40 px breit; die Legende darunter ist groß lesbar. */
+.large-text .text-\[8px\],
+.large-text .text-\[9px\] {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.5rem;
+  text-overflow: ellipsis;
+}
+.large-text .recharts-text {
+  font-size: 0.7rem;
+}
+/* Umbrechen statt abschneiden */
+.large-text .truncate:not(.text-\[8px\]) {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+/* Niedrige Spezifität: die Regeln für Handschuh-/Groß-Bedienung bleiben wirksam. */
+:where(.large-text) button:where(.whitespace-nowrap),
+:where(.large-text) a:where(.whitespace-nowrap) {
+  min-height: fit-content;
+  padding-block: 0.25rem;
+  white-space: normal;
+}
+.large-text:not([data-touch="normal"]) button.whitespace-nowrap {
+  height: auto;
+}
+/* Kartenüberschriften in Versalien: Platz für das Symbol daneben */
+.large-text .uppercase {
+  font-size: 0.75rem;
+  letter-spacing: 0;
+}
+.large-text [role="tablist"] {
+  height: auto;
+}
+.large-text svg,
+.large-text button > .rounded-full:empty {
+  flex-shrink: 0;
+}
+/* Lange Dialoge scrollen, statt oben und unten aus dem Bild zu laufen */
+.large-text :is([role="dialog"], [role="alertdialog"]) {
+  max-height: 100dvh;
+  overflow-y: auto;
+}
+/* Aktionsgruppen, deren Beschriftung nebeneinander nicht passt */
+.large-text .large-stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+.large-text .large-pairs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* Untere Navigation: Spaltenbreite nach Beschriftung, sonst wird „Einstellungen“ gekürzt. */
+.large-text nav.fixed li {
+  flex: 1 1 auto;
+}
+.large-text nav.fixed a[href] {
+  font-size: 0.625rem;
+  padding-inline: 0;
+}
+
 /* Große Bedienelemente / Handschuh-Modus */
 [data-touch="large"] button,
 [data-touch="large"] [role="button"],

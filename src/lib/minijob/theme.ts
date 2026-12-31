@@ -29,7 +29,14 @@ export function prefersDark(): boolean {
 
 type AppearanceInput = Pick<
   Settings,
-  "themeMode" | "accent" | "textSize" | "touchSize" | "highContrast" | "reduceMotion" | "uiMode"
+  | "themeMode"
+  | "accent"
+  | "textSize"
+  | "largeText"
+  | "touchSize"
+  | "highContrast"
+  | "reduceMotion"
+  | "uiMode"
 >;
 
 export function applyAppearance(settings: AppearanceInput) {
@@ -42,5 +49,9 @@ export function applyAppearance(settings: AppearanceInput) {
   root.dataset["accent"] = settings.accent;
   root.dataset["touch"] = settings.touchSize ?? "normal";
   root.dataset["ui"] = settings.uiMode ?? "standard";
-  root.style.fontSize = TEXT_SCALE[settings.textSize ?? "m"] ?? "100%";
+  const largeText = Boolean(settings.largeText);
+  root.classList.toggle("large-text", largeText);
+  root.style.fontSize = largeText
+    ? TEXT_SCALE.xl
+    : (TEXT_SCALE[settings.textSize ?? "m"] ?? "100%");
 }
