@@ -69,7 +69,7 @@ import {
   type CreateSnapshotOptions,
   type SnapshotSummary,
 } from "./cloud-snapshots";
-import { mergeDeviceAuthFromLocal, stripDeviceAuthForCloud } from "./device-auth";
+import { stripDeviceAuthForCloud, withoutDeviceAuth } from "./device-auth";
 import { isValidPayload } from "./payload";
 import {
   casWrite,
@@ -86,9 +86,7 @@ import {
   getData,
   normalize,
   onDataChange,
-  readStoredData,
   replaceAll,
-  seedDeviceLock,
   updateSettings,
   clearLocalScopes,
 } from "./store";
@@ -96,7 +94,6 @@ import { clearOnboardingDraft, handoffOnboardingDraft } from "./onboarding-draft
 import {
   DEMO_SCOPE,
   GUEST_SCOPE,
-  LEGACY_KEYS,
   clearOAuthPending,
   readOAuthPending,
   scopedKey,
@@ -1578,24 +1575,27 @@ function applyRemote(remote: { payload: AppData; updatedAt: number }) {
   // Der laufende Timer wird bewusst nie in die Cloud geschrieben (`payloadOf`).
   // Beim Wiederherstellen darf er deshalb auch nicht gelöscht werden – sonst
   // verliert der Nutzer die bereits laufende, noch nicht gespeicherte Zeit.
-  // PIN / WebAuthn bleiben gerätelokal (`mergeDeviceAuthFromLocal`).
+  // PIN / WebAuthn aus alten Kopien werden nicht übernommen (`withoutDeviceAuth`).
   const local = getData();
   const runningTimer = local.timer ?? null;
-  const authMerged = mergeDeviceAuthFromLocal(remote.payload, local);
+  const incoming = {
+    ...remote.payload,
+    settings: withoutDeviceAuth(remote.payload.settings),
+  };
   // QA P3-R3-144-e: lokale O-2-Bestätigungen nicht durch einen fremden
   // Gesamtstand verlieren; nicht mehr passende verwirft danach `commit`.
   const confirmations = mergeSickConfirmationsForRestore(
-    authMerged.settings?.sickContinuousConfirmations,
+    incoming.settings?.sickContinuousConfirmations,
     local.settings.sickContinuousConfirmations,
-    Array.isArray(authMerged.shifts) ? authMerged.shifts : [],
-    Array.isArray(authMerged.jobs) ? authMerged.jobs : [],
+    Array.isArray(incoming.shifts) ? incoming.shifts : [],
+    Array.isArray(incoming.jobs) ? incoming.jobs : [],
   );
   const merged = confirmations.length
     ? {
-        ...authMerged,
-        settings: { ...authMerged.settings, sickContinuousConfirmations: confirmations },
+        ...incoming,
+        settings: { ...incoming.settings, sickContinuousConfirmations: confirmations },
       }
-    : authMerged;
+    : incoming;
   // Empty/partial / Skip-era cloud backups must not complete onboarding.
   // Only isWizardComplete (onboarded + jobs|wizardCompletedAt) may close the wizard.
   // Incomplete remotes force onboarded:false but KEEP jobs/shifts (no silent deletes).
@@ -2543,36 +2543,17 @@ function consumeOAuthPending(id: string): void {
   if (marker?.from === "demo") flagDemoImportOffer(id);
 }
 
-/**
- * Upgrade-Schutz: War das Gerät vor der Namensraum-Umstellung per PIN gesperrt
- * und belegen die alten Sync-Metadaten genau dieses Konto, wird nur die
- * Gerätesperre (nicht die Daten!) in den Konto-Namensraum übernommen.
- */
-function seedDeviceLockFromLegacy(id: string): void {
-  if (typeof window === "undefined") return;
-  try {
-    const rawMeta = window.localStorage.getItem(LEGACY_KEYS.syncMeta);
-    const legacyOwner = rawMeta ? (JSON.parse(rawMeta) as { userId?: unknown }).userId : null;
-    if (legacyOwner !== id) return;
-    const legacy = readStoredData(LEGACY_KEYS.data);
-    if (legacy) seedDeviceLock(legacy.settings);
-  } catch {
-    /* ignore */
-  }
-}
-
 /** Session bestätigt: in den Namensraum dieses Kontos wechseln. */
 function bindSession(id: string): void {
   userId = id;
   if (getActiveScope().kind !== "user") {
-    // Wizard-Fortschritt (nur Schritt/Arbeitsart) über den OAuth-Redirect retten.
+    // Wizard-Fortschritt (Schritt und Job-Eingaben) über den OAuth-Redirect retten.
     const marker = readOAuthPending();
     if (marker) {
       handoffOnboardingDraft(marker.from === "demo" ? DEMO_SCOPE : GUEST_SCOPE, userScope(id));
     }
   }
   switchLocalScope(userScope(id));
-  seedDeviceLockFromLegacy(id);
 }
 
 let initialized = false;

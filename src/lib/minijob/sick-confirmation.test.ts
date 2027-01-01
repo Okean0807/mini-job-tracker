@@ -259,7 +259,7 @@ describe("Sync-Wiederherstellung (QA P3-R3-144-e)", () => {
   });
   it("cloud.ts applyRemote führt die Bestätigungen zusammen", () => {
     const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "cloud.ts"), "utf8");
-    expect(src).toMatch(/mergeSickConfirmationsForRestore\(\s*authMerged\.settings/);
+    expect(src).toMatch(/mergeSickConfirmationsForRestore\(\s*incoming\.settings/);
   });
 });
 
@@ -274,9 +274,9 @@ describe("Export-Felder (QA M144-26)", () => {
       sickContinuousConfirmed: ["2026-12"],
     });
   });
-  it.each(["einstellungen.tsx", "statistik.tsx"])("%s nutzt sickExportFields", (file) => {
+  it("month-documents.ts (einziger Excel-Export) nutzt sickExportFields", () => {
     const src = readFileSync(
-      join(dirname(fileURLToPath(import.meta.url)), "../../routes", file),
+      join(dirname(fileURLToPath(import.meta.url)), "month-documents.ts"),
       "utf8",
     );
     expect(src).toMatch(/\.\.\.sickExportFields\(settings,\s*shifts\)/);

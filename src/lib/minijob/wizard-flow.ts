@@ -1,51 +1,24 @@
 /**
- * Onboarding wizard step order (Batch A).
- * Welcome+Lang → Google|Demo → WorkMode → personalized… → done.
- * Indices are stable for draft resume; do not reorder without draft migration.
+ * Einrichtungsassistent ab v2.1.0: drei Schritte (Sprache → Job → Speicherort).
+ * Der Index steht im Entwurf (`onboarding-draft.ts`); eine neue Reihenfolge braucht dort
+ * einen neuen Schlüssel.
  */
 
 import type { Job, Settings } from "./types";
 
-export const WIZARD_STEPS = [
-  "welcome",
-  "cloud",
-  "workMode",
-  "region",
-  "rate",
-  "personalized",
-  "firstJob",
-] as const;
+export const WIZARD_STEPS = ["language", "job", "data"] as const;
 
 export type WizardStepKey = (typeof WIZARD_STEPS)[number];
 
 export const WIZARD_STEP_COUNT = WIZARD_STEPS.length;
 
 export const WIZARD_STEP_INDEX = {
-  welcome: 0,
-  cloud: 1,
-  workMode: 2,
-  region: 3,
-  rate: 4,
-  personalized: 5,
-  firstJob: 6,
+  language: 0,
+  job: 1,
+  data: 2,
 } as const;
 
-/** True when Google/Cloud must complete before personalized onboarding fields. */
-export function isPersonalizedStep(step: number): boolean {
-  return step >= WIZARD_STEP_INDEX.region;
-}
-
-/** Cloud (Google) is immediately before work mode. */
-export function workModeFollowsCloud(): boolean {
-  return WIZARD_STEP_INDEX.workMode === WIZARD_STEP_INDEX.cloud + 1;
-}
-
-/** New-user happy path order (keys). */
-export function newUserFlowOrder(): readonly WizardStepKey[] {
-  return WIZARD_STEPS;
-}
-
-/** Auth statuses the wizard uses for resume (matches useAuthSession). */
+/** Auth statuses the wizard uses (matches useAuthSession). */
 export type WizardAuthStatus = "loading" | "signed_in" | "signed_out";
 
 /** Minimal settings slice used by the completion gate. */
@@ -55,7 +28,7 @@ export type WizardGateSettings = Pick<Settings, "onboarded" | "wizardCompletedAt
  * True only when onboarding truly finished:
  * onboarded===true AND (at least one job OR finish() stamped wizardCompletedAt).
  * Skip-era / incomplete profiles with onboarded:true but no jobs and no stamp
- * are NOT complete — wizard must still show (Work Mode…).
+ * are NOT complete — wizard must still show.
  */
 export function isWizardComplete(
   settings: WizardGateSettings | null | undefined,
@@ -80,66 +53,22 @@ export function shouldShowOnboardingWizard(
   return !isWizardComplete(settings, jobs);
 }
 
-/** Options for wizard resume / cloud gate (demo vs Google). */
-export type WizardResumeOptions = {
-  /** When true, allow past Cloud without signed_in (local demo path). */
-  localDemoMode?: boolean;
-};
-
 /**
- * True when the Cloud step may be left without a Google session.
- * Demo path: localDemoMode. Google path: signed_in only.
+ * Darf „Fertig“ im Schritt „Speicherort“ erscheinen? Nur mit getroffener Wahl:
+ * bestätigte Google-Sitzung oder Lokalmodus.
  */
-export function canAdvancePastCloud(
-  authStatus: WizardAuthStatus,
-  localDemoMode?: boolean,
-): boolean {
-  if (localDemoMode === true) return true;
-  return authStatus === "signed_in";
+export function canFinishWizard(authStatus: WizardAuthStatus, localMode: boolean): boolean {
+  return localMode || authStatus === "signed_in";
 }
 
-/**
- * Resolve wizard step after OAuth redirect / session restore / reload.
- *
- * Rules (Batch A+ / demo):
- * - After Google (signed_in at Cloud), MUST continue at Work Mode — never Dashboard.
- * - Signed-out users cannot be past Cloud unless localDemoMode (Google required otherwise).
- * - Incomplete signed-in users keep a draft step beyond Work Mode (resume).
- * - While auth is loading, keep the draft step (OAuth resume may already be Work Mode).
- */
+/** Fortsetzen nach Neuladen/OAuth: ohne gültigen Job geht es nie direkt zum Speicherort. */
 export function resolveWizardResumeStep(
   draftStep: number | null | undefined,
-  authStatus: WizardAuthStatus,
-  options?: WizardResumeOptions,
+  jobReady: boolean,
 ): number {
-  const max = WIZARD_STEP_COUNT - 1;
   const step =
     typeof draftStep === "number" && Number.isInteger(draftStep) && draftStep >= 0
-      ? Math.min(draftStep, max)
-      : 0;
-  const localDemo = options?.localDemoMode === true;
-
-  if (authStatus === "loading") return step;
-
-  // Google required before Work Mode — unless local demo mode.
-  if (
-    authStatus === "signed_out" &&
-    !localDemo &&
-    step > WIZARD_STEP_INDEX.cloud
-  ) {
-    return WIZARD_STEP_INDEX.cloud;
-  }
-
-  // Post-Google: never leave the user on Cloud — Work Mode is next.
-  if (authStatus === "signed_in" && step === WIZARD_STEP_INDEX.cloud) {
-    return WIZARD_STEP_INDEX.workMode;
-  }
-
-  return step;
+      ? Math.min(draftStep, WIZARD_STEP_COUNT - 1)
+      : WIZARD_STEP_INDEX.language;
+  return step === WIZARD_STEP_INDEX.data && !jobReady ? WIZARD_STEP_INDEX.job : step;
 }
-
-/** Step to persist immediately before OAuth so return lands on Work Mode. */
-export function oauthResumeStep(): number {
-  return WIZARD_STEP_INDEX.workMode;
-}
-

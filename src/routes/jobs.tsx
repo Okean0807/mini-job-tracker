@@ -3,6 +3,7 @@ import { Plus, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { CollapsibleCard } from "@/components/minijob/CollapsibleCard";
 import { JobDialog } from "@/components/minijob/JobDialog";
 import { JobWalletCard } from "@/components/minijob/JobWalletCard";
 import { OrdersCard } from "@/components/minijob/OrdersCard";
@@ -51,7 +52,7 @@ export const Route = createFileRoute("/jobs")({
 
 function JobsPage() {
   const { t } = useT();
-  const { jobs, customers, projects, payments, orders, objects, settings, shifts } = useAppData();
+  const { jobs, customers, projects, orders, objects, settings, shifts } = useAppData();
   const now = new Date();
   const monthLabel = monthNames()[now.getMonth()] ?? "";
   const monthShifts = shiftsInMonth(shifts, now.getFullYear(), now.getMonth());
@@ -62,12 +63,6 @@ function JobsPage() {
   return (
     <main className="mx-auto max-w-lg px-4 pt-6">
       <h1 className="text-2xl font-extrabold tracking-tight">{t("job.pageTitle")}</h1>
-
-      {orders.length > 0 ? (
-        <div className="mt-4 grid grid-cols-2 items-start gap-3">
-          <OrdersCard orders={orders} jobs={jobs} payments={payments} />
-        </div>
-      ) : null}
 
       <Tabs defaultValue="jobs" className="mt-4">
         <TabsList className="w-full">
@@ -127,11 +122,24 @@ function JobsPage() {
             <Plus className="size-4" /> {t("job.add")}
           </Button>
 
-          <div className="space-y-3 pt-3">
-            <ObjectsCard objects={objects} />
-            <WorkCodesCard workCodes={settings.workCodes ?? []} />
-            <CustomTasksCard tasks={settings.customTasks ?? []} />
-          </div>
+          {orders.length > 0 ? (
+            <div className="grid grid-cols-2 items-start gap-3">
+              <OrdersCard orders={orders} jobs={jobs} />
+            </div>
+          ) : null}
+
+          <CollapsibleCard
+            title={t("job.catalogs")}
+            summary={t("job.catalogsHint")}
+            testId="job-catalogs"
+            bare
+          >
+            <div className="space-y-3">
+              <ObjectsCard objects={objects} />
+              <WorkCodesCard workCodes={settings.workCodes ?? []} />
+              <CustomTasksCard tasks={settings.customTasks ?? []} />
+            </div>
+          </CollapsibleCard>
         </TabsContent>
 
         <TabsContent value="kunden" className="mt-4 space-y-4">

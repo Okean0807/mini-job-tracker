@@ -186,6 +186,19 @@ afterEach(() => {
 
 /* ---------- Konto A → Logout → Konto B ---------- */
 
+const JOB_DRAFT = {
+  step: 2,
+  job: {
+    name: "Büro",
+    mode: "fest" as const,
+    rate: "15",
+    days: [true, true, false, false, false, false, false],
+    start: "08:00",
+    end: "12:00",
+    breakMinutes: 0,
+  },
+};
+
 describe("Kontowechsel A → Logout → B", () => {
   it("T1: B sieht A's lokale Daten nicht (A behält sie auf dem Gerät)", async () => {
     session = { user: { id: A } };
@@ -250,14 +263,14 @@ describe("Kontowechsel A → Logout → B", () => {
   it("T4: unvollständiger Onboarding-Entwurf von A erscheint nicht bei B", async () => {
     session = { user: { id: A } };
     const { draft, cloud } = await boot();
-    draft.saveOnboardingDraft({ step: 4, mode: "fest" });
-    expect(draft.loadOnboardingDraft()).toEqual({ step: 4, mode: "fest" });
+    draft.saveOnboardingDraft(JOB_DRAFT);
+    expect(draft.loadOnboardingDraft()).toEqual(JOB_DRAFT);
 
     await cloud.performSignOut();
     expect(draft.loadOnboardingDraft()).toBeNull();
     await signIn(B);
     expect(draft.loadOnboardingDraft()).toBeNull();
-    expect(window.localStorage.getItem("minijob-onboarding-draft-v2")).toBeNull();
+    expect(window.localStorage.getItem("minijob-onboarding-draft-v3")).toBeNull();
   });
 
   it("A → Logout → ohne Login (Neustart): Gast-Namensraum, keine Kontodaten", async () => {
@@ -461,13 +474,13 @@ describe("Testmodus → Google", () => {
     ).toHaveLength(1);
   });
 
-  it("Wizard-Fortschritt (nur Schritt/Arbeitsart) übersteht den OAuth-Redirect", async () => {
+  it("Wizard-Fortschritt samt Job-Eingaben übersteht den OAuth-Redirect", async () => {
     const ctx = await boot();
-    ctx.draft.saveOnboardingDraft({ step: 2, mode: "fest" });
+    ctx.draft.saveOnboardingDraft(JOB_DRAFT);
     ctx.scope.markOAuthPending(ctx.store.getActiveScope());
     session = { user: { id: C } };
     const { draft } = await boot();
-    expect(draft.loadOnboardingDraft()).toEqual({ step: 2, mode: "fest" });
+    expect(draft.loadOnboardingDraft()).toEqual(JOB_DRAFT);
   });
 });
 
@@ -606,32 +619,27 @@ describe("Legacy-Daten (globaler Schlüssel ohne Besitzer)", () => {
   });
 });
 
-describe("Upgrade: Gerätesperre", () => {
-  it("PIN aus Legacy-Daten desselben Kontos schützt den neuen Konto-Namensraum (ohne Daten zu übernehmen)", async () => {
+describe("Upgrade: Gerätesperre (bis v2.0.2)", () => {
+  it("PIN im Konto-Namensraum und in Legacy-Daten sperrt nicht mehr und wird entfernt", async () => {
+    const pin = { pin: "1234", pinEnabled: true, biometric: true, biometricCredentialId: "c" };
+    const own = payloadWith(["own-1"]);
+    window.localStorage.setItem(
+      `minijob-tracker-v1:u:${A}`,
+      JSON.stringify({ ...own, settings: { ...own.settings, ...pin } }),
+    );
     window.localStorage.setItem(
       "minijob-tracker-v1",
-      JSON.stringify({
-        ...payloadWith(["legacy-1"]),
-        settings: { onboarded: true, wizardCompletedAt: 5, pin: "1234", pinEnabled: true },
-      }),
+      JSON.stringify({ ...payloadWith(["legacy-1"]), settings: pin }),
     );
     window.localStorage.setItem("minijob-sync-meta-v1", JSON.stringify({ userId: A }));
     session = { user: { id: A } };
     const { store } = await boot();
-    expect(store.getData().settings.pinEnabled).toBe(true);
-    expect(store.getData().shifts).toHaveLength(0);
-    expect(upserts).toHaveLength(0);
-  });
-
-  it("PIN wird einem fremden Konto nicht übertragen", async () => {
-    window.localStorage.setItem(
-      "minijob-tracker-v1",
-      JSON.stringify({ ...payloadWith(["x"]), settings: { pin: "1234", pinEnabled: true } }),
-    );
-    window.localStorage.setItem("minijob-sync-meta-v1", JSON.stringify({ userId: A }));
-    session = { user: { id: B } };
-    const { store } = await boot();
-    expect(store.getData().settings.pinEnabled).not.toBe(true);
+    expect(store.getData().shifts.map((s) => s.id)).toEqual(["own-1"]);
+    expect(store.getData().settings).toMatchObject({ pinEnabled: false, biometric: false });
+    expect(store.getData().settings.pin).toBeUndefined();
+    expect(store.getData().settings.biometricCredentialId).toBeUndefined();
+    store.updateSettings({ defaultRate: 16 });
+    expect(window.localStorage.getItem(`minijob-tracker-v1:u:${A}`)).not.toContain("1234");
   });
 });
 
@@ -1310,62 +1318,6 @@ describe("Einstellungen: Scope-Generation-Guards (lokale Sicherung, Biometrie)",
     expect(store.getData().shifts.map((s) => s.id)).toContain("from-local-backup");
     expect(await restoreLocalBackupFile(new Blob([JSON.stringify({ foo: 1 })]))).toBe("invalid");
     expect(await restoreLocalBackupFile(new Blob(["{kaputt"]))).toBe("read-error");
-  });
-
-  it("Biometrie: Scope-Wechsel während WebAuthn → keine Credential-Id/kein Abschalten im neuen Scope", async () => {
-    session = { user: { id: A } };
-    const { store } = await boot();
-    const { setupBiometricInScope } = await import("./biometric-setup");
-    const gate = deferred();
-    const register = async () => {
-      await gate.promise;
-      return { ok: true as const, credentialId: "cred-of-a" };
-    };
-    const run = setupBiometricInScope("1234", register);
-    authCallback?.("SIGNED_OUT", null);
-    await signIn(B);
-    const bBefore = window.localStorage.getItem(`minijob-tracker-v1:u:${B}`);
-    gate.release();
-
-    expect(await run).toBe("stale");
-    expect(store.getActiveScopeOwner()).toBe(B);
-    expect(store.getData().settings.biometricCredentialId).toBeUndefined();
-    expect(store.getData().settings.biometric ?? false).toBe(false);
-    expect(window.localStorage.getItem(`minijob-tracker-v1:u:${B}`)).toBe(bBefore);
-
-    // Fehlschlag nach Wechsel schaltet im neuen Scope auch nichts ab.
-    store.updateSettings({ biometric: true, biometricCredentialId: "cred-of-b" });
-    const gate2 = deferred();
-    const run2 = setupBiometricInScope("1234", async () => {
-      await gate2.promise;
-      return { ok: false as const, result: "cancelled" as never };
-    });
-    authCallback?.("SIGNED_OUT", null);
-    await signIn(B);
-    gate2.release();
-    expect(await run2).toBe("stale");
-    expect(store.getData().settings.biometricCredentialId).toBe("cred-of-b");
-  });
-
-  it("Biometrie ohne Wechsel → wie bisher: Erfolg speichert, Fehlschlag schaltet ab", async () => {
-    session = { user: { id: A } };
-    const { store } = await boot();
-    const { setupBiometricInScope } = await import("./biometric-setup");
-    const ok = await setupBiometricInScope("1234", async () => ({
-      ok: true as const,
-      credentialId: "cred-a",
-    }));
-    expect(ok).toEqual({ ok: true, credentialId: "cred-a" });
-    expect(store.getData().settings.biometric).toBe(true);
-    expect(store.getData().settings.biometricCredentialId).toBe("cred-a");
-
-    const fail = await setupBiometricInScope("1234", async () => ({
-      ok: false as const,
-      result: "unavailable" as const,
-    }));
-    expect(fail).toEqual({ ok: false, result: "unavailable" });
-    expect(store.getData().settings.biometric).toBe(false);
-    expect(store.getData().settings.biometricCredentialId).toBeUndefined();
   });
 });
 

@@ -67,9 +67,9 @@ describe("v1.1 audit fixes", () => {
     expect(src).toMatch(/min-w-\[9rem\]/);
   });
 
-  it("A2: wizard cloud step logged out has a close (X) escape", () => {
+  it("A2: wizard storage step logged out has a close (X) escape", () => {
     const src = read("../components/minijob/OnboardingWizard.tsx");
-    expect(src).toMatch(/WIZARD_STEP_INDEX\.cloud && authStatus === "signed_out"/);
+    expect(src).toMatch(/WIZARD_STEP_INDEX\.data && authStatus === "signed_out"/);
     expect(src).toMatch(/aria-label=\{t\("action\.close"\)\}/);
   });
 

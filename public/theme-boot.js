@@ -20,12 +20,8 @@
     root.classList.toggle("reduce-motion", Boolean(s.reduceMotion));
     root.classList.toggle("large-text", large);
     root.setAttribute("data-accent", s.accent || "teal");
-    root.setAttribute(
-      "data-design-style",
-      s.designStyle === "journal" || s.designStyle === "bento" ? s.designStyle : "fintech",
-    );
+    root.setAttribute("data-design-style", "fintech");
     root.setAttribute("data-touch", s.touchSize || "normal");
-    root.setAttribute("data-ui", s.uiMode || "standard");
     root.style.fontSize = large ? scale.xl : scale[s.textSize] || "100%";
   } catch (error) {
     /* storage blocked or unreadable: the app applies the appearance after loading */

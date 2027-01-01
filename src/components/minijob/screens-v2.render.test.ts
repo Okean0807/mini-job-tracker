@@ -87,7 +87,7 @@ describe("„Was wäre wenn?“ auf dem Zifferblatt", () => {
       scopeLabel: "Monat",
       rate: 15,
       auto: true,
-      hero: "plain",
+      hero: true,
       whatIfBasis: whatIfBasis({ jobs, settings }),
     });
   }

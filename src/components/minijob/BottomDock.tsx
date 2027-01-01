@@ -3,8 +3,6 @@ import { BarChart3, Briefcase, CalendarDays, Menu, Plus } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 
 import { useT } from "@/lib/i18n";
-import type { UiMode } from "@/lib/minijob/types";
-import { visible, type Feature } from "@/lib/minijob/uimode";
 
 const NewEntryDialogs = lazy(() => import("@/components/minijob/NewEntryDialogs"));
 
@@ -12,7 +10,6 @@ interface DockItem {
   to: string;
   labelKey: string;
   icon: typeof CalendarDays;
-  feature?: Feature;
   /** Unterseite dieses Bereichs: hebt den Punkt hervor, ohne „aktuelle Seite“ zu melden. */
   section?: string;
 }
@@ -23,22 +20,20 @@ const LEFT: DockItem[] = [
     to: "/statistik",
     labelKey: "nav.insight",
     icon: BarChart3,
-    feature: "nav.stats",
     section: "/dokumente",
   },
 ];
 const RIGHT: DockItem[] = [
-  { to: "/jobs", labelKey: "nav.jobs", icon: Briefcase, feature: "nav.jobs" },
+  { to: "/jobs", labelKey: "nav.jobs", icon: Briefcase },
   { to: "/einstellungen", labelKey: "nav.more", icon: Menu },
 ];
 
-function DockLinks({ items, uiMode }: { items: DockItem[]; uiMode: UiMode }) {
+function DockLinks({ items }: { items: DockItem[] }) {
   const { t } = useT();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   return (
     <ul className="flex min-w-0 flex-1">
       {items
-        .filter((item) => !item.feature || visible(item.feature, uiMode))
         .map(({ to, labelKey, icon: Icon, section }) => {
           const label = t(labelKey);
           return (
@@ -67,7 +62,7 @@ function DockLinks({ items, uiMode }: { items: DockItem[]; uiMode: UiMode }) {
 }
 
 /** Schwebendes Dock: vier Bereiche und in der Mitte „+“ für einen neuen Eintrag. */
-export function BottomDock({ uiMode }: { uiMode: UiMode }) {
+export function BottomDock() {
   const { t } = useT();
   const [open, setOpen] = useState(false);
   const [used, setUsed] = useState(false);
@@ -75,7 +70,7 @@ export function BottomDock({ uiMode }: { uiMode: UiMode }) {
     <>
       <nav className="dock-wrap" aria-label={t("dock.label")}>
         <div className="dock glass">
-          <DockLinks items={LEFT} uiMode={uiMode} />
+          <DockLinks items={LEFT} />
           <button
             type="button"
             className="dock-plus"
@@ -88,7 +83,7 @@ export function BottomDock({ uiMode }: { uiMode: UiMode }) {
           >
             <Plus className="size-7" aria-hidden />
           </button>
-          <DockLinks items={RIGHT} uiMode={uiMode} />
+          <DockLinks items={RIGHT} />
         </div>
       </nav>
       {used ? (

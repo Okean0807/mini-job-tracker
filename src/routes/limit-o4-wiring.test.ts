@@ -1,5 +1,5 @@
 /**
- * P2-145-a: Verdrahtung des B3-1/O4-Flags in Dashboard, Heute-Karte,
+ * P2-145-a: Verdrahtung des B3-1/O4-Flags in Dashboard,
  * Statistik und Jahresbericht (statische Quelltext-Prüfung, kein Render).
  */
 import { readFileSync } from "node:fs";
@@ -36,15 +36,6 @@ describe("B3-1/O4 wiring", () => {
   });
   it("Dashboard: Grenz-Kachel zeigt bei Flag keinen Prozentwert", () => {
     expect(index).toMatch(/appliesMinijobLimit && !unreliable\.month \?/);
-  });
-  it("Dashboard: Heute-Karte bekommt dieselben Flags", () => {
-    expect(index).toMatch(/<TodayImportantCard[\s\S]*?limitFlags=\{unreliable\}/);
-  });
-  it("Heute-Karte nutzt die Flags für Alert und Prozent", () => {
-    const today = read("../components/minijob/TodayImportantCard.tsx");
-    expect(today).toMatch(/limitFlags \?\?/);
-    expect(today).toMatch(/monthUsage\.share,\s*yearUsage\.share,\s*multiMinijob,/);
-    expect(today).toMatch(/shownShares\.month, shownShares\.year/);
   });
   it("Statistik: Jahreskachel und Jahresbericht nutzen den ungefilterten Flag", () => {
     const stats = read("statistik.tsx");

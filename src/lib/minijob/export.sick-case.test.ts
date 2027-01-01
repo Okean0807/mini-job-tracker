@@ -97,9 +97,9 @@ describe("P1-144-a Export mit voller Historie", () => {
     expect(foot).not.toMatch(/2\.?325/);
   });
 
-  it("statistik.tsx übergibt die volle Historie an den Export", () => {
+  it("month-documents.ts übergibt die volle Historie an den Export", () => {
     const src = readFileSync(
-      join(dirname(fileURLToPath(import.meta.url)), "../../routes/statistik.tsx"),
+      join(dirname(fileURLToPath(import.meta.url)), "month-documents.ts"),
       "utf8",
     );
     expect(src).toMatch(/\.\.\.sickExportFields\(settings,\s*shifts\)/);

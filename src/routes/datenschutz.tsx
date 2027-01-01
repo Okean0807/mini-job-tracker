@@ -8,7 +8,7 @@ export const Route = createFileRoute("/datenschutz")({
 });
 
 /**
- * Datenschutzerklärung Version 2.0.2 (lokal + optionale E2E-Cloud-Sicherung). Der Wortlaut
+ * Datenschutzerklärung Version 2.1.0 (lokal + optionale E2E-Cloud-Sicherung). Der Wortlaut
  * entspricht Wort für Wort `docs/legal/DATENSCHUTZ.md` (Prüfung: `legal-readiness.test.ts`).
  * Bei Textänderungen beide Stellen gemeinsam anpassen.
  */
@@ -21,7 +21,7 @@ function DatenschutzPage() {
 
       <div className="mt-6 space-y-4" data-testid="datenschutz-final">
         <p className="text-sm text-muted-foreground">
-          <strong className="text-foreground">Stand: 01.01.2027 (Version 2.0.2)</strong>
+          <strong className="text-foreground">Stand: 01.01.2027 (Version 2.1.0)</strong>
         </p>
         <p className="text-sm text-muted-foreground">
           Der Schutz Ihrer personenbezogenen Daten ist uns wichtig. Nachfolgend informieren wir Sie
@@ -54,15 +54,14 @@ function DatenschutzPage() {
           <h2 className="text-lg font-bold">2. Überblick über die Datenverarbeitung</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Die App <strong className="text-foreground">MiniJob Tracker</strong> speichert Ihre
-            Arbeits- und Verdienstdaten standardmäßig lokal auf Ihrem Gerät. In Version 2.0.2 können
+            Arbeits- und Verdienstdaten standardmäßig lokal auf Ihrem Gerät. In Version 2.1.0 können
             Sie zusätzlich optional ein Benutzerkonto (Anmeldung per Google über Supabase Auth) und
             eine Ende-zu-Ende-verschlüsselte Cloud-Synchronisierung aktivieren.
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
             Eine Datenübermittlung an externe Server findet nur technisch bedingt beim Abruf der App
-            (Hosting/Server-Protokolle), bei optional aktivierter Konto- und Cloud-Funktion (nach
-            ausdrücklicher Einwilligung) sowie dann statt, wenn Sie die optionale Adressabfrage aus
-            dem Standort ausdrücklich aktivieren.
+            (Hosting/Server-Protokolle) und bei optional aktivierter Konto- und Cloud-Funktion (nach
+            ausdrücklicher Einwilligung) statt.
           </p>
           <div className="mt-3 overflow-x-auto rounded-lg">
             <table className="w-full min-w-[28rem] border-collapse text-left text-xs text-muted-foreground [overflow-wrap:anywhere]">
@@ -117,18 +116,6 @@ function DatenschutzPage() {
                 </tr>
                 <tr>
                   <td className="border-b px-2 py-1.5 align-top">
-                    Adresse aus Standort (Reverse Geocoding)
-                  </td>
-                  <td className="border-b px-2 py-1.5 align-top">Server von OpenStreetMap</td>
-                  <td className="border-b px-2 py-1.5 align-top">
-                    Nur nach ausdrücklicher Einwilligung und Bestätigung
-                  </td>
-                  <td className="border-b px-2 py-1.5 align-top">
-                    OpenStreetMap Foundation (Nominatim)
-                  </td>
-                </tr>
-                <tr>
-                  <td className="border-b px-2 py-1.5 align-top">
                     Auslieferung der App, Server-Protokolle
                   </td>
                   <td className="border-b px-2 py-1.5 align-top">
@@ -148,9 +135,11 @@ function DatenschutzPage() {
             Alle Eingaben werden im lokalen Speicher Ihres Browsers (
             <code className="rounded bg-muted px-1 text-xs">localStorage</code>) auf Ihrem Endgerät
             gespeichert. Dazu gehören Arbeitszeiten, Pausen, Verdienst, Jobs und Arbeitgeberangaben,
-            Abwesenheiten (Urlaub, Krankheit), Zahlungen, Ziele, Notizen und Einstellungen. Wenn Sie
-            die optionale Cloud-Sicherung mit automatischer Entsperrung nutzen, wird ein
-            nicht-exportierbarer Schlüssel (
+            Abwesenheiten (Urlaub, Krankheit), Ziele, Notizen und Einstellungen. Angaben aus
+            früheren Versionen, die die App nicht mehr erfasst (Zahlungen sowie an Einträgen
+            gespeicherte Koordinaten), bleiben im Datenbestand und in Ihren Sicherungen erhalten,
+            bis Sie sie löschen. Wenn Sie die optionale Cloud-Sicherung mit automatischer
+            Entsperrung nutzen, wird ein nicht-exportierbarer Schlüssel (
             <code className="rounded bg-muted px-1 text-xs">CryptoKey</code>) lokal in IndexedDB
             Ihres Geräts mit konfigurierbarem Ablaufzeitraum gespeichert.
           </p>
@@ -181,7 +170,7 @@ function DatenschutzPage() {
           <p className="mt-2 text-sm text-muted-foreground">
             Wenn Sie Abwesenheiten der Art „krank“ eintragen, erfassen Sie Angaben mit
             Gesundheitsbezug (Datum sowie Anzahl der Krankheitstage bzw. Abwesenheitsstunden). Eine
-            Berechnung oder Schätzung von Entgeltfortzahlung in Euro findet in Version 2.0.2 nicht
+            Berechnung oder Schätzung von Entgeltfortzahlung in Euro findet in Version 2.1.0 nicht
             statt.
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -244,32 +233,6 @@ function DatenschutzPage() {
               überschrieben; ohne deinen Schlüssel sind diese Sicherungen nicht lesbar.
             </li>
             <li>
-              <strong className="text-foreground">Standort und Adresse:</strong> Vor dem ersten
-              Zugriff auf Ihren Gerätestandort zeigt die App einen eigenen Einwilligungsdialog an.
-              Ohne Ihre ausdrückliche Zustimmung fragt die App den Standort Ihres Geräts nicht ab.
-              Nach Ihrer Zustimmung werden die Koordinaten ermittelt und lokal beim jeweiligen
-              Eintrag gespeichert. Nur wenn Sie zusätzlich bestätigen, werden die Koordinaten an den
-              Dienst <strong className="text-foreground">Nominatim</strong> der OpenStreetMap
-              Foundation (Vereinigtes Königreich) übermittelt, um daraus eine Adresse zu ermitteln.
-              Dabei erhält Nominatim technisch bedingt auch Ihre IP-Adresse. Lehnen Sie die
-              Adressabfrage ab, bleiben lediglich die Koordinaten lokal gespeichert.
-              <br />
-              <strong className="text-foreground">Widerruf:</strong> Sie können Ihre Einwilligung
-              jederzeit mit Wirkung für die Zukunft in der App unter{" "}
-              <strong className="text-foreground">„Einstellungen → Datenschutz · Standort“</strong>{" "}
-              widerrufen.
-              <br />
-              <strong className="text-foreground">Rechtsgrundlage:</strong> Ihre Einwilligung gemäß
-              Art. 6 Abs. 1 lit. a DSGVO. Die Übermittlung an das Vereinigte Königreich erfolgt auf
-              Grundlage des Angemessenheitsbeschlusses der Europäischen Kommission gemäß Art. 45
-              DSGVO.
-            </li>
-            <li>
-              <strong className="text-foreground">PIN und Passkey:</strong> PIN-Schutz und
-              Geräte-Entsperrung (Passkey/WebAuthn) wirken ausschließlich lokal auf Ihrem Gerät.
-              Biometrische Merkmale werden nicht an uns übermittelt.
-            </li>
-            <li>
               <strong className="text-foreground">Benachrichtigungen:</strong> Erinnerungen werden
               ausschließlich lokal durch Ihr Gerät angezeigt, sofern Sie dies im Browser erlauben.
               Es wird kein Push-Dienst eines Drittanbieters genutzt.
@@ -307,10 +270,10 @@ function DatenschutzPage() {
         </section>
 
         <section className="rounded-xl border bg-card p-5">
-          <h2 className="text-lg font-bold">7. Deaktivierte Funktionen in Version 2.0.2</h2>
+          <h2 className="text-lg font-bold">7. Deaktivierte Funktionen in Version 2.1.0</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Die Berechnung bzw. Schätzung von Entgeltfortzahlung im Krankheitsfall in Euro, die
-            Spracheingabe (Web Speech API) sowie der KI-Assistent sind in Version 2.0.2 deaktiviert.
+            Spracheingabe (Web Speech API) sowie der KI-Assistent sind in Version 2.1.0 deaktiviert.
             Es werden keine Daten an Spracherkennungs- oder KI-Dienste übermittelt. Sollten solche
             Funktionen in einer späteren Version eingeführt werden, wird diese Datenschutzerklärung
             vorab entsprechend aktualisiert.
@@ -361,7 +324,7 @@ function DatenschutzPage() {
                   <td className="border-b px-2 py-1.5 align-top">Auftragsverarbeiter</td>
                   <td className="border-b px-2 py-1.5 align-top">
                     Konto-Daten, Einwilligungsnachweis, Ende-zu-Ende-verschlüsselte Cloud-Sicherung,
-                    hochgeladene Dokumente (nur bei Nutzung)
+                    früher hochgeladene Dokumente (nur bei Nutzung)
                   </td>
                   <td className="border-b px-2 py-1.5 align-top">
                     USA / Datenbank &amp; Storage Frankfurt (EU,{" "}
@@ -384,19 +347,6 @@ function DatenschutzPage() {
                   <td className="border-b px-2 py-1.5 align-top">Irland / EU (ggf. USA)</td>
                   <td className="border-b px-2 py-1.5 align-top">
                     Art. 6 Abs. 1 lit. b DSGVO; EU-US Data Privacy Framework / SCC
-                  </td>
-                </tr>
-                <tr>
-                  <td className="border-b px-2 py-1.5 align-top">
-                    <strong className="text-foreground">OpenStreetMap Foundation</strong>
-                  </td>
-                  <td className="border-b px-2 py-1.5 align-top">Eigener Verantwortlicher</td>
-                  <td className="border-b px-2 py-1.5 align-top">
-                    Koordinaten, IP-Adresse (nur nach Einwilligung und Bestätigung)
-                  </td>
-                  <td className="border-b px-2 py-1.5 align-top">Vereinigtes Königreich</td>
-                  <td className="border-b px-2 py-1.5 align-top">
-                    Angemessenheitsbeschluss (Art. 45 DSGVO)
                   </td>
                 </tr>
               </tbody>
@@ -458,8 +408,7 @@ function DatenschutzPage() {
           <p className="mt-2 text-sm text-muted-foreground">
             Sie können diese Rechte direkt in der App ausüben (Einträge bearbeiten, löschen, als
             PDF/Excel/JSON exportieren, die Cloud-Einwilligung unter „Einstellungen → Konto“
-            widerrufen, Ihr Konto über „Konto löschen“ entfernen sowie die Standort-Einwilligung
-            unter „Einstellungen → Datenschutz · Standort“ widerrufen). Für alle weiteren Anfragen
+            widerrufen sowie Ihr Konto über „Konto löschen“ entfernen). Für alle weiteren Anfragen
             wenden Sie sich bitte an die in Abschnitt 1 genannte E-Mail-Adresse.
           </p>
           <p className="mt-2 text-sm text-muted-foreground">

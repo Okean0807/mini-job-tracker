@@ -24,7 +24,7 @@ import {
   hasUnsyncedLocalChanges,
   markExplicitImportForSync,
 } from "./cloud";
-import { mergeDeviceAuthFromLocal } from "./device-auth";
+import { withoutDeviceAuth } from "./device-auth";
 import {
   generatedDocsStorageKey,
   importGeneratedDocuments,
@@ -202,10 +202,9 @@ export function importLocalData(source: ImportSource): ImportResult {
     const target = getData();
     if (hasMeaningfulData(target) && hasUnsyncedLocalChanges()) return "refused-unsynced";
     if (candidate.data) {
-      const merged = mergeDeviceAuthFromLocal(candidate.data, target);
       replaceAll({
-        ...merged,
-        settings: { ...merged.settings, localDemoMode: false },
+        ...candidate.data,
+        settings: { ...withoutDeviceAuth(candidate.data.settings), localDemoMode: false },
         timer: target.timer ?? candidate.data.timer ?? null,
       });
     }
@@ -226,12 +225,12 @@ export function importLocalData(source: ImportSource): ImportResult {
   }
   if (hasMeaningfulData(getData())) return "refused-not-empty";
   if (candidate.data) {
-    const merged = mergeDeviceAuthFromLocal(candidate.data, getData());
+    const settings = withoutDeviceAuth(candidate.data.settings);
     replaceAll({
-      ...merged,
+      ...candidate.data,
       settings: {
-        ...merged.settings,
-        localDemoMode: scope.kind === "demo" ? true : merged.settings.localDemoMode === true,
+        ...settings,
+        localDemoMode: scope.kind === "demo" ? true : settings.localDemoMode === true,
       },
     });
   }

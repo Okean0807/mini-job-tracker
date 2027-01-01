@@ -9,91 +9,47 @@ import {
   WIZARD_STEPS,
   WIZARD_STEP_COUNT,
   WIZARD_STEP_INDEX,
-  canAdvancePastCloud,
-  isPersonalizedStep,
+  canFinishWizard,
   isWizardComplete,
-  newUserFlowOrder,
-  oauthResumeStep,
   resolveWizardResumeStep,
   shouldShowOnboardingWizard,
-  workModeFollowsCloud,
 } from "./wizard-flow";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 
-describe("Batch A wizard step order", () => {
-  it("Welcome → Cloud(Google) → WorkMode before personalized steps", () => {
-    expect(newUserFlowOrder()).toEqual([
-      "welcome",
-      "cloud",
-      "workMode",
-      "region",
-      "rate",
-      "personalized",
-      "firstJob",
-    ]);
-    expect(WIZARD_STEP_INDEX.welcome).toBe(0);
-    expect(WIZARD_STEP_INDEX.cloud).toBe(1);
-    expect(WIZARD_STEP_INDEX.workMode).toBe(2);
-    expect(workModeFollowsCloud()).toBe(true);
-    expect(isPersonalizedStep(WIZARD_STEP_INDEX.region)).toBe(true);
-    expect(isPersonalizedStep(WIZARD_STEP_INDEX.cloud)).toBe(false);
-    expect(WIZARD_STEP_COUNT).toBe(7);
-    expect(WIZARD_STEPS[0]).toBe("welcome");
+describe("drei Schritte (v2.1.0)", () => {
+  it("Sprache → Job → Speicherort", () => {
+    expect(WIZARD_STEPS).toEqual(["language", "job", "data"]);
+    expect(WIZARD_STEP_COUNT).toBe(3);
+    expect(WIZARD_STEP_INDEX).toEqual({ language: 0, job: 1, data: 2 });
   });
 
-  it("OnboardingWizard source follows the new indices", () => {
-    const src = readFileSync(join(root, "components/minijob/OnboardingWizard.tsx"), "utf8");
-    expect(src).toMatch(/WIZARD_STEP_INDEX\.welcome/);
-    expect(src).toMatch(/WIZARD_STEP_INDEX\.cloud/);
-    expect(src).toMatch(/WIZARD_STEP_INDEX\.workMode/);
-    expect(src).toMatch(/wiz\.welcome\.title/);
-    expect(src).toMatch(/wiz\.language\.select/);
-    // Compare JSX step card render order (brace form), not goNext guards.
-    const welcomeAt = src.indexOf("{step === WIZARD_STEP_INDEX.welcome ? (");
-    const cloudAt = src.indexOf("{step === WIZARD_STEP_INDEX.cloud ? (");
-    const modeAt = src.indexOf("{step === WIZARD_STEP_INDEX.workMode ? (");
-    expect(welcomeAt).toBeGreaterThan(-1);
-    expect(cloudAt).toBeGreaterThan(welcomeAt);
-    expect(modeAt).toBeGreaterThan(cloudAt);
+  it("Fortsetzen: ohne gültigen Job nie direkt beim Speicherort", () => {
+    expect(resolveWizardResumeStep(undefined, false)).toBe(WIZARD_STEP_INDEX.language);
+    expect(resolveWizardResumeStep(-1, true)).toBe(WIZARD_STEP_INDEX.language);
+    expect(resolveWizardResumeStep(WIZARD_STEP_INDEX.job, false)).toBe(WIZARD_STEP_INDEX.job);
+    expect(resolveWizardResumeStep(WIZARD_STEP_INDEX.data, false)).toBe(WIZARD_STEP_INDEX.job);
+    expect(resolveWizardResumeStep(WIZARD_STEP_INDEX.data, true)).toBe(WIZARD_STEP_INDEX.data);
+    expect(resolveWizardResumeStep(99, true)).toBe(WIZARD_STEP_INDEX.data);
   });
 
-  it("mode-specific personalized branches exist without deleting data on mode switch", () => {
-    const src = readFileSync(join(root, "components/minijob/OnboardingWizard.tsx"), "utf8");
-    expect(src).toMatch(/wiz\.personalized\.flex/);
-    expect(src).toMatch(/wiz\.personalized\.fest/);
-    expect(src).toMatch(/Never wipe/);
-    expect(src).toMatch(/weeklyTarget/);
+  it("Fertig nur mit Lokalmodus oder bestätigter Google-Sitzung", () => {
+    expect(canFinishWizard("signed_out", true)).toBe(true);
+    expect(canFinishWizard("loading", true)).toBe(true);
+    expect(canFinishWizard("signed_in", false)).toBe(true);
+    expect(canFinishWizard("signed_out", false)).toBe(false);
+    expect(canFinishWizard("loading", false)).toBe(false);
   });
 
-  it("sticky footer uses safe-area and primary Weiter", () => {
+  it("Fußleiste klebt unten und beachtet die Safe Area", () => {
     const src = readFileSync(join(root, "components/minijob/OnboardingWizard.tsx"), "utf8");
     expect(src).toMatch(/safe-area-inset-bottom/);
     expect(src).toMatch(/min-h-11/);
     expect(src).toMatch(/sticky bottom-0/);
-    expect(src).toMatch(/flex-1/);
-    expect(src).toMatch(/goBack/);
-  });
-
-  it("field help keys are wired for important onboarding fields", () => {
-    const src = readFileSync(join(root, "components/minijob/OnboardingWizard.tsx"), "utf8");
-    for (const key of [
-      "wiz.help.rate",
-      "wiz.help.workMode",
-      "wiz.help.employer",
-      "wiz.help.monthLimit",
-      "wiz.help.supplements",
-      "wiz.help.absence",
-      "wiz.help.tax",
-      "wiz.help.startEnd",
-      "wiz.help.break",
-    ]) {
-      expect(src).toContain(key);
-    }
   });
 });
 
-describe("returning user skips wizard; language persists", () => {
+describe("returning user skips wizard", () => {
   beforeEach(() => {
     window.localStorage.clear();
     vi.resetModules();
@@ -103,41 +59,7 @@ describe("returning user skips wizard; language persists", () => {
     const rootSrc = readFileSync(join(root, "routes/__root.tsx"), "utf8");
     expect(rootSrc).toMatch(/shouldShowOnboardingWizard\(loaded, data\.jobs\)/);
     expect(rootSrc).toMatch(/shouldShowOnboardingWizard\(settings, jobs\)/);
-    expect(rootSrc).toMatch(/showWizard && !locked/);
-  });
-
-  it("language survives reload and is not cleared by draft", async () => {
-    const store = await import("./store");
-    store.updateSettings({ language: "en", onboarded: false });
-    expect(store.getData().settings.language).toBe("en");
-
-    const { persistOnboardingProgress } = await import("./onboarding-draft");
-    persistOnboardingProgress({
-      step: 0,
-      mode: "flex",
-      persistSettings: () => {
-        /* language already in store */
-      },
-    });
-
-    vi.resetModules();
-    const storeAfter = await import("./store");
-    storeAfter.loadFromStorage();
-    expect(storeAfter.getData().settings.language).toBe("en");
-    expect(storeAfter.getData().settings.onboarded).toBe(false);
-  });
-
-  it("incomplete onboarding resumes at last saved step", async () => {
-    const { persistOnboardingProgress, loadOnboardingDraft } = await import("./onboarding-draft");
-    persistOnboardingProgress({
-      step: WIZARD_STEP_INDEX.region,
-      mode: "flex",
-      persistSettings: () => undefined,
-    });
-    expect(loadOnboardingDraft()).toEqual({
-      step: WIZARD_STEP_INDEX.region,
-      mode: "flex",
-    });
+    expect(rootSrc).toMatch(/ready && showWizard \?/);
   });
 
   it("completed users with jobs do not need the wizard", async () => {
@@ -149,19 +71,7 @@ describe("returning user skips wizard; language persists", () => {
   });
 });
 
-describe("post-Google onboarding routing", () => {
-  it("new Google user resumes at Work Mode (never Dashboard via onboarded gate)", () => {
-    expect(oauthResumeStep()).toBe(WIZARD_STEP_INDEX.workMode);
-    expect(resolveWizardResumeStep(WIZARD_STEP_INDEX.cloud, "signed_in")).toBe(
-      WIZARD_STEP_INDEX.workMode,
-    );
-    expect(resolveWizardResumeStep(WIZARD_STEP_INDEX.workMode, "signed_in")).toBe(
-      WIZARD_STEP_INDEX.workMode,
-    );
-    // Still incomplete → wizard must show
-    expect(shouldShowOnboardingWizard({ onboarded: false }, [])).toBe(true);
-  });
-
+describe("wizard gate", () => {
   it("completed onboarded users skip wizard (Dashboard)", () => {
     expect(shouldShowOnboardingWizard({ onboarded: true, wizardCompletedAt: 1 }, [])).toBe(false);
     expect(shouldShowOnboardingWizard({ onboarded: true }, [{ id: "j1" }])).toBe(false);
@@ -199,78 +109,6 @@ describe("post-Google onboarding routing", () => {
     expect(cloudSrc).toMatch(/KEEP jobs\/shifts/);
   });
 
-  it("fest stays on mode-specific path after Work Mode", () => {
-    expect(resolveWizardResumeStep(WIZARD_STEP_INDEX.personalized, "signed_in")).toBe(
-      WIZARD_STEP_INDEX.personalized,
-    );
-    expect(isPersonalizedStep(WIZARD_STEP_INDEX.personalized)).toBe(true);
-  });
-
-  it("signed-out cannot stay past Cloud; incomplete resumes open step when signed in", () => {
-    expect(resolveWizardResumeStep(WIZARD_STEP_INDEX.region, "signed_out")).toBe(
-      WIZARD_STEP_INDEX.cloud,
-    );
-    expect(resolveWizardResumeStep(WIZARD_STEP_INDEX.region, "signed_in")).toBe(
-      WIZARD_STEP_INDEX.region,
-    );
-  });
-
-  it("OAuth callback / session restore must not bypass Work Mode", () => {
-    // Draft checkpointed at Cloud (legacy) or Work Mode (current) → Work Mode when signed in
-    expect(resolveWizardResumeStep(WIZARD_STEP_INDEX.cloud, "signed_in")).toBe(
-      WIZARD_STEP_INDEX.workMode,
-    );
-    expect(resolveWizardResumeStep(oauthResumeStep(), "loading")).toBe(WIZARD_STEP_INDEX.workMode);
-  });
-});
-
-describe("local demo onboarding (no Google)", () => {
-  it("demo may advance past Cloud without signed_in; non-demo cannot", () => {
-    expect(canAdvancePastCloud("signed_out", true)).toBe(true);
-    expect(canAdvancePastCloud("loading", true)).toBe(true);
-    expect(canAdvancePastCloud("signed_in", false)).toBe(true);
-    expect(canAdvancePastCloud("signed_out", false)).toBe(false);
-    expect(canAdvancePastCloud("loading", false)).toBe(false);
-  });
-
-  it("resolveWizardResumeStep: demo keeps Work Mode when signed_out", () => {
-    expect(
-      resolveWizardResumeStep(WIZARD_STEP_INDEX.workMode, "signed_out", {
-        localDemoMode: true,
-      }),
-    ).toBe(WIZARD_STEP_INDEX.workMode);
-    expect(
-      resolveWizardResumeStep(WIZARD_STEP_INDEX.region, "signed_out", {
-        localDemoMode: true,
-      }),
-    ).toBe(WIZARD_STEP_INDEX.region);
-    expect(
-      resolveWizardResumeStep(WIZARD_STEP_INDEX.personalized, "signed_out", {
-        localDemoMode: true,
-      }),
-    ).toBe(WIZARD_STEP_INDEX.personalized);
-  });
-
-  it("resolveWizardResumeStep: non-demo still blocked past Cloud when signed_out", () => {
-    expect(resolveWizardResumeStep(WIZARD_STEP_INDEX.workMode, "signed_out")).toBe(
-      WIZARD_STEP_INDEX.cloud,
-    );
-    expect(
-      resolveWizardResumeStep(WIZARD_STEP_INDEX.workMode, "signed_out", {
-        localDemoMode: false,
-      }),
-    ).toBe(WIZARD_STEP_INDEX.cloud);
-  });
-
-  it("both modes still branch after workMode (indices unchanged)", () => {
-    expect(WIZARD_STEP_INDEX.workMode).toBe(2);
-    expect(isPersonalizedStep(WIZARD_STEP_INDEX.personalized)).toBe(true);
-    expect(SELECTABLE_WORK_MODES).toEqual(["flex", "fest"]);
-    const src = readFileSync(join(root, "components/minijob/OnboardingWizard.tsx"), "utf8");
-    expect(src).toMatch(/wiz\.personalized\.flex/);
-    expect(src).toMatch(/wiz\.personalized\.fest/);
-  });
-
   it("finish() completes wizard in demo (onboarded + stamp; localDemoMode kept)", async () => {
     window.localStorage.clear();
     vi.resetModules();
@@ -287,54 +125,20 @@ describe("local demo onboarding (no Google)", () => {
     expect(shouldShowOnboardingWizard(data.settings, data.jobs)).toBe(false);
   });
 
-  it("Google path resume still advances Cloud → Work Mode when signed_in", () => {
-    expect(
-      resolveWizardResumeStep(WIZARD_STEP_INDEX.cloud, "signed_in", {
-        localDemoMode: false,
-      }),
-    ).toBe(WIZARD_STEP_INDEX.workMode);
-  });
-
-  it("OnboardingWizard exposes demo CTA and gates goNext via canAdvancePastCloud", () => {
-    const src = readFileSync(join(root, "components/minijob/OnboardingWizard.tsx"), "utf8");
-    expect(src).toMatch(/wiz\.cloud\.demoTest/);
-    expect(src).toMatch(/startLocalDemo/);
-    expect(src).toMatch(/localDemoMode:\s*true/);
-    expect(src).toMatch(/canAdvancePastCloud/);
-    expect(src).toMatch(/wiz\.demo\.banner/);
-    // Must not invent fake Supabase/Google session for demo
-    expect(src).not.toMatch(/fake.*supabase|demo@|fake@google/i);
-  });
 });
 
 describe("v2.0.2: „Selbstständig“ gibt es im Assistenten nicht mehr", () => {
   it("Assistent bietet nur Flex und Fest an und kennt keinen Sonderweg", () => {
+    expect(SELECTABLE_WORK_MODES).toEqual(["flex", "fest"]);
     const src = readFileSync(join(root, "components/minijob/OnboardingWizard.tsx"), "utf8");
     expect(src).toMatch(/SELECTABLE_WORK_MODES\.map/);
     expect(src).not.toMatch(/selbststaendig|\.self\./);
-    expect(src).toMatch(/wiz\.rate\.label/);
-    expect(src).toMatch(/rate: numericRate/);
-    expect(src).toMatch(/payType === "monthly"/);
-    expect(src).toMatch(/ob-weekly/);
   });
 
   it("i18n: keine Texte zur Selbstständigkeit und keine veraltete Grenze 556", () => {
-    const dict = readFileSync(join(root, "lib/i18n/dict/wizard.ts"), "utf8");
-    expect(dict).toContain('"wiz.rate.label": "Standard-Stundenlohn (€)"');
-    expect(dict).not.toMatch(/selbst(st)?ändig|self-employed|самозан|serbest|samozatr|556/i);
-  });
-
-  it("rate step index and count stay stable", () => {
-    expect(WIZARD_STEP_INDEX.rate).toBe(4);
-    expect(WIZARD_STEP_COUNT).toBe(7);
-  });
-});
-
-describe("wizard job name required (v1.1)", () => {
-  it("Finish disabled when jobName empty; finish() early-returns with toast", () => {
-    const src = readFileSync(join(root, "components/minijob/OnboardingWizard.tsx"), "utf8");
-    expect(src).toMatch(/disabled=\{!jobName\.trim\(\)\}/);
-    expect(src).toMatch(/if \(!name\) \{[\s\S]*?toast\.error\(t\("job\.errorName"\)\)/);
-    expect(src).toMatch(/function finish\(\) \{[\s\S]*?const name = jobName\.trim\(\)/);
+    for (const file of ["wizard", "v210"]) {
+      const dict = readFileSync(join(root, `lib/i18n/dict/${file}.ts`), "utf8");
+      expect(dict).not.toMatch(/selbst(st)?ändig|self-employed|самозан|serbest|samozatr|556/i);
+    }
   });
 });

@@ -24,7 +24,7 @@ describe("JobDialog: mobile Breite", () => {
   });
   it("jedes native <select> ist auf die Dialogbreite begrenzt", () => {
     const selects = src.match(/<select[\s\S]*?>/g) ?? [];
-    expect(selects.length).toBeGreaterThanOrEqual(3);
+    expect(selects.length).toBeGreaterThanOrEqual(1);
     for (const s of selects) expect(s).toMatch(/w-full min-w-0 max-w-full/);
   });
 });

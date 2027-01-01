@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { mergeDeviceAuthFromLocal, stripDeviceAuthForCloud } from "./device-auth";
+import { stripDeviceAuthForCloud, withoutDeviceAuth } from "./device-auth";
 import { DEFAULT_SETTINGS, type AppData, type Settings } from "./types";
 
 function base(settings: Partial<Settings> = {}): AppData {
@@ -47,56 +47,18 @@ describe("stripDeviceAuthForCloud", () => {
   });
 });
 
-describe("mergeDeviceAuthFromLocal", () => {
-  it("keeps local PIN over a different remote PIN", () => {
-    const remote = base({ pinEnabled: true, pin: "1111", language: "en" });
-    const local = base({ pinEnabled: true, pin: "4242", language: "de" });
-    const out = mergeDeviceAuthFromLocal(remote, local);
-    expect(out.settings.pin).toBe("4242");
-    expect(out.settings.pinEnabled).toBe(true);
-    expect(out.settings.language).toBe("en");
-  });
-
-  it("never adopts remote WebAuthn credential ids", () => {
-    const remote = base({
+describe("withoutDeviceAuth", () => {
+  it("drops PIN and WebAuthn id, clears the lock flags, keeps everything else", () => {
+    const source = {
+      ...DEFAULT_SETTINGS,
+      pinEnabled: true,
+      pin: "7777",
       biometric: true,
       biometricCredentialId: "remote-cred",
-      pinEnabled: false,
-    });
-    const local = base({ biometric: false });
-    const out = mergeDeviceAuthFromLocal(remote, local);
-    expect(out.settings.biometricCredentialId).toBeUndefined();
-    expect(out.settings.biometric).toBe(false);
-  });
-
-  it("preserves local WebAuthn enrollment across restore", () => {
-    const remote = base({ monthlyLimit: 520 });
-    const local = base({
-      biometric: true,
-      biometricCredentialId: "local-cred",
-      pinEnabled: true,
-      pin: "5555",
-    });
-    const out = mergeDeviceAuthFromLocal(remote, local);
-    expect(out.settings.biometricCredentialId).toBe("local-cred");
-    expect(out.settings.biometric).toBe(true);
-    expect(out.settings.pin).toBe("5555");
-    expect(out.settings.monthlyLimit).toBe(520);
-  });
-
-  it("adopts legacy remote PIN only when local has none", () => {
-    const remote = base({ pinEnabled: true, pin: "7777" });
-    const local = base({ pinEnabled: false });
-    const out = mergeDeviceAuthFromLocal(remote, local);
-    expect(out.settings.pin).toBe("7777");
-    expect(out.settings.pinEnabled).toBe(true);
-  });
-
-  it("coerces pinEnabled without valid PIN to false", () => {
-    const remote = base({ pinEnabled: true });
-    const local = base({ pinEnabled: false });
-    const out = mergeDeviceAuthFromLocal(remote, local);
-    expect(out.settings.pinEnabled).toBe(false);
-    expect(out.settings.pin).toBeUndefined();
+      monthlyLimit: 520,
+    };
+    const out = withoutDeviceAuth(source);
+    expect(out).toEqual({ ...DEFAULT_SETTINGS, monthlyLimit: 520 });
+    expect(source.pin).toBe("7777");
   });
 });

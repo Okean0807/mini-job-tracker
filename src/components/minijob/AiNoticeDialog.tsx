@@ -37,7 +37,11 @@ export function AiNoticeDialog({
               <p>{t("ai.notice.data")}</p>
               <p>{t("ai.notice.providers")}</p>
               <p>{t("ai.notice.optional")}</p>
-              <LegalLinks newTab className="justify-start" />
+              <LegalLinks
+                newTab
+                only={["/impressum", "/datenschutz", "/ki-hinweise"]}
+                className="justify-start"
+              />
             </div>
           </AlertDialogDescription>
         </AlertDialogHeader>

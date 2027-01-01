@@ -1,6 +1,6 @@
 /**
  * D-29: v1.0 ohne Cloud. Einstellungen: kein Tab „Konto“, kein Google-Login, kein Sync-Status.
- * Dokumente: kein Upload-Formular, Hinweis „keine Dateiablage“. Mit Flag true (v1.1) ist alles wieder da.
+ * Exporte: kein Upload-Formular. Mit Flag true (v1.1) ist alles wieder da.
  */
 import { act, createElement, type ComponentType } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -77,18 +77,19 @@ describe("v1.0 ohne Cloud (D-29)", () => {
     expect(text).not.toContain(tl("de", "set.tabs.account"));
     expect(text).not.toContain(tl("de", "set.account.signIn.google"));
     expect(container.querySelector('[role="tab"][data-state]')).not.toBeNull();
-    // C5/D-31: dauerhafter Datenhinweis + Standort-Einwilligung in den Einstellungen
+    // C5/D-31: dauerhafter Datenhinweis in den Einstellungen
     expect(container.querySelector('[data-testid="local-data-notice"]')).not.toBeNull();
     expect(text).toContain(tl("de", "set.localData.hint"));
-    expect(container.querySelector('[data-testid="geo-consent-status"]')).not.toBeNull();
+    expect(text).not.toMatch(/Standort|PIN/);
     expect(supabaseTouched.count).toBe(0);
   });
 
-  it("Dokumente: kein Upload-Formular, Hinweis ohne Dateiablage", () => {
+  it("Exporte: ein PDF- und ein Excel-Knopf, kein Upload, kein Supabase-Zugriff", () => {
     act(() => root.render(createElement(DocsPage)));
     const text = container.textContent ?? "";
-    expect(text).toContain(tl("de", "doc.localOnly"));
-    expect(text).not.toContain(tl("de", "doc.upload"));
+    expect(text).toContain(tl("de", "exports.pdf"));
+    expect(text).toContain(tl("de", "exports.excel"));
+    expect(container.querySelector('input[type="file"]')).toBeNull();
     expect(supabaseTouched.count).toBe(0);
   });
 

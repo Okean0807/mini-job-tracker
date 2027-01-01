@@ -1,6 +1,5 @@
 /**
- * XLSX import is off for v1 — DataMigration must not open/mount ImportDialog.
- * Export (CSV/Excel) stays available.
+ * XLSX import is off; since v2.1.0 the settings have no CSV/Excel section at all (see „Exporte“).
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -18,18 +17,7 @@ describe("einstellungen XLSX import off", () => {
     expect(src).not.toMatch(/importOpen/);
   });
 
-  it("keeps export paths and notes import unavailable", () => {
-    expect(src).toMatch(/exportXlsx/);
-    expect(src).toMatch(/shiftsToCsv/);
-    expect(src).toMatch(/set\.migration\.importUnavailable/);
-  });
-
-  it("DataMigration body has no open ImportDialog for xlsx", () => {
-    const start = src.indexOf("function DataMigration");
-    expect(start).toBeGreaterThanOrEqual(0);
-    const body = src.slice(start, src.indexOf("\n}\n", start) + 3);
-    expect(body).not.toMatch(/ImportDialog/);
-    expect(body).not.toMatch(/\.xlsx|\.xls/);
-    expect(body).toMatch(/importUnavailable/);
+  it("has no data-migration section", () => {
+    expect(src).not.toMatch(/DataMigration|exportXlsx|shiftsToCsv|set\.migration/);
   });
 });

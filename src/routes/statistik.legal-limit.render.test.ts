@@ -199,8 +199,8 @@ describe("Statistik (Seite): Jahresgrenze unabhängig vom Job-Filter", () => {
       clickButton(label);
       vi.mocked(exportAnnualPdf).mockClear();
       vi.mocked(exportAnnualXlsx).mockClear();
-      clickButton(`${t("stats.export.annualReport")} PDF`);
-      clickButton(`${t("stats.export.annualReport")} Excel`);
+      clickButton(t("exports.annualPdf"));
+      clickButton(t("exports.annualExcel"));
       const shown = jobId === "alle" ? B4_SHIFTS : B4_SHIFTS.filter((s) => s.jobId === jobId);
       // Der Bericht (inkl. Soll) folgt dem Job-Filter.
       const scope = jobId === "alle" ? B4_JOBS : B4_JOBS.filter((j) => j.id === jobId);
@@ -226,7 +226,7 @@ describe("Statistik (Seite): Jahresgrenze unabhängig vom Job-Filter", () => {
     // Gefilterter Export-Prozentsatz wie bisher (z. B. Minijob A ≈ 7 %), nicht der UI-Wert.
     clickButton("Minijob A");
     vi.mocked(exportAnnualPdf).mockClear();
-    clickButton(`${t("stats.export.annualReport")} PDF`);
+    clickButton(t("exports.annualPdf"));
     expect(Math.round(vi.mocked(exportAnnualPdf).mock.calls[0]![0].limitShare)).toBe(7);
   });
 

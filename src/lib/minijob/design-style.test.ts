@@ -3,12 +3,11 @@ import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { isValidPayload } from "./payload";
-import { getData, replaceAll, updateSettings } from "./store";
-import { applyAppearance, DESIGN_STYLES } from "./theme";
-import { DEFAULT_SETTINGS, type DesignStyle, type Settings } from "./types";
+import { getData, replaceAll } from "./store";
+import { applyAppearance } from "./theme";
+import { DEFAULT_SETTINGS, type Settings } from "./types";
 
 const root = document.documentElement;
-const STYLES: DesignStyle[] = ["fintech", "journal", "bento"];
 const oldBackup = { shifts: [], jobs: [], settings: { defaultRate: 15, language: "de" } };
 
 afterEach(() => {
@@ -17,32 +16,23 @@ afterEach(() => {
 });
 
 describe("designStyle: Attribut und Kompatibilität", () => {
-  it.each(STYLES)("%s setzt data-design-style, auch mit dunkel und Großschrift", (designStyle) => {
-    applyAppearance({ ...DEFAULT_SETTINGS, designStyle, themeMode: "dark", largeText: true });
-    expect(root.getAttribute("data-design-style")).toBe(designStyle);
+  it("ein fester Stil, auch mit dunkel und Großschrift", () => {
+    applyAppearance({ ...DEFAULT_SETTINGS, themeMode: "dark", largeText: true });
+    expect(root.getAttribute("data-design-style")).toBe("fintech");
     expect(root.classList.contains("dark")).toBe(true);
     expect(root.classList.contains("large-text")).toBe(true);
   });
 
   it("altes Backup ohne Feld ist gültig und bekommt fintech", () => {
-    updateSettings({ designStyle: "bento" });
     expect(isValidPayload(oldBackup)).toBe(true);
     replaceAll(oldBackup as never);
     expect(getData().settings.designStyle).toBe("fintech");
     expect(getData().settings.defaultRate).toBe(15);
   });
 
-  it.each(["neon", "", 1, null, {}])("ungültiger Wert %j wird fintech", (designStyle) => {
+  it.each(["journal", "bento", "neon", "", 1, null, {}])("alter oder ungültiger Wert %j wird fintech", (designStyle) => {
     replaceAll({ ...oldBackup, settings: { ...oldBackup.settings, designStyle } } as never);
     expect(getData().settings.designStyle).toBe("fintech");
-  });
-
-  it.each(STYLES)("Export -> Import erhält %s", (designStyle) => {
-    updateSettings({ designStyle });
-    const exported = JSON.parse(JSON.stringify(getData())) as never;
-    updateSettings({ designStyle: "fintech" });
-    replaceAll(exported);
-    expect(getData().settings.designStyle).toBe(designStyle);
   });
 });
 
@@ -64,7 +54,8 @@ describe("theme-boot.js entspricht applyAppearance", () => {
     return snapshot();
   };
 
-  const cases: Partial<Settings>[] = [
+  // Alte Werte (Stil, Modus) stehen noch im Speicher, bevor `normalize` sie ersetzt.
+  const cases: Record<string, unknown>[] = [
     {},
     { designStyle: "bento", themeMode: "dark", largeText: true, textSize: "s" },
     { designStyle: "journal", themeMode: "light", textSize: "l", accent: "red" },
@@ -72,7 +63,7 @@ describe("theme-boot.js entspricht applyAppearance", () => {
   ];
   it.each(cases)("%j", (partial) => {
     const booted = boot(JSON.stringify({ settings: partial }), "u:1");
-    applyAppearance({ ...DEFAULT_SETTINGS, ...partial });
+    applyAppearance({ ...DEFAULT_SETTINGS, ...(partial as Partial<Settings>) });
     expect(booted).toEqual(snapshot());
   });
 
@@ -82,7 +73,7 @@ describe("theme-boot.js entspricht applyAppearance", () => {
   });
 });
 
-describe("Kontrast (WCAG AA) der 6 Kombinationen", () => {
+describe("Kontrast (WCAG AA), hell und dunkel", () => {
   const css = readFileSync(resolve("src/design-styles.css"), "utf8").replace(
     /\/\*[\s\S]*?\*\//g,
     "",
@@ -92,16 +83,16 @@ describe("Kontrast (WCAG AA) der 6 Kombinationen", () => {
     body: m[2]!,
   }));
 
-  function tokens(style: DesignStyle, dark: boolean, hero = false): Record<string, string> {
+  function tokens(dark: boolean): Record<string, string> {
     const out: Record<string, string> = {};
     for (const { selector, body } of rules) {
       const isBase = selector === ":root" || (dark && selector === ".dark");
       const isStyle =
         selector.startsWith(":root") &&
-        selector.includes(`[data-design-style="${style}"]`) &&
+        selector.includes('[data-design-style="fintech"]') &&
         !selector.endsWith(" body") &&
         (dark || !selector.includes(".dark"));
-      if (!isBase && !isStyle && !(hero && selector === ".limit-hero")) continue;
+      if (!isBase && !isStyle) continue;
       for (const d of body.matchAll(/--([\w-]+):\s*([^;]+);/g)) out[d[1]!] = d[2]!.trim();
     }
     if (out["primary"] === "var(--style-accent)") out["primary"] = out["style-accent"]!;
@@ -125,13 +116,8 @@ describe("Kontrast (WCAG AA) der 6 Kombinationen", () => {
     return (hi! + 0.05) / (lo! + 0.05);
   };
 
-  const combos = STYLES.flatMap((s) => [
-    [s, false],
-    [s, true],
-  ]) as [DesignStyle, boolean][];
-
-  it.each(combos)("%s, dunkel=%s", (style, dark) => {
-    const c = tokens(style, dark);
+  it.each([false, true])("dunkel=%s", (dark) => {
+    const c = tokens(dark);
     const stops = [...c["gradient-primary"]!.matchAll(/#[0-9a-f]{6}/g)].map((m) => m[0]);
     const text: [string, string, string][] = [
       ["foreground/background", c["foreground"]!, c["background"]!],
@@ -172,29 +158,5 @@ describe("Kontrast (WCAG AA) der 6 Kombinationen", () => {
       contrast(c[k]!, c["card"]!),
     );
     expect(Math.min(...graphics)).toBeGreaterThanOrEqual(3);
-  });
-
-  it("Bento-Akzentkarte", () => {
-    const c = tokens("bento", false, true);
-    for (const key of [
-      "card-foreground",
-      "muted-foreground",
-      "destructive",
-      "limit-ok",
-      "limit-near",
-      "limit-over",
-    ])
-      expect(contrast(c[key]!, c["card"]!)).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it("Vorschaufarben der Auswahl entsprechen den Tokens", () => {
-    for (const { id, light, dark } of DESIGN_STYLES)
-      for (const [colors, isDark] of [
-        [light, false],
-        [dark, true],
-      ] as const) {
-        const c = tokens(id, isDark);
-        expect(colors).toEqual([c["background"], c["primary"], c["secondary"]]);
-      }
   });
 });

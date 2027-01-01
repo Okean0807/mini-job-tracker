@@ -300,12 +300,7 @@ export interface WorkObject {
 }
 
 export type ThemeMode = "system" | "light" | "dark";
-/** Oberflächen-Modus: Einfach, Standard, Profi */
-export type UiMode = "simple" | "standard" | "pro";
 /** Schriftgröße */
-/** v1.4: Oberflächenstil, siehe src/design-styles.css. */
-export type DesignStyle = "fintech" | "journal" | "bento";
-
 export type TextSize = "s" | "m" | "l" | "xl";
 /** Bedienelement-Größe (Handschuh-Modus = extra groß) */
 export type TouchSize = "normal" | "large" | "glove";
@@ -318,7 +313,6 @@ export type WidgetId =
   | "limitMonth"
   | "limitYear"
   | "legalForecast"
-  | "payday"
   | "insights"
   | "calendar"
   | "goals"
@@ -387,9 +381,9 @@ export interface Settings {
   hoursLimitAuto: boolean;
   themeMode: ThemeMode;
   accent: Accent;
-  /** Fehlt in Backups vor v1.4; `normalize` setzt dann "fintech". */
-  designStyle?: DesignStyle;
-  uiMode: UiMode;
+  /** @deprecated v2.1.0: ein fester Stil und eine Oberfläche; `normalize` ersetzt ältere Werte. */
+  designStyle?: "fintech";
+  uiMode: "standard";
   textSize: TextSize;
   /** v1.3: Großschrift-Modus – hebt auch feste Kleinstschrift an (Details: `.large-text`). */
   largeText: boolean;
@@ -400,10 +394,10 @@ export interface Settings {
   bundesland: string;
   activeJobId?: string;
   supplements: Supplements;
+  /** @deprecated v2.1.0: keine App-Sperre mehr; siehe `withoutDeviceAuth` (auch die drei Felder danach). */
   pinEnabled: boolean;
   pin?: string;
   biometric: boolean;
-  /** base64url WebAuthn credential id for platform unlock; absent = not enrolled */
   biometricCredentialId?: string;
   autoBackup: boolean;
   language: Lang;
@@ -435,11 +429,7 @@ export interface Settings {
    * verliert die Bestätigung ihre Gültigkeit und der Monat wird erneut angeboten.
    */
   sickContinuousConfirmations?: SickConfirmation[];
-  /**
-   * D-31: Einwilligung zur Standortabfrage (eigener Hinweisdialog vor dem ersten
-   * `navigator.geolocation`-Aufruf). Fehlt das Feld (Altbestand, Backup), gilt
-   * keine Einwilligung. `at` = Zeitpunkt der Entscheidung (ISO).
-   */
+  /** @deprecated v2.1.0: keine Standortabfrage mehr; nur noch für alte Datenstände und Backups. */
   geoConsent?: { granted: boolean; at: string };
   /**
    * D5 (Owner R4): Monate ("YYYY-MM"), deren O-2-Bestätigung wegen geänderter
@@ -510,7 +500,6 @@ export const DEFAULT_SETTINGS: Settings = {
       "stats",
       "limitMonth",
       "limitYear",
-      "payday",
       "insights",
       "goals",
       "calendar",

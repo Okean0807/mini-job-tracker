@@ -12,7 +12,7 @@ import {
   sortOrdersByDateDesc,
   type OrderStatusFilter,
 } from "@/lib/minijob/orders";
-import type { Job, Order, OrderStatus, Payment } from "@/lib/minijob/types";
+import type { Job, Order, OrderStatus } from "@/lib/minijob/types";
 import { cn } from "@/lib/utils";
 
 const FILTERS: OrderStatusFilter[] = ["all", "open", "in_progress", "done", "cancelled"];
@@ -27,11 +27,9 @@ function statusVariant(status: OrderStatus): "default" | "secondary" | "outline"
 export function OrdersCard({
   orders,
   jobs,
-  payments,
 }: {
   orders: Order[];
   jobs: Job[];
-  payments: Payment[];
 }) {
   const { t } = useT();
   const [filter, setFilter] = useState<OrderStatusFilter>("all");
@@ -133,7 +131,6 @@ export function OrdersCard({
         onOpenChange={setOpen}
         order={editing}
         jobs={jobs}
-        payments={payments}
       />
     </section>
   );

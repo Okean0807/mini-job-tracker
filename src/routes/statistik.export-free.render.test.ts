@@ -1,5 +1,5 @@
 /**
- * D-23: Premium ist entfernt – Excel (Monatsliste, Jahresliste, Jahresbericht) und PDF laufen immer,
+ * D-23: Premium ist entfernt – Excel (Monat, Jahresübersicht) und PDF laufen immer,
  * unabhängig vom veralteten Flag `settings.premium`. Geprüft am echten Aufrufort (StatsPage).
  */
 import { act, createElement, type ComponentType } from "react";
@@ -21,7 +21,11 @@ vi.mock("@/lib/minijob/annual-export", () => ({
 vi.mock("@/lib/minijob/export", async (importOriginal) => {
   // sickExportFields (G5) bleibt echt: Statistik baut damit den Export-Kontext.
   const actual = await importOriginal<typeof import("@/lib/minijob/export")>();
-  return { ...actual, exportPdf: vi.fn(), exportXlsx: vi.fn() };
+  return { ...actual, exportXlsx: vi.fn() };
+});
+vi.mock("@/lib/minijob/arbeitsnachweis", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/minijob/arbeitsnachweis")>();
+  return { ...actual, exportArbeitsnachweisPdf: vi.fn() };
 });
 vi.mock("@/lib/minijob/store", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/minijob/store")>();
@@ -30,7 +34,8 @@ vi.mock("@/lib/minijob/store", async (importOriginal) => {
 
 import { tl } from "@/lib/i18n";
 import { exportAnnualPdf, exportAnnualXlsx } from "@/lib/minijob/annual-export";
-import { exportPdf, exportXlsx } from "@/lib/minijob/export";
+import { exportArbeitsnachweisPdf } from "@/lib/minijob/arbeitsnachweis";
+import { exportXlsx } from "@/lib/minijob/export";
 import { B4_JOBS, B4_SETTINGS, work } from "@/lib/minijob/__fixtures__/stats-legal-limit";
 import { Route } from "./statistik";
 
@@ -79,10 +84,10 @@ function openYear() {
   });
 }
 
-const LIST_XLSX = t("stats.export.listExcel");
-const LIST_PDF = t("stats.export.listPdf");
-const ANNUAL_XLSX = `${t("stats.export.annualReport")} Excel`;
-const ANNUAL_PDF = `${t("stats.export.annualReport")} PDF`;
+const MONTH_XLSX = t("exports.excel");
+const MONTH_PDF = t("exports.pdf");
+const ANNUAL_XLSX = t("exports.annualExcel");
+const ANNUAL_PDF = t("exports.annualPdf");
 
 beforeAll(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -101,22 +106,20 @@ afterEach(() => {
 });
 
 describe("Export ist immer frei (auch bei settings.premium=false)", () => {
-  it("Monat: Listen-Excel und Listen-PDF laufen, kein Hinweis", () => {
+  it("Monat: genau ein Excel und ein PDF (Arbeitsnachweis), kein Hinweis", () => {
     render(false);
-    click(LIST_XLSX);
+    click(MONTH_XLSX);
     expect(exportXlsx).toHaveBeenCalledTimes(1);
-    click(LIST_PDF);
-    expect(exportPdf).toHaveBeenCalledTimes(1);
+    click(MONTH_PDF);
+    expect(exportArbeitsnachweisPdf).toHaveBeenCalledTimes(1);
     expect(toastMock.error).not.toHaveBeenCalled();
   });
 
-  it("Jahr: Listen-Excel und Jahresbericht-Excel/PDF laufen", () => {
+  it("Jahr: Jahresübersicht als Excel und PDF", () => {
     render(false);
     openYear();
-    click(LIST_XLSX);
     click(ANNUAL_XLSX);
     click(ANNUAL_PDF);
-    expect(exportXlsx).toHaveBeenCalledTimes(1);
     expect(exportAnnualXlsx).toHaveBeenCalledTimes(1);
     expect(exportAnnualPdf).toHaveBeenCalledTimes(1);
     expect(toastMock.error).not.toHaveBeenCalled();
@@ -124,7 +127,7 @@ describe("Export ist immer frei (auch bei settings.premium=false)", () => {
 
   it("veraltetes Flag premium=true ändert nichts", () => {
     render(true);
-    click(LIST_XLSX);
+    click(MONTH_XLSX);
     expect(exportXlsx).toHaveBeenCalledTimes(1);
     expect(toastMock.error).not.toHaveBeenCalled();
   });

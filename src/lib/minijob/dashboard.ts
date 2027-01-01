@@ -1,5 +1,4 @@
-import type { DashboardConfig, DashboardLayout, UiMode, WidgetId, WidgetSize } from "./types";
-import { visible, type Feature } from "./uimode";
+import type { DashboardConfig, DashboardLayout, WidgetId, WidgetSize } from "./types";
 
 export const WIDGET_IDS: WidgetId[] = [
   "timer",
@@ -7,23 +6,11 @@ export const WIDGET_IDS: WidgetId[] = [
   "limitMonth",
   "limitYear",
   "legalForecast",
-  "payday",
   "insights",
   "goals",
   "calendar",
   "shifts",
 ];
-
-/** Welches Oberflächen-Feature ein Widget benötigt (undefined = immer erlaubt). */
-const WIDGET_FEATURE: Partial<Record<WidgetId, Feature>> = {
-  stats: "dash.statGrid",
-  limitMonth: "dash.limitMonth",
-  limitYear: "dash.limitYear",
-  payday: "dash.payday",
-  insights: "dash.insights",
-  goals: "dash.goals",
-  calendar: "dash.calendar",
-};
 
 export const WIDGET_LABEL_KEY: Record<WidgetId, string> = {
   timer: "widget.timer",
@@ -31,7 +18,6 @@ export const WIDGET_LABEL_KEY: Record<WidgetId, string> = {
   limitMonth: "widget.limitMonth",
   limitYear: "widget.limitYear",
   legalForecast: "widget.legalForecast",
-  payday: "widget.payday",
   insights: "widget.insights",
   goals: "widget.goals",
   calendar: "widget.calendar",
@@ -59,7 +45,6 @@ export function presetConfig(layout: DashboardLayout): DashboardConfig {
         "limitMonth",
         "limitYear",
         "legalForecast",
-        "payday",
         "goals",
         "calendar",
         "timer",
@@ -81,11 +66,10 @@ export function presetConfig(layout: DashboardLayout): DashboardConfig {
         "calendar",
         "insights",
         "goals",
-        "payday",
         "limitYear",
         "legalForecast",
       ],
-      hidden: ["limitYear", "payday", "insights", "goals"],
+      hidden: ["limitYear", "insights", "goals"],
       pinned: [],
       sizes: { stats: "small", timer: "small" },
     };
@@ -116,13 +100,9 @@ export function widgetSize(config: DashboardConfig, id: WidgetId): WidgetSize {
   return config.sizes[id] ?? "medium";
 }
 
-/** Sichtbare Widgets in Reihenfolge – angepinnte zuerst, Oberflächen-Modus beachtet. */
-export function activeWidgets(config: DashboardConfig, mode: UiMode): WidgetId[] {
-  const list = config.order.filter((id) => {
-    if (config.hidden.includes(id)) return false;
-    const feature = WIDGET_FEATURE[id];
-    return feature ? visible(feature, mode) : true;
-  });
+/** Sichtbare Widgets in Reihenfolge – angepinnte zuerst. */
+export function activeWidgets(config: DashboardConfig): WidgetId[] {
+  const list = config.order.filter((id) => !config.hidden.includes(id));
   const pinned = list.filter((id) => config.pinned.includes(id));
   return [...pinned, ...list.filter((id) => !pinned.includes(id))];
 }

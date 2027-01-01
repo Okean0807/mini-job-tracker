@@ -18,6 +18,7 @@ import { screensDict } from "./dict/screens";
 import { shellDict } from "./dict/shell";
 import { v201Dict } from "./dict/v201";
 import { v202Dict } from "./dict/v202";
+import { v210Dict } from "./dict/v210";
 import { cloudE2eDict } from "./dict/cloud-e2e";
 import { ordersDict } from "./dict/orders";
 import { objectsDict } from "./dict/objects";
@@ -58,6 +59,7 @@ const BUNDLE: Bundle = mergeBundles([
   shareConfirmDict,
   v201Dict,
   v202Dict,
+  v210Dict,
   designStyleDict,
   shellDict,
   screensDict,

@@ -1253,7 +1253,7 @@ describe("device-local auth secrets", () => {
     expect((local.settings as { pin?: string }).pin).toBe("4242");
   });
 
-  it("preserves local PIN across restore and ignores remote credential", async () => {
+  it("ignores PIN and credential of an old cloud copy (no app lock since v2.1.0)", async () => {
     local = makeData(1);
     (local.settings as { pinEnabled?: boolean; pin?: string }).pinEnabled = true;
     (local.settings as { pin?: string }).pin = "4242";
@@ -1281,10 +1281,11 @@ describe("device-local auth secrets", () => {
     expect(ok).toBe(true);
     expect(replaced.length).toBeGreaterThan(0);
     const applied = replaced[replaced.length - 1]!;
-    expect((applied.settings as { pin?: string }).pin).toBe("4242");
-    expect((applied.settings as { biometricCredentialId?: string }).biometricCredentialId).toBe(
-      "cred-local",
-    );
+    expect(applied.settings).toMatchObject({ pinEnabled: false, biometric: false });
+    expect((applied.settings as { pin?: string }).pin).toBeUndefined();
+    expect(
+      (applied.settings as { biometricCredentialId?: string }).biometricCredentialId,
+    ).toBeUndefined();
   });
 });
 

@@ -18,7 +18,7 @@ import { formatEuro, formatHours } from "@/lib/minijob/calc";
 import { hoursFromInterval, revenuePerHour } from "@/lib/minijob/orders";
 import { deleteOrder, newId, saveOrder } from "@/lib/minijob/store";
 import { employmentTypeOf } from "@/lib/minijob/legal/employment";
-import type { Job, Order, OrderStatus, Payment } from "@/lib/minijob/types";
+import type { Job, Order, OrderStatus } from "@/lib/minijob/types";
 import { cn } from "@/lib/utils";
 
 const STATUSES: OrderStatus[] = ["open", "in_progress", "done", "cancelled"];
@@ -28,10 +28,9 @@ interface OrderDialogProps {
   onOpenChange: (open: boolean) => void;
   order?: Order | null;
   jobs: Job[];
-  payments: Payment[];
 }
 
-export function OrderDialog({ open, onOpenChange, order, jobs, payments }: OrderDialogProps) {
+export function OrderDialog({ open, onOpenChange, order, jobs }: OrderDialogProps) {
   const { t } = useT();
   const [title, setTitle] = useState("");
   const [customerName, setCustomerName] = useState("");
@@ -45,7 +44,6 @@ export function OrderDialog({ open, onOpenChange, order, jobs, payments }: Order
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [notes, setNotes] = useState("");
-  const [paymentId, setPaymentId] = useState("");
   const [jobId, setJobId] = useState("");
 
   const selfJobs = jobs.filter((j) => employmentTypeOf(j) === "selbststaendig" && !j.archived);
@@ -64,7 +62,6 @@ export function OrderDialog({ open, onOpenChange, order, jobs, payments }: Order
     setStart(order?.start ?? "");
     setEnd(order?.end ?? "");
     setNotes(order?.notes ?? "");
-    setPaymentId(order?.paymentId ?? "");
     setJobId(order?.jobId ?? "");
   }, [open, order]);
 
@@ -103,7 +100,7 @@ export function OrderDialog({ open, onOpenChange, order, jobs, payments }: Order
       if (hoursWorked.trim() && hours > 0) next.hoursWorked = hours;
     }
     if (notes.trim()) next.notes = notes.trim();
-    if (paymentId) next.paymentId = paymentId;
+    if (order?.paymentId) next.paymentId = order.paymentId;
     if (jobId) next.jobId = jobId;
     saveOrder(next);
     toast.success(t("order.saveOk"));
@@ -299,26 +296,6 @@ export function OrderDialog({ open, onOpenChange, order, jobs, payments }: Order
               </select>
             </div>
           ) : null}
-
-          <div className="space-y-1.5">
-            <Label htmlFor="order-payment">{t("order.payment")}</Label>
-            <select
-              id="order-payment"
-              value={paymentId}
-              onChange={(e) => setPaymentId(e.target.value)}
-              className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-            >
-              <option value="">{t("order.noPayment")}</option>
-              {payments.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {formatEuro(p.actual)}
-                  {p.paidOn ? ` · ${p.paidOn}` : ""}
-                  {` · ${p.year}-${String(p.month + 1).padStart(2, "0")}`}
-                </option>
-              ))}
-            </select>
-            <p className="text-xs text-muted-foreground">{t("order.paymentHint")}</p>
-          </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="order-notes">{t("order.notes")}</Label>

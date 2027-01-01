@@ -169,8 +169,8 @@ describe("S4 IA: Monat|Jahr Struktur", () => {
     expect(text()).toContain(t("stats.details.yearExtras"));
     // Accordion zugeklappt: Wochentags-Chart-Titel aus annual noch nicht sichtbar, bis geöffnet
     // (Trigger-Text ist sichtbar; Inhalt ggf. im DOM — Export-Buttons sind sichtbar)
-    expect(text()).toContain(`${t("stats.export.annualReport")} PDF`);
-    expect(text()).toContain(`${t("stats.export.annualReport")} Excel`);
+    expect(text()).toContain(t("exports.annualPdf"));
+    expect(text()).toContain(t("exports.annualExcel"));
   });
 
   it("Export Jahresbericht bleibt gefiltert (Entscheidung a)", () => {
@@ -179,7 +179,7 @@ describe("S4 IA: Monat|Jahr Struktur", () => {
     openTab(t("stats.tab.year"));
     clickButton("Minijob A");
     vi.mocked(exportAnnualPdf).mockClear();
-    clickButton(`${t("stats.export.annualReport")} PDF`);
+    clickButton(t("exports.annualPdf"));
     const resolve = makeResolver(B4_JOBS, B4_SETTINGS);
     const shown = B4_SHIFTS.filter((s) => s.jobId === "MA");
     const base = buildAnnualReport(
