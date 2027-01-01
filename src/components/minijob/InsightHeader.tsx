@@ -3,28 +3,23 @@ import { Link } from "@tanstack/react-router";
 import { useAiAvailability } from "@/hooks/use-ai-availability";
 import { isNavItemAvailable } from "@/lib/ai/availability";
 import { useT } from "@/lib/i18n";
-import type { UiMode } from "@/lib/minijob/types";
-import { visible, type Feature } from "@/lib/minijob/uimode";
 
-const ITEMS: { to: string; labelKey: string; feature: Feature }[] = [
-  { to: "/statistik", labelKey: "nav.stats", feature: "nav.stats" },
-  { to: "/dokumente", labelKey: "nav.docs", feature: "nav.docs" },
-  { to: "/assistent", labelKey: "nav.ai", feature: "nav.ai" },
+const ITEMS: { to: string; labelKey: string }[] = [
+  { to: "/statistik", labelKey: "nav.stats" },
+  { to: "/dokumente", labelKey: "nav.docs" },
+  { to: "/assistent", labelKey: "nav.ai" },
 ];
 
 interface InsightHeaderProps {
-  uiMode: UiMode;
   /** Name der Unterseite; der Umschalter zeigt ihn, Screenreader bekommen ihn als Überschrift. */
   title: string;
 }
 
-/** Gemeinsamer Kopf von „Einblick“: ein Bereich, darunter Statistik und Dokumente als Segmente. */
-export function InsightHeader({ uiMode, title }: InsightHeaderProps) {
+/** Gemeinsamer Kopf von „Einblick“: ein Bereich, darunter Statistik und Exporte als Segmente. */
+export function InsightHeader({ title }: InsightHeaderProps) {
   const { t } = useT();
   const aiAvailability = useAiAvailability();
-  const items = ITEMS.filter(
-    (n) => visible(n.feature, uiMode) && isNavItemAvailable(n.to, aiAvailability),
-  );
+  const items = ITEMS.filter((n) => isNavItemAvailable(n.to, aiAvailability));
   return (
     <header>
       <h1 className="text-2xl font-extrabold tracking-tight">

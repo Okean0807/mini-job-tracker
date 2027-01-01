@@ -158,7 +158,7 @@ describe("BottomDock", () => {
 
   it("vier Bereiche, aktuelle Seite markiert", () => {
     mocks.pathname = "/jobs";
-    render(createElement(BottomDock, { uiMode: "standard" }));
+    render(createElement(BottomDock));
     expect(links().map((a) => [a.getAttribute("href"), a.textContent])).toEqual([
       ["/", "Heute"],
       ["/statistik", "Einblick"],
@@ -170,23 +170,14 @@ describe("BottomDock", () => {
 
   it("Dokumente gehören sichtbar zu „Einblick“, gelten dort aber nicht als aktuelle Seite", () => {
     mocks.pathname = "/dokumente";
-    render(createElement(BottomDock, { uiMode: "standard" }));
+    render(createElement(BottomDock));
     expect(links()[1]!.className).toContain("text-primary");
     expect(links()[1]!.hasAttribute("aria-current")).toBe(false);
   });
 
-  it("Modus „Einfach“ blendet Jobs weiterhin aus", () => {
-    render(createElement(BottomDock, { uiMode: "simple" }));
-    expect(links().map((a) => a.getAttribute("href"))).toEqual([
-      "/",
-      "/statistik",
-      "/einstellungen",
-    ]);
-  });
-
   it("„+“ öffnet den Dialog für einen neuen Eintrag", async () => {
     mocks.pathname = "/einstellungen";
-    render(createElement(BottomDock, { uiMode: "standard" }));
+    render(createElement(BottomDock));
     act(() => byLabel(tl("de", "dock.newEntry")).click());
     await vi.waitFor(() => expect($("[role=dialog]")).not.toBeNull(), 10_000);
     expect($("[role=dialog]").textContent).toContain(tl("de", "shift.newTitle"));

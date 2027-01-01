@@ -14,7 +14,6 @@ import {
 } from "./entry-test-harness";
 import { tl } from "@/lib/i18n";
 import { setFeatureOverridesForTest } from "@/lib/minijob/feature-flags";
-import { hasGeoConsent } from "@/lib/minijob/geo-consent";
 import { getData } from "@/lib/minijob/store";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), message: vi.fn() } }));
@@ -85,18 +84,20 @@ describe("Eintrag als Bottom Sheet", () => {
     expect(has("#von")).toBe(false);
   });
 
-  it("Standort erst nach der eigenen Einwilligung (D-31)", () => {
-    const getCurrentPosition = vi.fn();
-    vi.stubGlobal("navigator", { ...navigator, geolocation: { getCurrentPosition } });
-    setup({ jobs: [JOB] });
+  it("alter Standort bleibt beim Speichern erhalten und lässt sich entfernen; neuer wird nicht erfasst", () => {
+    const gps = { lat: 52.5, lng: 13.4 };
+    const old = () => q('[data-testid="worklog-old-gps"]');
+    setup({ jobs: [JOB], shifts: [work({ id: "a", start: "08:00", end: "12:00", gps })] });
+    open("a");
+    expect(old().textContent).toContain("52.50000, 13.40000");
+    save();
+    expect(getData().shifts[0]!.gps).toEqual(gps);
+    open("a");
+    click(old().querySelector("button")!);
+    save();
+    expect(getData().shifts[0]!.gps).toBeUndefined();
     open();
     click(q('[data-testid="entry-more-toggle"]'));
-    click(q('[data-testid="worklog-geo-controls"] button'));
-    expect(has('[data-testid="geo-consent-dialog"]')).toBe(true);
-    expect(getCurrentPosition).not.toHaveBeenCalled();
-    click(q('[data-testid="geo-consent-deny"]'));
-    expect(hasGeoConsent()).toBe(false);
-    expect(getCurrentPosition).not.toHaveBeenCalled();
-    vi.unstubAllGlobals();
+    expect(has('[data-testid="worklog-old-gps"]')).toBe(false);
   });
 });

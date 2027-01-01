@@ -32,8 +32,7 @@ export const screensDict: Bundle = {
     "job.hoursIn": "Stunden im {month}",
     "job.earnedIn": "Verdienst im {month}",
     "docs.create": "Monatsdokument erstellen",
-    "docs.library": "Gespeicherte Dokumente",
-    "docs.excel": "Einträge als Excel (.xlsx)",
+    "docs.library": "Gespeicherte Exporte",
   },
   en: {
     "whatif.title": "What if?",
@@ -65,8 +64,7 @@ export const screensDict: Bundle = {
     "job.hoursIn": "Hours in {month}",
     "job.earnedIn": "Earned in {month}",
     "docs.create": "Create monthly document",
-    "docs.library": "Saved documents",
-    "docs.excel": "Entries as Excel (.xlsx)",
+    "docs.library": "Saved exports",
   },
   ru: {
     "whatif.title": "А что, если?",
@@ -98,8 +96,7 @@ export const screensDict: Bundle = {
     "job.hoursIn": "Часы: {month}",
     "job.earnedIn": "Заработок: {month}",
     "docs.create": "Создать документ за месяц",
-    "docs.library": "Сохранённые документы",
-    "docs.excel": "Записи в Excel (.xlsx)",
+    "docs.library": "Сохранённые экспорты",
   },
   tr: {
     "whatif.title": "Ya şöyle olsaydı?",
@@ -131,8 +128,7 @@ export const screensDict: Bundle = {
     "job.hoursIn": "Saat ({month})",
     "job.earnedIn": "Kazanç ({month})",
     "docs.create": "Aylık belge oluştur",
-    "docs.library": "Kayıtlı belgeler",
-    "docs.excel": "Excel olarak kayıtlar (.xlsx)",
+    "docs.library": "Kayıtlı dışa aktarmalar",
   },
   pl: {
     "whatif.title": "A co, gdyby?",
@@ -164,7 +160,6 @@ export const screensDict: Bundle = {
     "job.hoursIn": "Godziny: {month}",
     "job.earnedIn": "Zarobek: {month}",
     "docs.create": "Utwórz dokument za miesiąc",
-    "docs.library": "Zapisane dokumenty",
-    "docs.excel": "Wpisy jako Excel (.xlsx)",
+    "docs.library": "Zapisane eksporty",
   },
 };

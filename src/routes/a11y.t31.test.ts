@@ -25,12 +25,6 @@ describe("a11y T-31", () => {
     expect(triggers).toHaveLength(3);
     for (const tr of triggers) expect(tr).toContain("aria-controls={undefined}");
   });
-  it("dokumente: jeder SelectTrigger hat einen Namen", () => {
-    const src = read("dokumente.tsx");
-    const triggers = src.match(/<SelectTrigger[^>]*>/g) ?? [];
-    expect(triggers.length).toBeGreaterThanOrEqual(4);
-    for (const tr of triggers) expect(tr).toMatch(/aria-label=/);
-  });
   it("einstellungen: scrollbare Feiertagsliste ist per Tastatur fokussierbar", () => {
     expect(read("einstellungen.tsx")).toMatch(/<ul\s+tabIndex=\{0\}\s+className="max-h-40/);
   });

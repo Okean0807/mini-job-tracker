@@ -28,7 +28,7 @@ describe("Neuer Eintrag: Dock-„+“ statt FAB (v2.0)", () => {
   });
 
   it("keeps new entry on the overview and ShiftDialog", () => {
-    expect(src).toMatch(/openNew\(isoDate\(new Date\(\)\)\)/);
+    expect(newEntry).toMatch(/ShiftDialog/);
     expect(src).toMatch(/ShiftDialog/);
   });
 

@@ -5,7 +5,6 @@ import {
   ClipboardList,
   Clock,
   Euro,
-  FileDown,
   FileSpreadsheet,
   TrendingUp,
 } from "lucide-react";
@@ -48,11 +47,8 @@ import {
   shiftsInMonth,
   shiftsInYear,
 } from "@/lib/minijob/calc";
-import { td } from "@/lib/minijob/document-i18n";
-import { exportPdf, exportXlsx, sickExportFields } from "@/lib/minijob/export";
 import { createMonthDocument, type MonthDocumentKind } from "@/lib/minijob/month-documents";
 import { monthTimeAccount } from "@/lib/minijob/fest-time-account";
-import { payPeriods } from "@/lib/minijob/payday";
 import {
   periodContaining,
   shiftPeriod as shiftPeriodBy,
@@ -77,7 +73,6 @@ import {
 import { statsLegalYearUsage } from "@/lib/minijob/stats-legal";
 import { initialWeekForMonth } from "@/lib/minijob/stats-week";
 import { useAppData } from "@/lib/minijob/store";
-import type { Shift } from "@/lib/minijob/types";
 import { primaryWorkMode } from "@/lib/minijob/work-mode";
 
 export const Route = createFileRoute("/statistik")({
@@ -106,7 +101,7 @@ type ExportFormat = "pdf" | "xlsx";
 
 function StatsPage() {
   const { t } = useT();
-  const { shifts, jobs, payments, settings } = useAppData();
+  const { shifts, jobs, settings } = useAppData();
   const now = new Date();
   const [period, setPeriod] = useState<PeriodKind>("monat");
   const [year, setYear] = useState(now.getFullYear());
@@ -221,26 +216,6 @@ function StatsPage() {
   );
   const yearSoll = annualReport.sollHours;
 
-  const ctx = {
-    jobs,
-    bundesland: settings.bundesland,
-    defaultRate: settings.defaultRate,
-    supplements: settings.supplements,
-    // Volle Historie (QA P1-144-a) + gleiche O-2-Bestätigungen wie in der App.
-    ...sickExportFields(settings, shifts),
-  };
-
-  function doExport(kind: ExportFormat, list: Shift[], title: string, soll: number | null) {
-    if (list.length === 0) {
-      toast.error(t("stats.toast.noData"));
-      return;
-    }
-    const exportCtx = { ...ctx, sollHours: soll };
-    if (kind === "xlsx") exportXlsx(list, title, exportCtx);
-    else exportPdf(list, title, exportCtx);
-    toast.success(t("stats.toast.exportSuccess"));
-  }
-
   function createForMonth(kind: MonthDocumentKind) {
     const jobId = jobFilter === "alle" ? undefined : jobFilter;
     if (createMonthDocument(kind, { shifts, jobs, settings }, { year, month, jobId }))
@@ -257,41 +232,6 @@ function StatsPage() {
     else exportAnnualXlsx(annualReport);
     toast.success(t("stats.toast.exportSuccess"));
   }
-
-  const monthPayPeriods = useMemo(
-    () => payPeriods(selectedJobs, filtered, payments, resolve, year, month),
-    [selectedJobs, filtered, payments, resolve, year, month],
-  );
-  const monthPaymentTotals = useMemo(
-    () =>
-      monthPayPeriods.reduce(
-        (acc, p) => ({
-          expected: acc.expected + p.expected,
-          earned: acc.earned + p.earned,
-          paid: acc.paid + p.paid,
-          open: acc.open + p.outstanding,
-          overpaid: acc.overpaid + p.overpaid,
-          overdue: acc.overdue + (p.overdue ? 1 : 0),
-        }),
-        { expected: 0, earned: 0, paid: 0, open: 0, overpaid: 0, overdue: 0 },
-      ),
-    [monthPayPeriods],
-  );
-  const yearPaymentTotals = useMemo(() => {
-    const initial = { expected: 0, earned: 0, paid: 0, open: 0, overpaid: 0, overdue: 0 };
-    for (let m = 0; m < 12; m += 1) {
-      const periods = payPeriods(selectedJobs, filtered, payments, resolve, year, m);
-      for (const p of periods) {
-        initial.expected += p.expected;
-        initial.earned += p.earned;
-        initial.paid += p.paid;
-        initial.open += p.outstanding;
-        initial.overpaid += p.overpaid;
-        if (p.overdue) initial.overdue += 1;
-      }
-    }
-    return initial;
-  }, [selectedJobs, filtered, payments, resolve, year]);
 
   const monthTotals = payrollTotals(monthShifts, resolve, shifts);
   const yearTotals = payrollTotals(yearShifts, resolve, shifts);
@@ -376,7 +316,7 @@ function StatsPage() {
 
   return (
     <main className="mx-auto max-w-lg px-4 pt-6 pb-8">
-      <InsightHeader uiMode={settings.uiMode} title={t("stats.title")} />
+      <InsightHeader title={t("stats.title")} />
 
       {/* S5 / E1: Woche | Monat | Jahr (Default Monat) */}
       <Tabs value={period} onValueChange={(v) => selectPeriod(v as PeriodKind)} className="mt-4">
@@ -471,13 +411,15 @@ function StatsPage() {
           <div className="large-tiles mt-5 grid grid-cols-2 gap-3">
             {period === "monat" ? (
               <>
-                <StatCard
-                  label={t("stats.card.earnings")}
-                  value={formatEuro(monthEarnings)}
-                  hint={periodLabel}
-                  icon={Euro}
-                  highlight
-                />
+                <div className="col-span-full grid">
+                  <StatCard
+                    label={t("stats.card.earnings")}
+                    value={formatEuro(monthEarnings)}
+                    hint={periodLabel}
+                    icon={Euro}
+                    highlight
+                  />
+                </div>
                 <StatCard
                   label={t("stats.card.hoursLabel")}
                   value={formatHours(monthHours)}
@@ -502,15 +444,6 @@ function StatsPage() {
                     icon={TrendingUp}
                   />
                 )}
-                <StatCard
-                  label={t("stats.kpi.paidOut")}
-                  value={formatEuro(monthPaymentTotals.paid)}
-                  hint={t("stats.kpi.paidOutOf", {
-                    paid: formatEuro(monthPaymentTotals.paid),
-                    expected: formatEuro(monthPaymentTotals.expected),
-                  })}
-                  icon={Euro}
-                />
               </>
             ) : (
               <>
@@ -690,77 +623,6 @@ function StatsPage() {
 
           {/* Details */}
           <Accordion type="multiple" className="mt-4">
-            <AccordionItem value="payments">
-              <AccordionTrigger>{t("stats.details.payments")}</AccordionTrigger>
-              <AccordionContent>
-                <div className="large-tiles grid grid-cols-2 gap-3 pb-2">
-                  {period === "monat" ? (
-                    <>
-                      <StatCard
-                        label={t("stats.payment.expected")}
-                        value={formatEuro(monthPaymentTotals.expected)}
-                        hint={t("stats.payment.monthBasis")}
-                        icon={Euro}
-                      />
-                      <StatCard
-                        label={t("stats.payment.earned")}
-                        value={formatEuro(monthPaymentTotals.earned)}
-                        hint={t("stats.payment.monthBasis")}
-                        icon={Euro}
-                      />
-                      <StatCard
-                        label={t("stats.payment.paid")}
-                        value={formatEuro(monthPaymentTotals.paid)}
-                        hint={t("stats.payment.monthBasis")}
-                        icon={Euro}
-                      />
-                      <StatCard
-                        label={t("stats.payment.open")}
-                        value={formatEuro(monthPaymentTotals.open)}
-                        hint={
-                          monthPaymentTotals.overdue > 0
-                            ? t("stats.payment.overdueCount", { count: monthPaymentTotals.overdue })
-                            : t("stats.payment.noOverdue")
-                        }
-                        icon={Euro}
-                      />
-                    </>
-                  ) : (
-                    <>
-                      <StatCard
-                        label={t("stats.payment.expected")}
-                        value={formatEuro(yearPaymentTotals.expected)}
-                        hint={String(year)}
-                        icon={Euro}
-                      />
-                      <StatCard
-                        label={t("stats.payment.earned")}
-                        value={formatEuro(yearPaymentTotals.earned)}
-                        hint={String(year)}
-                        icon={Euro}
-                      />
-                      <StatCard
-                        label={t("stats.payment.paid")}
-                        value={formatEuro(yearPaymentTotals.paid)}
-                        hint={String(year)}
-                        icon={Euro}
-                      />
-                      <StatCard
-                        label={t("stats.payment.open")}
-                        value={formatEuro(yearPaymentTotals.open)}
-                        hint={
-                          yearPaymentTotals.overdue > 0
-                            ? t("stats.payment.overdueCount", { count: yearPaymentTotals.overdue })
-                            : t("stats.payment.noOverdue")
-                        }
-                        icon={Euro}
-                      />
-                    </>
-                  )}
-                </div>
-              </AccordionContent>
-            </AccordionItem>
-
             {period === "monat" && isFestView && festDailyData.length > 0 ? (
               <AccordionItem value="sollist">
                 <AccordionTrigger>{t("stats.details.sollIst")}</AccordionTrigger>
@@ -870,47 +732,20 @@ function StatsPage() {
               {t("stats.export.menu")}
             </p>
             <div className="large-stack grid gap-3 min-[400px]:grid-cols-2">
-              {period === "monat" ? (
-                <>
-                  <Button variant="outline" onClick={() => createForMonth("xlsx")}>
-                    <FileSpreadsheet className="size-4" /> {t("stats.export.listExcel")}
-                  </Button>
-                  <Button variant="outline" onClick={() => createForMonth("pdf")}>
-                    <FileDown className="size-4" /> {t("stats.export.listPdf")}
-                  </Button>
-                  <Button variant="outline" onClick={() => createForMonth("worklog")}>
-                    <ClipboardList className="size-4" /> {t("stats.export.worklog")}
-                  </Button>
-                  <Button variant="outline" onClick={() => createForMonth("proof")}>
-                    <ClipboardList className="size-4" /> {t("stats.export.proof")}
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button
-                    variant="outline"
-                    onClick={() =>
-                      doExport("xlsx", yearShifts, td("report.yearTitle", { year }), yearSoll)
-                    }
-                  >
-                    <FileSpreadsheet className="size-4" /> {t("stats.export.listExcel")}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() =>
-                      doExport("pdf", yearShifts, td("report.yearTitle", { year }), yearSoll)
-                    }
-                  >
-                    <FileDown className="size-4" /> {t("stats.export.listPdf")}
-                  </Button>
-                  <Button variant="outline" onClick={() => doAnnualExport("xlsx")}>
-                    <FileSpreadsheet className="size-4" /> {t("stats.export.annualReport")} Excel
-                  </Button>
-                  <Button variant="outline" onClick={() => doAnnualExport("pdf")}>
-                    <FileDown className="size-4" /> {t("stats.export.annualReport")} PDF
-                  </Button>
-                </>
-              )}
+              <Button
+                variant="outline"
+                onClick={() => (period === "monat" ? createForMonth("proof") : doAnnualExport("pdf"))}
+              >
+                <ClipboardList className="size-4" />{" "}
+                {t(period === "monat" ? "exports.pdf" : "exports.annualPdf")}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => (period === "monat" ? createForMonth("xlsx") : doAnnualExport("xlsx"))}
+              >
+                <FileSpreadsheet className="size-4" />{" "}
+                {t(period === "monat" ? "exports.excel" : "exports.annualExcel")}
+              </Button>
             </div>
           </div>
         </>

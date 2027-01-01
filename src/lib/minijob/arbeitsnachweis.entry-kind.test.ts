@@ -34,7 +34,6 @@ import { formatHours, sumHours } from "./calc";
 import { DOCUMENT_LOCALE } from "./document-i18n";
 import { EMPTY_DATA, replaceAll } from "./store";
 import { DEFAULT_SETTINGS, type Job, type Shift, type ShiftKind } from "./types";
-import { exportWorkReportPdf } from "./worklog";
 
 const JOB: Job = { id: "j1", name: "Reinigung Kant", color: "#000", mode: "flex", rate: 15 };
 const LABELS: Record<ShiftKind, string> = {
@@ -107,14 +106,14 @@ describe("Eintragsart-Spalte", () => {
     replaceAll({ ...EMPTY_DATA, settings: { ...DEFAULT_SETTINGS, language: "en" } } as never);
     try {
       expect(entryKindCell({ kind: "urlaub" })).toBe("Urlaub");
-      expect(proofTableHead()[1]).toBe("Eintragsart");
+      expect(proofTableHead({ workCode: true, note: true })[1]).toBe("Eintragsart");
     } finally {
       replaceAll({ ...EMPTY_DATA, settings: { ...DEFAULT_SETTINGS, language: "de" } } as never);
     }
   });
 
   it("Header: Eintragsart statt Einsatzort / Objekt, Rest unverändert", () => {
-    expect(proofTableHead()).toEqual([
+    expect(proofTableHead({ workCode: true, note: true })).toEqual([
       "Datum",
       "Eintragsart",
       "Beginn",
@@ -173,8 +172,8 @@ describe("Eintragsart-Spalte", () => {
 describe("Live-PDFs", () => {
   const total = formatHours(sumHours(MONTH), DOCUMENT_LOCALE);
 
-  it("Leistungsnachweis (exportWorkReportPdf): Eintragsart-Header, alle Arten, Gesamtstunden unverändert", () => {
-    exportWorkReportPdf(MONTH, { jobs: [JOB], month: "September 2026", includePhotos: false });
+  it("Arbeitsnachweis (exportArbeitsnachweisPdf): Eintragsart-Header, alle Arten, Gesamtstunden unverändert", () => {
+    exportArbeitsnachweisPdf(MONTH, { jobs: [JOB], month: 8, year: 2026, employeeName: "Max" });
     const raw = lastPdf();
     expect(raw).toContain("Eintragsart");
     expect(raw).not.toContain("Einsatzort");
@@ -183,15 +182,6 @@ describe("Live-PDFs", () => {
     expect(raw).toContain("10623 Berlin");
     expect(raw).toContain("(UR)");
     expect(total).toBe("42,00 h");
-    expect(raw).toContain(`(${total})`);
-  });
-
-  it("Arbeitsnachweis (exportArbeitsnachweisPdf): gleiche Spalte, Gesamtstunden unverändert", () => {
-    exportArbeitsnachweisPdf(MONTH, { jobs: [JOB], month: 8, year: 2026, employeeName: "Max" });
-    const raw = lastPdf();
-    expect(raw).toContain("Eintragsart");
-    expect(raw).not.toContain("Einsatzort");
-    for (const label of Object.values(LABELS)) expect(raw).toContain(`(${label})`);
     expect(raw).toContain(total);
   });
 });

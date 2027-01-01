@@ -15,7 +15,7 @@ vi.mock("@/hooks/use-auth-session", () => ({
 
 import { tl } from "@/lib/i18n";
 import { formatEuro } from "@/lib/minijob/calc";
-import { loadOnboardingDraft, saveOnboardingDraft } from "@/lib/minijob/onboarding-draft";
+import { emptyJobDraft, loadOnboardingDraft, saveOnboardingDraft } from "@/lib/minijob/onboarding-draft";
 import { repeatPlan } from "@/lib/minijob/repeat-shift";
 import { getActiveScope, getData, updateSettings, useAppData } from "@/lib/minijob/store";
 import type { Job, Lang, Shift } from "@/lib/minijob/types";
@@ -66,8 +66,8 @@ const mount = (component: ComponentType) => act(() => root.render(createElement(
 
 function wizardAt(step: number) {
   setup({ jobs: [], settings: { onboarded: false, localDemoMode: true } });
-  saveOnboardingDraft({ step, mode: "flex" });
-  expect(loadOnboardingDraft(WIZARD_STEP_COUNT)?.step).toBe(step);
+  saveOnboardingDraft({ step, job: { ...emptyJobDraft(15), name: "Café" } });
+  expect(loadOnboardingDraft()?.step).toBe(step);
   mount(Wizard);
 }
 const button = (label: string) =>
@@ -77,7 +77,7 @@ describe("1/3 · Assistent: Stundenlohn", () => {
   it.each(["0", "-5", ""])(
     "„%s“ sperrt Weiter und zeigt den Fehler; ein gültiger Satz hebt beides auf",
     (bad) => {
-      wizardAt(WIZARD_STEP_INDEX.rate);
+      wizardAt(WIZARD_STEP_INDEX.job);
       const next = () => button(tl("de", "action.next"));
       expect(has(byId("wizard-rate-error"))).toBe(false);
       setValue(q<HTMLInputElement>("#ob-rate"), bad);
@@ -91,16 +91,20 @@ describe("1/3 · Assistent: Stundenlohn", () => {
       expect(next().disabled).toBe(false);
       click(next());
       expect(has("#ob-rate")).toBe(false);
+      click(button(tl("de", "action.finish")));
       expect(getData().settings.defaultRate).toBe(15);
+      expect(getData().jobs[0]?.rate).toBe(15);
     },
   );
 
-  it("Fertigstellen mit Satz 0 (fortgesetzter Entwurf) führt zurück zum Lohn-Schritt", () => {
+  it("fortgesetzter Entwurf mit Satz 0 führt zurück zum Job-Schritt", () => {
     setup({ jobs: [], settings: { onboarded: false, localDemoMode: true, defaultRate: 0 } });
-    saveOnboardingDraft({ step: WIZARD_STEP_INDEX.firstJob, mode: "flex" });
+    saveOnboardingDraft({
+      step: WIZARD_STEP_INDEX.data,
+      job: { ...emptyJobDraft(0), name: "Café" },
+    });
     mount(Wizard);
-    setValue(q<HTMLInputElement>("#ob-job"), "Café");
-    click(button(tl("de", "action.finish")));
+    expect(button(tl("de", "action.finish"))).toBeUndefined();
     expect(getData().settings.onboarded).toBe(false);
     expect(getData().jobs).toEqual([]);
     expect(has(byId("wizard-rate-error"))).toBe(true);
@@ -112,7 +116,7 @@ describe("Testmodus heißt Lokalmodus", () => {
     setup({ jobs: [], settings: { onboarded: false, language } });
     for (let step = 0; step < WIZARD_STEP_COUNT; step += 1) {
       act(() => root.render(null));
-      saveOnboardingDraft({ step, mode: "flex" });
+      saveOnboardingDraft({ step, job: { ...emptyJobDraft(15), name: "Café" } });
       mount(Wizard);
       expect(host.textContent).not.toMatch(OLD_WORDS);
     }

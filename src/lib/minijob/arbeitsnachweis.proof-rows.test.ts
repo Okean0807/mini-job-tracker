@@ -25,9 +25,9 @@ import {
   buildProofTableRows,
   exportArbeitsnachweisPdf,
   filledAtLabel,
+  proofColumns,
   proofTableHead,
 } from "./arbeitsnachweis";
-import { exportWorkReportPdf } from "./worklog";
 import type { Job, Shift } from "./types";
 
 function makeJob(patch: Partial<Job> = {}): Job {
@@ -69,9 +69,11 @@ beforeEach(() => {
   saveMock.mockClear();
 });
 
+const ALL = { workCode: true, note: true };
+
 describe("proofTableHead", () => {
   it("uses §7 columns without Tätigkeiten", () => {
-    expect(proofTableHead()).toEqual([
+    expect(proofTableHead(ALL)).toEqual([
       "Datum",
       "Eintragsart",
       "Beginn",
@@ -81,8 +83,8 @@ describe("proofTableHead", () => {
       "Leistungsart",
       "Notiz",
     ]);
-    expect(proofTableHead().join("|")).not.toContain("Tätigkeiten");
-    expect(proofTableHead().join("|")).not.toContain("Einsatzort / Objekt");
+    expect(proofTableHead(ALL).join("|")).not.toContain("Tätigkeiten");
+    expect(proofTableHead(ALL).join("|")).not.toContain("Einsatzort / Objekt");
   });
 });
 
@@ -260,8 +262,33 @@ describe("buildProofTableRows", () => {
       [makeJob()],
     );
     expect(rows[0]![1]).toBe("Arbeit");
-    expect(rows[0]![6]).toBe("—");
-    expect(rows[0]![7]).toBe("");
+    expect(rows[0]).toHaveLength(6);
+  });
+
+  it("Spalten Leistungsart und Notiz nur, wenn mindestens ein Eintrag sie braucht", () => {
+    const plain = makeShift({ id: "a" });
+    const code = makeShift({ id: "b", start: "08:00", end: "09:00", workCode: "UR" });
+    const address = makeShift({ id: "c", start: "10:00", end: "11:00", street: "Hauptstraße" });
+    const note = makeShift({ id: "d", start: "12:00", end: "13:00", note: "Schlüssel" });
+    expect(proofColumns([plain])).toEqual({ workCode: false, note: false });
+    expect(proofTableHead(proofColumns([plain]))).toEqual([
+      "Datum",
+      "Eintragsart",
+      "Beginn",
+      "Ende",
+      "Pause",
+      "Stunden",
+    ]);
+    expect(proofColumns([plain, code])).toEqual({ workCode: true, note: false });
+    expect(proofColumns([plain, address])).toEqual({ workCode: false, note: true });
+    expect(proofColumns([note])).toEqual({ workCode: false, note: true });
+    const rows = buildProofTableRows([plain, code, address], [makeJob()]);
+    expect(rows.map((r) => r[6])).toEqual(["—", "UR", "—"]);
+    expect(rows[2]![7]).toBe("Hauptstraße");
+    for (const shifts of [[plain], [plain, code], [plain, address], [note, code]]) {
+      const width = proofTableHead(proofColumns(shifts)).length;
+      for (const row of buildProofTableRows(shifts, [makeJob()])) expect(row).toHaveLength(width);
+    }
   });
 });
 
@@ -324,14 +351,17 @@ describe("PDF export regression (real jspdf, no pdftotext)", () => {
     expect(raw).toContain("Arbeit");
   });
 
-  it("exportWorkReportPdf (Leistungsnachweis button) shares same markers", () => {
-    exportWorkReportPdf(richShifts, {
+  it("kompakter Nachweis ohne Zusatzangaben: keine leeren Spalten", () => {
+    exportArbeitsnachweisPdf([makeShift()], {
       jobs: [job],
-      month: "September 2026",
+      month: 8,
+      year: 2026,
       employeeName: "Max Mustermann",
-      includePhotos: false,
     });
-    assertProofPdfMarkers(pdfLatin1FromLastSave());
+    const raw = pdfLatin1FromLastSave();
+    expect(raw).toContain("(Stunden)");
+    expect(raw).not.toContain("(Leistungsart)");
+    expect(raw).not.toContain("(Notiz)");
   });
 
   it("old shift without floor/door/zip/city still exports street only", () => {
@@ -364,7 +394,7 @@ describe("PDF export regression (real jspdf, no pdftotext)", () => {
     assertProofPdfMarkers(raw);
   });
 
-  it("four same-day shifts stay four Leistungsnachweis rows with per-shift address and Leistungsart", () => {
+  it("four same-day shifts stay four rows with per-shift address and Leistungsart", () => {
     const four = [
       makeShift({
         id: "a",
@@ -408,11 +438,11 @@ describe("PDF export regression (real jspdf, no pdftotext)", () => {
         city: "Hannover",
       }),
     ];
-    exportWorkReportPdf(four, {
+    exportArbeitsnachweisPdf(four, {
       jobs: [job],
-      month: "September 2026",
+      month: 8,
+      year: 2026,
       employeeName: "Max Mustermann",
-      includePhotos: false,
     });
     const raw = pdfLatin1FromLastSave();
     expect(raw).toContain("SA");

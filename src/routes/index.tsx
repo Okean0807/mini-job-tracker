@@ -4,13 +4,11 @@ import { AlertTriangle, Clock, Euro, LayoutGrid, TrendingUp } from "lucide-react
 import { useMemo, useState } from "react";
 
 import { DashboardCustomizer } from "@/components/minijob/DashboardCustomizer";
-import { TodayImportantCard } from "@/components/minijob/TodayImportantCard";
 import { GoalsCard } from "@/components/minijob/GoalsCard";
 import { OrdersCard } from "@/components/minijob/OrdersCard";
 import { LimitCard } from "@/components/minijob/LimitCard";
 import { LegalForecastCard } from "@/components/minijob/LegalForecastCard";
 import { TimeAccountCard } from "@/components/minijob/TimeAccountCard";
-import { PaydayCard } from "@/components/minijob/PaydayCard";
 import { InsightsCard } from "@/components/minijob/InsightsCard";
 import { CollapsibleCard } from "@/components/minijob/CollapsibleCard";
 import { MonthCalendar } from "@/components/minijob/MonthCalendar";
@@ -57,7 +55,6 @@ import {
   limitReliabilityMonths,
   statusUnreliable,
 } from "@/lib/minijob/multi-minijob";
-import { payPeriods } from "@/lib/minijob/payday";
 import { makeResolver } from "@/lib/minijob/resolve";
 import { updateSettings, useAppData } from "@/lib/minijob/store";
 import { whatIfBasis } from "@/lib/minijob/what-if";
@@ -84,7 +81,7 @@ export const Route = createFileRoute("/")({
 
 function DashboardPage() {
   const { t } = useT();
-  const { shifts, jobs, customers, projects, payments, goals, orders, objects, settings, timer } = useAppData();
+  const { shifts, jobs, customers, projects, goals, orders, objects, settings, timer } = useAppData();
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth());
@@ -117,7 +114,6 @@ function DashboardPage() {
   const monthHasPlanned = useMemo(() => hasPlannedEntries(monthShifts), [monthShifts]);
   const hours = monthTotals.workedHours;
   const earnings = monthTotals.earnings;
-  const yearEarnings = yearTotals.earnings;
   const avg = hours > 0 ? monthTotals.workEarnings / hours : 0;
   const monthLimit = useMemo(
     () => monthUsage(shifts, resolve, settings, year, month),
@@ -134,10 +130,6 @@ function DashboardPage() {
   const goalList = useMemo(
     () => goalsProgress(goals, shifts, jobs, resolve),
     [goals, shifts, jobs, resolve],
-  );
-  const periods = useMemo(
-    () => payPeriods(jobs, shifts, payments, resolve, year, month),
-    [jobs, shifts, payments, resolve, year, month],
   );
   const limitShare = monthLimit.share;
   const yearShare = yearLimit.share;
@@ -168,7 +160,6 @@ function DashboardPage() {
     return monthTimeAccount(festJob, year, month, shifts, settings.bundesland);
   }, [festJob, year, month, shifts, settings.bundesland]);
   const monthLabel = monthNames()[month] ?? "";
-  const ui = settings.uiMode;
   const isPastMonth = year * 12 + month < now.getFullYear() * 12 + now.getMonth();
   const simulation = useMemo(() => whatIfBasis({ jobs, settings }), [jobs, settings]);
 
@@ -218,16 +209,14 @@ function DashboardPage() {
   const editing = editingId ? (shifts.find((s) => s.id === editingId) ?? null) : null;
 
   const dash = settings.dashboard;
-  const bento = settings.designStyle === "bento";
-  const active = activeWidgets(dash, ui);
-  // Oben: Monatsgrenze, dann Schnellaktionen, Angepinntes (Bento: Kennzahlen), Kalender, Liste.
+  const active = activeWidgets(dash);
+  // Oben: Monatsgrenze, dann Schnellaktionen, Angepinntes, Kalender, Liste.
   // Alles Übrige steht eingeklappt darunter; ausgeblendete Widgets bleiben ausgeblendet.
   const heroWidgets: WidgetId[] = active.filter((id) => id === "limitMonth");
   const rest = active.filter((id) => !heroWidgets.includes(id) && id !== "timer");
   const isMain = (id: WidgetId) =>
     id === "calendar" ||
     id === "shifts" ||
-    (bento && id === "stats") ||
     dash.pinned.includes(id);
   const mainWidgets = rest.filter(isMain);
   const showForecast = rest.includes("legalForecast") && !isMain("legalForecast");
@@ -293,7 +282,7 @@ function DashboardPage() {
         multipleMinijobs={multiMinijobMonth}
         o4Uncertain={!!multiMinijob.monthUncertain}
         actualOnlyNote={monthHasPlanned}
-        hero={bento ? "dark" : "plain"}
+        hero
         whatIfBasis={isPastMonth ? null : simulation}
       />
     ),
@@ -320,7 +309,6 @@ function DashboardPage() {
         uncertainMonths={multiMinijobMonths.yearUncertain}
       />
     ),
-    payday: <PaydayCard periods={periods} />,
     goals: <GoalsCard goals={goalList} jobs={jobs} />,
     insights: <InsightsCard insights={insights} month={month} year={year} />,
     calendar: (
@@ -448,24 +436,9 @@ function DashboardPage() {
         {active.includes("timer") ? widgetNodes.timer : null}
       </div>
 
-      <div className="mt-4">
-        <TodayImportantCard
-          shifts={shifts}
-          jobs={jobs}
-          payments={payments}
-          settings={settings}
-          resolve={resolve}
-          monthUsage={monthLimit}
-          yearUsage={yearLimit}
-          limitFlags={unreliable}
-          onNewEntry={() => openNew(isoDate(new Date()))}
-          compact
-        />
-      </div>
-
       {orders.length > 0 ? (
         <div className="mt-4 grid grid-cols-2 items-start gap-3">
-          <OrdersCard orders={orders} jobs={jobs} payments={payments} />
+          <OrdersCard orders={orders} jobs={jobs} />
         </div>
       ) : null}
 

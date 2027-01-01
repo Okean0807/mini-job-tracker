@@ -20,10 +20,6 @@ import { weeklyPlanHours } from "@/lib/minijob/schedule";
 import { resolvePayType } from "@/lib/minijob/work-mode";
 import { employmentTypeOf } from "@/lib/minijob/legal/employment";
 import { parseRateInput } from "@/lib/minijob/rate";
-import {
-  INDUSTRY_MINIMUM_WAGE_SECTORS,
-  industryMinimumWageFor,
-} from "@/lib/minijob/industry-minimum-wage";
 import { deleteJob, newId, nextJobColor, saveJob } from "@/lib/minijob/store";
 import {
   DEFAULT_SUPPLEMENTS,
@@ -57,8 +53,6 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
   const [mode, setMode] = useState<WorkMode>("flex");
   // "" = nicht festgelegt (Altbestand); wird dann auch nicht gespeichert.
   const [employmentType, setEmploymentType] = useState<EmploymentType | "">("minijob");
-  const [industrySectorId, setIndustrySectorId] = useState("");
-  const [industryGroupId, setIndustryGroupId] = useState("");
   const [employer, setEmployer] = useState("");
   const [contact, setContact] = useState("");
   const [phone, setPhone] = useState("");
@@ -89,8 +83,6 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
     // gespeicherte Art – kein stilles Vorbelegen aus dem Fallback (Altbestand
     // fest ohne Angabe bleibt "nicht festgelegt", bis die Nutzerin wählt).
     setEmploymentType(job ? (job.employmentType ?? "") : "minijob");
-    setIndustrySectorId(job?.industrySectorId ?? "");
-    setIndustryGroupId(job?.industryGroupId ?? "");
     setEmployer(job?.employer ?? "");
     setContact(job?.contact ?? "");
     setPhone(job?.phone ?? "");
@@ -162,7 +154,6 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
       name: name.trim(),
       color,
       mode,
-      ...(industrySectorId && industryGroupId ? { industrySectorId, industryGroupId } : {}),
       employer: employer.trim(),
       contact: contact.trim(),
       phone: phone.trim(),
@@ -178,9 +169,13 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
     // Fallback aus employmentTypeOf festschreiben.
     if (employmentType) next.employmentType = employmentType;
     // Felder ohne eigenes Formularfeld beim Bearbeiten erhalten (saveJob
-    // ersetzt das ganze Objekt): Beschäftigungsende und Archiv-Status.
+    // ersetzt das ganze Objekt): Beschäftigungsende, Archiv-Status und früher gewählte Branche.
     if (job?.endDate) next.endDate = job.endDate;
     if (job?.archived) next.archived = job.archived;
+    if (job?.industrySectorId && job.industryGroupId) {
+      next.industrySectorId = job.industrySectorId;
+      next.industryGroupId = job.industryGroupId;
+    }
     if (mode === "fest") {
       if (job?.week) {
         const weekChanged = JSON.stringify(job.week) !== JSON.stringify(week);
@@ -358,77 +353,6 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
                     : t("job.employmentTypeHintLegacyMinijob")}
                 </p>
               ) : null}
-            </div>
-
-            <div className="grid gap-2 rounded-xl border bg-muted/30 p-3">
-              <div className="text-sm font-medium">{t("job.industryMinimumWage")}</div>
-              <label className="grid gap-1.5">
-                <span className="text-xs text-muted-foreground">{t("job.industry")}</span>
-                <select
-                  className="h-10 w-full min-w-0 max-w-full rounded-md border bg-background px-3 text-sm"
-                  value={industrySectorId}
-                  onChange={(e) => {
-                    setIndustrySectorId(e.target.value);
-                    setIndustryGroupId("");
-                  }}
-                >
-                  <option value="">{t("job.industryNone")}</option>
-                  {INDUSTRY_MINIMUM_WAGE_SECTORS.map((sector) => (
-                    <option key={sector.id} value={sector.id}>
-                      {sector.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {industrySectorId ? (
-                <label className="grid gap-1.5">
-                  <span className="text-xs text-muted-foreground">{t("job.industryGroup")}</span>
-                  <select
-                    className="h-10 w-full min-w-0 max-w-full rounded-md border bg-background px-3 text-sm"
-                    value={industryGroupId}
-                    onChange={(e) => setIndustryGroupId(e.target.value)}
-                  >
-                    <option value="">{t("job.industryNone")}</option>
-                    {(
-                      INDUSTRY_MINIMUM_WAGE_SECTORS.find((s) => s.id === industrySectorId)
-                        ?.groups ?? []
-                    ).map((group) => (
-                      <option key={group.id} value={group.id}>
-                        {group.label}
-                        {group.description ? ` — ${group.description}` : ""}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ) : null}
-              {industrySectorId && industryGroupId
-                ? (() => {
-                    const floor = industryMinimumWageFor(
-                      new Date(),
-                      industrySectorId,
-                      industryGroupId,
-                    );
-                    const entered = parseRateInput(rate);
-                    if (floor == null) return null;
-                    return (
-                      <div
-                        className={cn(
-                          "text-xs",
-                          entered != null && entered + 0.0001 < floor
-                            ? "text-destructive"
-                            : "text-muted-foreground",
-                        )}
-                      >
-                        {t("job.industryFloor", {
-                          rate: `${floor.toFixed(2).replace(".", ",")} €`,
-                        })}
-                        {entered != null && entered + 0.0001 < floor
-                          ? ` ${t("job.industryWarning")}`
-                          : ""}
-                      </div>
-                    );
-                  })()
-                : null}
             </div>
 
             {mode === "fest" ? (

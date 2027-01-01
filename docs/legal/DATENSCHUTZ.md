@@ -1,6 +1,6 @@
 # Datenschutzerklärung – MiniJob Tracker
 
-**Stand: 01.01.2027 (Version 2.0.2)**
+**Stand: 01.01.2027 (Version 2.1.0)**
 
 Der Schutz Ihrer personenbezogenen Daten ist uns wichtig. Nachfolgend informieren wir Sie darüber, welche Daten bei der Nutzung der Web-App **„MiniJob Tracker“** verarbeitet werden.
 
@@ -21,23 +21,22 @@ Ein Datenschutzbeauftragter ist nicht benannt, da die gesetzlichen Voraussetzung
 
 ## 2. Überblick über die Datenverarbeitung
 
-Die App **MiniJob Tracker** speichert Ihre Arbeits- und Verdienstdaten standardmäßig lokal auf Ihrem Gerät. In Version 2.0.2 können Sie zusätzlich optional ein Benutzerkonto (Anmeldung per Google über Supabase Auth) und eine Ende-zu-Ende-verschlüsselte Cloud-Synchronisierung aktivieren.
+Die App **MiniJob Tracker** speichert Ihre Arbeits- und Verdienstdaten standardmäßig lokal auf Ihrem Gerät. In Version 2.1.0 können Sie zusätzlich optional ein Benutzerkonto (Anmeldung per Google über Supabase Auth) und eine Ende-zu-Ende-verschlüsselte Cloud-Synchronisierung aktivieren.
 
-Eine Datenübermittlung an externe Server findet nur technisch bedingt beim Abruf der App (Hosting/Server-Protokolle), bei optional aktivierter Konto- und Cloud-Funktion (nach ausdrücklicher Einwilligung) sowie dann statt, wenn Sie die optionale Adressabfrage aus dem Standort ausdrücklich aktivieren.
+Eine Datenübermittlung an externe Server findet nur technisch bedingt beim Abruf der App (Hosting/Server-Protokolle) und bei optional aktivierter Konto- und Cloud-Funktion (nach ausdrücklicher Einwilligung) statt.
 
 | Verarbeitung | Speicherort / Empfänger | Zeitpunkt | Anbieter |
 |---|---|---|---|
 | Arbeitszeiten, Verdienst, Jobs, Abwesenheiten, Einstellungen | Lokaler Browser-Speicher Ihres Geräts | Immer | Kein externer Anbieter |
 | Benutzerkonto (Google-Anmeldung, Sitzung, Einwilligungsnachweis) | Datenbank & Auth in Frankfurt (EU, `eu-central-1`) | Nur bei optionaler Anmeldung | Supabase Inc. / Google Ireland Ltd. |
 | Ende-zu-Ende-verschlüsselte Cloud-Sicherung & Dokumente | Datenbank & Storage in Frankfurt (EU, `eu-central-1`) | Nur nach ausdrücklicher Art.-9-Einwilligung | Supabase Inc. |
-| Adresse aus Standort (Reverse Geocoding) | Server von OpenStreetMap | Nur nach ausdrücklicher Einwilligung und Bestätigung | OpenStreetMap Foundation (Nominatim) |
 | Auslieferung der App, Server-Protokolle | Server von Vercel (Funktionen: Frankfurt, EU) | Bei jedem Aufruf | Vercel Inc. |
 
 ---
 
 ## 3. Lokale Datenspeicherung auf Ihrem Gerät
 
-Alle Eingaben werden im lokalen Speicher Ihres Browsers (`localStorage`) auf Ihrem Endgerät gespeichert. Dazu gehören Arbeitszeiten, Pausen, Verdienst, Jobs und Arbeitgeberangaben, Abwesenheiten (Urlaub, Krankheit), Zahlungen, Ziele, Notizen und Einstellungen. Wenn Sie die optionale Cloud-Sicherung mit automatischer Entsperrung nutzen, wird ein nicht-exportierbarer Schlüssel (`CryptoKey`) lokal in IndexedDB Ihres Geräts mit konfigurierbarem Ablaufzeitraum gespeichert.
+Alle Eingaben werden im lokalen Speicher Ihres Browsers (`localStorage`) auf Ihrem Endgerät gespeichert. Dazu gehören Arbeitszeiten, Pausen, Verdienst, Jobs und Arbeitgeberangaben, Abwesenheiten (Urlaub, Krankheit), Ziele, Notizen und Einstellungen. Angaben aus früheren Versionen, die die App nicht mehr erfasst (Zahlungen sowie an Einträgen gespeicherte Koordinaten), bleiben im Datenbestand und in Ihren Sicherungen erhalten, bis Sie sie löschen. Wenn Sie die optionale Cloud-Sicherung mit automatischer Entsperrung nutzen, wird ein nicht-exportierbarer Schlüssel (`CryptoKey`) lokal in IndexedDB Ihres Geräts mit konfigurierbarem Ablaufzeitraum gespeichert.
 
 Beim Start fragt die App Ihren Browser nach persistentem Speicher (`navigator.storage.persist()`), um einem automatischen Löschen lokaler Websitedaten durch den Browser vorzubeugen. Eine eigene Sicherungskopie können Sie jederzeit lokal als JSON-Datei in den Einstellungen erstellen. Exporte (PDF, Excel, JSON) werden ausschließlich lokal auf Ihrem Gerät erzeugt.
 
@@ -49,7 +48,7 @@ Die lokalen Daten verbleiben auf Ihrem Gerät, bis Sie sie in der App löschen o
 
 ## 4. Krankheitstage (Angaben mit Gesundheitsbezug) und Art. 9 DSGVO
 
-Wenn Sie Abwesenheiten der Art „krank“ eintragen, erfassen Sie Angaben mit Gesundheitsbezug (Datum sowie Anzahl der Krankheitstage bzw. Abwesenheitsstunden). Eine Berechnung oder Schätzung von Entgeltfortzahlung in Euro findet in Version 2.0.2 nicht statt.
+Wenn Sie Abwesenheiten der Art „krank“ eintragen, erfassen Sie Angaben mit Gesundheitsbezug (Datum sowie Anzahl der Krankheitstage bzw. Abwesenheitsstunden). Eine Berechnung oder Schätzung von Entgeltfortzahlung in Euro findet in Version 2.1.0 nicht statt.
 
 Die App enthält kein Feld für Diagnosen. Bitte tragen Sie keine Diagnosen oder medizinischen Details in Notizen oder sonstige Freitextfelder ein. Ohne aktivierte Cloud-Sicherung verbleiben diese Angaben ausschließlich lokal auf Ihrem Gerät.
 
@@ -65,10 +64,6 @@ Diese Funktionen sind standardmäßig deaktiviert und werden erst ausgeführt, w
 
 * **Benutzerkonto (Anmeldung per Google / Supabase Auth):** Für die optionale Anmeldung nutzen wir Supabase Auth (Region Frankfurt, `eu-central-1`) mit Google OAuth. Dabei werden Konto-Kennung, E-Mail-Adresse und technisch erforderliche Sitzungstoken verarbeitet. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
 * **Ende-zu-Ende-verschlüsselte Cloud-Sicherung:** Die Cloud-Sicherung wird vor dem Versand auf deinem Gerät Ende-zu-Ende-verschlüsselt (AES-256-GCM); wir haben keinen Zugriff auf dein Verschlüsselungs-Passwort, deinen Wiederherstellungsschlüssel oder die unverschlüsselten Inhalte — wir können deine Daten nicht lesen. Zusätzlich werden bis zu 10 der letzten Ende-zu-Ende-verschlüsselten Backup-Versionen (Verlauf) gespeichert, um dich vor versehentlichem Überschreiben zu schützen; ältere Versionen werden automatisch gelöscht. Bei Widerruf der Einwilligung („Einwilligung widerrufen & Cloud löschen“) oder Löschung deines Kontos („Konto löschen“) wird der verschlüsselte Datensatz zusammen mit dem gesamten Verlauf in der aktiven Datenbank unverzüglich gelöscht. Aus technischen Gründen können verschlüsselte Kopien in automatischen Datenbank-Sicherungen unseres Hosting-Partners (Supabase) noch bis zum Ablauf der jeweiligen Backup-Aufbewahrungsfrist verbleiben und werden danach automatisch überschrieben; ohne deinen Schlüssel sind diese Sicherungen nicht lesbar.
-* **Standort und Adresse:** Vor dem ersten Zugriff auf Ihren Gerätestandort zeigt die App einen eigenen Einwilligungsdialog an. Ohne Ihre ausdrückliche Zustimmung fragt die App den Standort Ihres Geräts nicht ab. Nach Ihrer Zustimmung werden die Koordinaten ermittelt und lokal beim jeweiligen Eintrag gespeichert. Nur wenn Sie zusätzlich bestätigen, werden die Koordinaten an den Dienst **Nominatim** der OpenStreetMap Foundation (Vereinigtes Königreich) übermittelt, um daraus eine Adresse zu ermitteln. Dabei erhält Nominatim technisch bedingt auch Ihre IP-Adresse. Lehnen Sie die Adressabfrage ab, bleiben lediglich die Koordinaten lokal gespeichert.  
-  **Widerruf:** Sie können Ihre Einwilligung jederzeit mit Wirkung für die Zukunft in der App unter **„Einstellungen → Datenschutz · Standort“** widerrufen.  
-  **Rechtsgrundlage:** Ihre Einwilligung gemäß Art. 6 Abs. 1 lit. a DSGVO. Die Übermittlung an das Vereinigte Königreich erfolgt auf Grundlage des Angemessenheitsbeschlusses der Europäischen Kommission gemäß Art. 45 DSGVO.
-* **PIN und Passkey:** PIN-Schutz und Geräte-Entsperrung (Passkey/WebAuthn) wirken ausschließlich lokal auf Ihrem Gerät. Biometrische Merkmale werden nicht an uns übermittelt.
 * **Benachrichtigungen:** Erinnerungen werden ausschließlich lokal durch Ihr Gerät angezeigt, sofern Sie dies im Browser erlauben. Es wird kein Push-Dienst eines Drittanbieters genutzt.
 
 ---
@@ -85,9 +80,9 @@ Die App wird als Progressive Web App (PWA) mit einem Service Worker betrieben, d
 
 ---
 
-## 7. Deaktivierte Funktionen in Version 2.0.2
+## 7. Deaktivierte Funktionen in Version 2.1.0
 
-Die Berechnung bzw. Schätzung von Entgeltfortzahlung im Krankheitsfall in Euro, die Spracheingabe (Web Speech API) sowie der KI-Assistent sind in Version 2.0.2 deaktiviert. Es werden keine Daten an Spracherkennungs- oder KI-Dienste übermittelt. Sollten solche Funktionen in einer späteren Version eingeführt werden, wird diese Datenschutzerklärung vorab entsprechend aktualisiert.
+Die Berechnung bzw. Schätzung von Entgeltfortzahlung im Krankheitsfall in Euro, die Spracheingabe (Web Speech API) sowie der KI-Assistent sind in Version 2.1.0 deaktiviert. Es werden keine Daten an Spracherkennungs- oder KI-Dienste übermittelt. Sollten solche Funktionen in einer späteren Version eingeführt werden, wird diese Datenschutzerklärung vorab entsprechend aktualisiert.
 
 ---
 
@@ -96,9 +91,8 @@ Die Berechnung bzw. Schätzung von Entgeltfortzahlung im Krankheitsfall in Euro,
 | Empfänger | Rolle | Daten | Sitz / Server | Grundlage der Übermittlung |
 |---|---|---|---|---|
 | **Vercel Inc.** | Auftragsverarbeiter | Verbindungsdaten, Auslieferung | USA / Funktionen Frankfurt (EU), weltweites CDN | Art. 28 DSGVO; EU-US Data Privacy Framework / SCC |
-| **Supabase Inc.** | Auftragsverarbeiter | Konto-Daten, Einwilligungsnachweis, Ende-zu-Ende-verschlüsselte Cloud-Sicherung, hochgeladene Dokumente (nur bei Nutzung) | USA / Datenbank & Storage Frankfurt (EU, `eu-central-1`) | Art. 28 DSGVO; EU-US Data Privacy Framework / SCC |
+| **Supabase Inc.** | Auftragsverarbeiter | Konto-Daten, Einwilligungsnachweis, Ende-zu-Ende-verschlüsselte Cloud-Sicherung, früher hochgeladene Dokumente (nur bei Nutzung) | USA / Datenbank & Storage Frankfurt (EU, `eu-central-1`) | Art. 28 DSGVO; EU-US Data Privacy Framework / SCC |
 | **Google Ireland Ltd.** | Eigener Verantwortlicher (OAuth-Anbieter) | Anmelde- und Profildaten für Google OAuth (nur bei Google-Anmeldung) | Irland / EU (ggf. USA) | Art. 6 Abs. 1 lit. b DSGVO; EU-US Data Privacy Framework / SCC |
-| **OpenStreetMap Foundation** | Eigener Verantwortlicher | Koordinaten, IP-Adresse (nur nach Einwilligung und Bestätigung) | Vereinigtes Königreich | Angemessenheitsbeschluss (Art. 45 DSGVO) |
 
 Eine Weitergabe an sonstige Dritte, ein Verkauf von Daten oder die Einbindung von Werbung findet nicht statt.
 
@@ -125,7 +119,7 @@ Sie haben nach der DSGVO folgende Rechte hinsichtlich der Sie betreffenden perso
 * Widerspruchsrecht gegen Verarbeitungen auf Grundlage berechtigter Interessen (Art. 21 DSGVO)
 * Recht auf Widerruf erteilter Einwilligungen mit Wirkung für die Zukunft (Art. 7 Abs. 3 DSGVO)
 
-Sie können diese Rechte direkt in der App ausüben (Einträge bearbeiten, löschen, als PDF/Excel/JSON exportieren, die Cloud-Einwilligung unter „Einstellungen → Konto“ widerrufen, Ihr Konto über „Konto löschen“ entfernen sowie die Standort-Einwilligung unter „Einstellungen → Datenschutz · Standort“ widerrufen). Für alle weiteren Anfragen wenden Sie sich bitte an die in Abschnitt 1 genannte E-Mail-Adresse.
+Sie können diese Rechte direkt in der App ausüben (Einträge bearbeiten, löschen, als PDF/Excel/JSON exportieren, die Cloud-Einwilligung unter „Einstellungen → Konto“ widerrufen sowie Ihr Konto über „Konto löschen“ entfernen). Für alle weiteren Anfragen wenden Sie sich bitte an die in Abschnitt 1 genannte E-Mail-Adresse.
 
 Zudem haben Sie das Recht, sich bei einer Datenschutz-Aufsichtsbehörde zu beschweren, z. B. bei:
 

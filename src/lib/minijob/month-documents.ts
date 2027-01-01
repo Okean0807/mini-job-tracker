@@ -1,14 +1,13 @@
 import { exportArbeitsnachweisPdf } from "./arbeitsnachweis";
 import { monthNames, shiftsInMonth } from "./calc";
-import { DOCUMENT_LOCALE, td } from "./document-i18n";
-import { exportPdf, exportXlsx, sickExportFields } from "./export";
+import { td } from "./document-i18n";
+import { exportXlsx, sickExportFields } from "./export";
 import { sollHoursFor } from "./hours-summary";
 import type { AppData } from "./types";
-import { exportWorkReportPdf } from "./worklog";
 
-export type MonthDocumentKind = "worklog" | "proof" | "pdf" | "xlsx";
+export type MonthDocumentKind = "proof" | "xlsx";
 
-/** Monatsdokument erzeugen, herunterladen und in „Dokumente“ ablegen; false = keine Einträge. */
+/** Monatsdokument erzeugen, herunterladen und in „Exporte“ ablegen; false = keine Einträge. */
 export function createMonthDocument(
   kind: MonthDocumentKind,
   { shifts, jobs, settings }: Pick<AppData, "shifts" | "jobs" | "settings">,
@@ -17,14 +16,6 @@ export function createMonthDocument(
   const all = shiftsInMonth(shifts, year, month);
   const list = jobId ? all.filter((s) => s.jobId === jobId) : all;
   if (list.length === 0) return false;
-  if (kind === "worklog") {
-    exportWorkReportPdf(list, {
-      jobs,
-      month: `${monthNames(DOCUMENT_LOCALE)[month] ?? ""} ${year}`,
-      includePhotos: true,
-    });
-    return true;
-  }
   if (kind === "proof") {
     exportArbeitsnachweisPdf(list, {
       jobs,
@@ -50,6 +41,6 @@ export function createMonthDocument(
       settings.bundesland,
     ),
   };
-  (kind === "xlsx" ? exportXlsx : exportPdf)(list, title, ctx);
+  exportXlsx(list, title, ctx);
   return true;
 }

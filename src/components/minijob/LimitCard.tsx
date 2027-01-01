@@ -36,8 +36,8 @@ interface LimitCardProps {
   uncertainMonths?: readonly string[];
   /** D2: Monat enthält geplante (zukünftige) Einträge, die nicht mitgezählt werden. */
   actualOnlyNote?: boolean;
-  /** Hauptkarte: Zifferblatt statt Verdienst-Balken; "dark" = dunkle Akzentkarte (Bento). */
-  hero?: false | "plain" | "dark";
+  /** Hauptkarte: Zifferblatt statt Verdienst-Balken. */
+  hero?: boolean;
   /** Nur mit `hero`: Satz für die lokale Vorschau „Was wäre wenn?“. */
   whatIfBasis?: WhatIfBasis | null | undefined;
 }
@@ -59,10 +59,7 @@ export function LimitCard({
 }: LimitCardProps) {
   const { t } = useT();
   const titleId = useId();
-  const cardClass = cn(
-    "rounded-2xl border bg-card p-4 text-card-foreground shadow-card",
-    hero === "dark" && "limit-hero",
-  );
+  const cardClass = "rounded-2xl border bg-card p-4 text-card-foreground shadow-card";
   if (notApplicable) {
     return (
       <div className={cardClass}>

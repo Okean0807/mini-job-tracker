@@ -104,7 +104,6 @@ describe("LegalLinks click behaviour", () => {
   for (const [label, path] of [
     ["Impressum", "/impressum"],
     ["Datenschutz", "/datenschutz"],
-    ["KI-Hinweise", "/ki-hinweise"],
   ] as const) {
     it(`${label}: navigates inside the app (no document reload), back button returns with state kept`, async () => {
       const router = await mount();
@@ -136,7 +135,7 @@ describe("LegalLinks click behaviour", () => {
 
   it("keeps a plain new-tab anchor only where explicitly requested (AI notice dialog)", () => {
     const html = read("src/components/minijob/AiNoticeDialog.tsx");
-    expect(html).toMatch(/<LegalLinks newTab\b/);
+    expect(html).toMatch(/<LegalLinks\s+newTab\b/);
     act(() => root.render(createElement(LegalLinks, { newTab: true })));
     const a = host.querySelector("a")!;
     expect(a.getAttribute("target")).toBe("_blank");
@@ -196,7 +195,7 @@ describe("placement concept", () => {
     expect(src).not.toMatch(/href="\/(impressum|datenschutz|ki-hinweise)"/);
   });
 
-  it("wizard cloud step keeps all three links before login", () => {
+  it("wizard storage step keeps the legal links before login", () => {
     const src = read("src/components/minijob/OnboardingWizard.tsx");
     expect(src).toMatch(/<LegalLinks className="pt-1" \/>/);
   });
@@ -293,7 +292,7 @@ describe("KI page: 'Rechtliches' link", () => {
     const docs = [...host.querySelectorAll('[data-testid="legal-links"] a')].map((a) =>
       a.getAttribute("href"),
     );
-    expect(docs).toEqual(["/impressum", "/datenschutz", "/ki-hinweise"]);
+    expect(docs).toEqual(["/impressum", "/datenschutz"]);
 
     // one level deeper and back twice: overview -> document -> overview -> KI page
     await click(host.querySelector('[data-testid="legal-links"] a'));

@@ -9,12 +9,11 @@ import type { Shift } from "@/lib/minijob/types";
 
 const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "ShiftDialog.tsx"), "utf8");
 
-describe("ShiftDialog geo address wiring", () => {
-  it("persists zip/city and calls reverse geocode after GPS", () => {
+describe("ShiftDialog ohne Standortabfrage (v2.1.0)", () => {
+  it("speichert PLZ/Ort, fragt aber weder Gerätestandort noch Adressdienst ab", () => {
     expect(src).toMatch(/next\.zip = zip\.trim\(\)/);
     expect(src).toMatch(/next\.city = city\.trim\(\)/);
-    expect(src).toMatch(/reverseGeocodeGerman\(pos\.lat, pos\.lng\)/);
-    expect(src).toMatch(/toast\.message\(t\("worklog\.gpsAddressFail"\)\)/);
+    expect(src).not.toMatch(/geolocation|currentPosition|nominatim|reverseGeocode/i);
   });
 });
 

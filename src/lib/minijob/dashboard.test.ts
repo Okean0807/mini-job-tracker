@@ -22,7 +22,6 @@ describe("constants", () => {
       "limitMonth",
       "limitYear",
       "legalForecast",
-      "payday",
       "insights",
       "goals",
       "calendar",
@@ -70,7 +69,7 @@ describe("presetConfig", () => {
     const cfg = presetConfig("compact");
     expect(cfg.layout).toBe("compact");
     expect(cfg.order[0]).toBe("timer");
-    expect(cfg.hidden).toEqual(["limitYear", "payday", "insights", "goals"]);
+    expect(cfg.hidden).toEqual(["limitYear", "insights", "goals"]);
     expect(cfg.sizes).toEqual({ stats: "small", timer: "small" });
     expect(cfg.pinned).toEqual([]);
     expect(new Set(cfg.order)).toEqual(new Set(WIDGET_IDS));
@@ -141,48 +140,27 @@ describe("activeWidgets", () => {
     sizes: {},
   };
 
-  it("zeigt im Pro-Modus alle nicht versteckten Widgets", () => {
-    expect(activeWidgets(base, "pro")).toEqual(WIDGET_IDS);
+  it("zeigt alle nicht versteckten Widgets", () => {
+    expect(activeWidgets(base)).toEqual(WIDGET_IDS);
   });
 
   it("entfernt versteckte Widgets", () => {
     const cfg = { ...base, hidden: ["goals", "insights"] as WidgetId[] };
-    expect(activeWidgets(cfg, "pro")).not.toContain("goals");
-    expect(activeWidgets(cfg, "pro")).not.toContain("insights");
-    expect(activeWidgets(cfg, "pro")).toContain("timer");
+    expect(activeWidgets(cfg)).not.toContain("goals");
+    expect(activeWidgets(cfg)).not.toContain("insights");
+    expect(activeWidgets(cfg)).toContain("timer");
   });
 
   it("stellt angepinnte Widgets nach vorne (Order-Reihenfolge unter den Pinned)", () => {
     const cfg: DashboardConfig = {
       ...base,
-      order: ["timer", "stats", "goals", "calendar", "shifts", "limitMonth", "limitYear", "payday", "insights"],
+      order: ["timer", "stats", "goals", "calendar", "shifts", "limitMonth", "limitYear", "insights"],
       pinned: ["goals", "timer"],
     };
-    const list = activeWidgets(cfg, "pro");
+    const list = activeWidgets(cfg);
     // pinned filter follows config.order, not pinned[] order → timer before goals
     expect(list.slice(0, 2)).toEqual(["timer", "goals"]);
     expect(list.filter((id) => id === "goals")).toHaveLength(1);
-  });
-
-  it("filtert nach Oberflächen-Modus (simple ohne goals/payday/insights/limitYear)", () => {
-    const list = activeWidgets(base, "simple");
-    expect(list).toContain("timer");
-    expect(list).toContain("shifts"); // kein Feature-Gate
-    expect(list).toContain("stats");
-    expect(list).toContain("limitMonth");
-    expect(list).toContain("calendar");
-    expect(list).not.toContain("goals");
-    expect(list).not.toContain("payday");
-    expect(list).not.toContain("insights");
-    expect(list).not.toContain("limitYear");
-  });
-
-  it("zeigt im Standard-Modus goals und payday", () => {
-    const list = activeWidgets(base, "standard");
-    expect(list).toContain("goals");
-    expect(list).toContain("payday");
-    expect(list).toContain("insights");
-    expect(list).toContain("limitYear");
   });
 });
 

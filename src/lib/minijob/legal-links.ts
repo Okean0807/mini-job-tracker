@@ -1,17 +1,17 @@
-/** The three public legal documents (routes need no login); names: i18n `legal.link.*`. */
-export const LEGAL_LINKS = [
-  { href: "/impressum" },
-  { href: "/datenschutz" },
-  { href: "/ki-hinweise" },
-] as const;
+/** The public legal documents linked in the app (routes need no login); names: i18n `legal.link.*`. */
+export const LEGAL_LINKS = [{ href: "/impressum" }, { href: "/datenschutz" }] as const;
 
-export type LegalHref = (typeof LEGAL_LINKS)[number]["href"];
+/** Still reachable (AI page, imprint, privacy notice) but no longer listed in „Rechtliches“. */
+export const AI_NOTICE_PATH = "/ki-hinweise";
 
-/** Overview page reached from the AI page; it only lists the three documents above. */
+export type LegalHref = (typeof LEGAL_LINKS)[number]["href"] | typeof AI_NOTICE_PATH;
+
+/** Overview page reached from the AI page; it only lists the documents above. */
 export const LEGAL_OVERVIEW_PATH = "/rechtliches";
 
 const LEGAL_PATHS: readonly string[] = [
   ...LEGAL_LINKS.map((link) => link.href),
+  AI_NOTICE_PATH,
   LEGAL_OVERVIEW_PATH,
 ];
 

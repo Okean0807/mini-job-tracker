@@ -26,6 +26,7 @@ import { shellDict } from "./dict/shell";
 import { cloudE2eDict } from "./dict/cloud-e2e";
 import { v201Dict } from "./dict/v201";
 import { v202Dict } from "./dict/v202";
+import { v210Dict } from "./dict/v210";
 import { jobsDict } from "./dict/jobs";
 import { localDataDict } from "./dict/local-data";
 import { objectsDict } from "./dict/objects";
@@ -63,6 +64,7 @@ const merged = mergeBundles([
   cloudE2eDict,
   v201Dict,
   v202Dict,
+  v210Dict,
   designStyleDict,
   shellDict,
   screensDict,
@@ -74,6 +76,7 @@ const LANGS: Lang[] = ["en", "ru", "tr", "pl"];
 const SAME_AS_DE: Record<"ru" | "tr" | "pl", Record<string, string>> = {
   ru: {
     "app.name": "Eigenname",
+    "exports.excel": "Produktname + Dateiendung",
     "label.none": "Gedankenstrich",
     "job.percent": "Symbol %",
     "stats.week.compare.percentValue": "Zahl + %",
@@ -81,6 +84,7 @@ const SAME_AS_DE: Record<"ru" | "tr" | "pl", Record<string, string>> = {
   },
   tr: {
     "app.name": "Eigenname",
+    "exports.excel": "Produktname + Dateiendung",
     "label.none": "Gedankenstrich",
     "job.percent": "Symbol %",
     "stats.axis.earnings": "Symbol €",
@@ -89,10 +93,10 @@ const SAME_AS_DE: Record<"ru" | "tr" | "pl", Record<string, string>> = {
     "label.phone": "tr: „Telefon“ gleich geschrieben",
     "employment.minijob": "Fachbegriff Minijob",
     "dash.layout.compact": "tr: „Kompakt“ als Lehnwort üblich",
-    "design.style.title": "tr: „Stil“ gleich geschrieben",
   },
   pl: {
     "app.name": "Eigenname",
+    "exports.excel": "Produktname + Dateiendung",
     "label.none": "Gedankenstrich",
     "job.percent": "Symbol %",
     "stats.axis.earnings": "Symbol €",
@@ -107,8 +111,6 @@ const SAME_AS_DE: Record<"ru" | "tr" | "pl", Record<string, string>> = {
     "job.tabContact": "pl: „Kontakt“ gleich geschrieben",
     "employment.minijob": "Fachbegriff Minijob",
     "set.tabs.account": "pl: „Konto“ gleich geschrieben",
-    "wiz.step.cloud": "pl: „Konto“ gleich geschrieben",
-    "wiz.step.region": "pl: „Region“ gleich geschrieben",
     "worklog.standard": "pl: „Standard“ gleich geschrieben",
   },
 };

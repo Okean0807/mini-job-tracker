@@ -290,61 +290,6 @@ try {
       console.log(
         `INFO  ${requests.length} Anfragen insgesamt (alle lokal/same-origin: ${requests.every((u) => u.startsWith(base) || u.startsWith("data:") || u.startsWith("blob:"))})`,
       );
-      // Einwilligungsdialog vor der ersten Standortabfrage
-      await page.goto(`${base}/`, { waitUntil: "networkidle" });
-      await context.grantPermissions([], { origin: base });
-      let geoCalls = 0;
-      await page.exposeFunction("__geoCalled", () => {
-        geoCalls += 1;
-      });
-      await page.evaluate(() => {
-        Object.defineProperty(navigator, "geolocation", {
-          value: { getCurrentPosition: () => window.__geoCalled() },
-          configurable: true,
-        });
-      });
-      const fab = page.locator('[data-testid="dock-new-entry"]').first();
-      if (await fab.count()) {
-        await fab.click().catch(() => {});
-        await page.waitForTimeout(600);
-        // Abschnitt „Mehr“ aufklappen (enthält Standort-Knopf)
-        const more = page
-          .locator('[aria-expanded="false"]')
-          .filter({ has: page.locator('[data-testid="entry-more-summary"]') })
-          .first();
-        if (await more.count()) await more.click().catch(() => {});
-        await page.waitForTimeout(300);
-        const gpsBtn = page.locator('[data-testid="worklog-geo-controls"] button').first();
-        if (await gpsBtn.count()) {
-          await gpsBtn.scrollIntoViewIfNeeded().catch(() => {});
-          await gpsBtn.click().catch(() => {});
-          await page.waitForTimeout(400);
-          const dialog = page.locator('[data-testid="geo-consent-dialog"]');
-          check(
-            "Einwilligungsdialog erscheint vor der Standortabfrage",
-            (await dialog.count()) === 1,
-            "",
-          );
-          check(
-            "Vor der Einwilligung keine navigator.geolocation-Abfrage",
-            geoCalls === 0,
-            String(geoCalls),
-          );
-          await shot(page, "geo-consent-dialog");
-          await page
-            .locator('[data-testid="geo-consent-deny"]')
-            .click()
-            .catch(() => {});
-          await page.waitForTimeout(300);
-          check("Nach 'Nicht erlauben' keine Abfrage", geoCalls === 0, String(geoCalls));
-        } else {
-          console.log(
-            "INFO  GPS-Knopf im Eintragsdialog nicht gefunden (Dialog-Screenshot übersprungen)",
-          );
-        }
-      } else {
-        console.log("INFO  Eintrag-Knopf nicht gefunden (Dialog-Screenshot übersprungen)");
-      }
       await context.close();
     }
   } finally {

@@ -9,12 +9,11 @@ import { createMonthDocument, type MonthDocumentKind } from "@/lib/minijob/month
 import { useAppData } from "@/lib/minijob/store";
 
 const DOCUMENTS = [
-  { kind: "worklog", labelKey: "stats.export.worklog", icon: ClipboardList },
-  { kind: "proof", labelKey: "stats.export.proof", icon: ClipboardList },
-  { kind: "xlsx", labelKey: "docs.excel", icon: FileSpreadsheet },
+  { kind: "proof", labelKey: "exports.pdf", icon: ClipboardList },
+  { kind: "xlsx", labelKey: "exports.excel", icon: FileSpreadsheet },
 ] as const;
 
-/** Leistungsnachweis, Arbeitsnachweis und Excel für einen Monat direkt aus „Dokumente“. */
+/** Arbeitsnachweis (PDF) und Excel für einen Monat direkt aus „Exporte“. */
 export function MonthDocuments({ onCreated }: { onCreated: () => void }) {
   const { t } = useT();
   const data = useAppData();

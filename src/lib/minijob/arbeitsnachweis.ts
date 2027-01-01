@@ -101,8 +101,21 @@ export function entryKindCell(shift: Pick<Shift, "kind">): string {
   return td(`kind.${shift.kind}`);
 }
 
-/** PDF-Tabellenkopf (8 Spalten): Datum | Eintragsart | Beginn | Ende | Pause | Stunden | Leistungsart | Notiz. */
-export function proofTableHead(): string[] {
+export interface ProofColumns {
+  workCode: boolean;
+  note: boolean;
+}
+
+/** Optionale Spalten nur, wenn mindestens ein Eintrag des Zeitraums dafür Inhalt hat. */
+export function proofColumns(shifts: Shift[]): ProofColumns {
+  return {
+    workCode: shifts.some((s) => leistungsartCell(s) !== ""),
+    note: shifts.some((s) => noteCell(s) !== ""),
+  };
+}
+
+/** PDF-Tabellenkopf: Datum | Eintragsart | Beginn | Ende | Pause | Stunden [| Leistungsart] [| Notiz]. */
+export function proofTableHead(columns: ProofColumns): string[] {
   return [
     td("label.date"),
     td("proof.entryKind"),
@@ -110,8 +123,8 @@ export function proofTableHead(): string[] {
     td("label.end"),
     td("label.break"),
     td("label.hours"),
-    td("worklog.workCode"),
-    td("label.note"),
+    ...(columns.workCode ? [td("worklog.workCode")] : []),
+    ...(columns.note ? [td("label.note")] : []),
   ];
 }
 
@@ -126,13 +139,13 @@ export function sortProofShifts(shifts: Shift[]): Shift[] {
 }
 
 /**
- * Gemeinsame PDF-Zeilen für Arbeitsnachweis / Leistungsnachweis.
- * Spalten: Datum | Eintragsart | Beginn | Ende | Pause | Stunden | Leistungsart | Notiz
+ * PDF-Zeilen des Arbeitsnachweises, Spalten wie `proofTableHead(proofColumns(shifts))`.
  * Leistungsart leer → "—"; Notiz leer wenn keine Adresse/Notiz.
  * Adresse/Objekt steht (unverändert) in der Notiz-Spalte.
  * `_jobs` bleibt nur aus Kompatibilität der Aufrufer in der Signatur.
  */
 export function buildProofTableRows(shifts: Shift[], _jobs: Job[] = []): string[][] {
+  const columns = proofColumns(shifts);
   return sortProofShifts(shifts).map((s) => {
     const leistungsart = leistungsartCell(s) || "—";
     return [
@@ -142,8 +155,8 @@ export function buildProofTableRows(shifts: Shift[], _jobs: Job[] = []): string[
       s.end,
       `${s.breakMinutes} ${td("label.minutes")}`,
       formatHours(shiftHours(s), DOCUMENT_LOCALE),
-      leistungsart,
-      noteCell(s),
+      ...(columns.workCode ? [leistungsart] : []),
+      ...(columns.note ? [noteCell(s)] : []),
     ];
   });
 }
@@ -171,8 +184,6 @@ export function computeLeistungsartColWidth(
   return Math.min(maxMm, Math.max(minMm, maxW + padMm));
 }
 
-const NOTE_COL_INDEX = 7;
-
 type AutoTableCellHookData = {
   section: string;
   column: { index: number };
@@ -194,11 +205,15 @@ type AutoTableCellHookData = {
  * autoTable-Hooks für die Notiz-Spalte: PLZ/Ort-Zeile (~1.5pt kleiner).
  * `line2ByRow` muss parallel zu `sortProofShifts(shifts)` / buildProofTableRows laufen.
  */
-export function proofNoteFontHooks(baseFontSize: number, line2ByRow: string[]) {
+export function proofNoteFontHooks(
+  baseFontSize: number,
+  line2ByRow: string[],
+  noteColumnIndex: number | null = 7,
+) {
   const line2Size = Math.max(5, baseFontSize - 1.5);
   return {
     didParseCell(data: AutoTableCellHookData) {
-      if (data.section !== "body" || data.column.index !== NOTE_COL_INDEX) return;
+      if (data.section !== "body" || data.column.index !== noteColumnIndex) return;
       const raw = Array.isArray(data.cell.text)
         ? data.cell.text.join("\n")
         : String(data.cell.text ?? data.cell.raw ?? "");
@@ -224,11 +239,11 @@ export function proofNoteFontHooks(baseFontSize: number, line2ByRow: string[]) {
     },
     /** autoTable paints cell.text right after this hook — clear so only didDrawCell draws. */
     willDrawCell(data: AutoTableCellHookData) {
-      if (data.section !== "body" || data.column.index !== NOTE_COL_INDEX) return;
+      if (data.section !== "body" || data.column.index !== noteColumnIndex) return;
       data.cell.text = [];
     },
     didDrawCell(data: AutoTableCellHookData) {
-      if (data.section !== "body" || data.column.index !== NOTE_COL_INDEX) return;
+      if (data.section !== "body" || data.column.index !== noteColumnIndex) return;
       const raw = (data.cell as { _proofNote?: string })._proofNote ?? "";
       if (!raw) return;
       const lines = raw.split("\n").filter((l) => l.length > 0);
@@ -309,9 +324,39 @@ export function arbeitsnachweisLabels() {
     totalHours: td("proof.totalHours"),
     placeDate: td("proof.placeDate"),
     signEmployee: td("proof.signEmployee"),
+    signEmployer: td("worklog.signEmployer"),
     pageOf: (page: number, pages: number) => td("proof.pageOf", { page, pages }),
     minutes: td("label.minutes"),
   };
+}
+
+/** Fotos der Einträge als Anhang; `page` zeichnet den Kopf jeder neuen Seite. */
+function appendPhotoPages(doc: jsPDF, shifts: Shift[], page: () => void) {
+  const photos = shifts.flatMap((s) =>
+    (s.photos ?? []).map((data) => ({ data, date: s.date, place: s.workplace })),
+  );
+  if (photos.length === 0) return;
+  const startPage = () => {
+    doc.addPage();
+    page();
+  };
+  startPage();
+  doc.setFontSize(11);
+  doc.text(td("worklog.photos"), 12, 41);
+  photos.forEach((photo, i) => {
+    const slot = i % 6;
+    if (i > 0 && slot === 0) startPage();
+    const x = slot % 2 === 0 ? 12 : 110;
+    const y = 46 + Math.floor(slot / 2) * 74;
+    try {
+      doc.addImage(photo.data, "JPEG", x, y, 85, 60);
+    } catch {
+      /* ungültiges Bild überspringen */
+    }
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7);
+    doc.text([formatProofDate(photo.date), photo.place].filter(Boolean).join(" · "), x, y + 64);
+  });
 }
 
 /** DATEV-inspirierter Arbeitsnachweis: A4 hoch, Schwarz-Weiß, druckfertig. */
@@ -362,13 +407,15 @@ export function exportArbeitsnachweisPdf(shifts: Shift[], ctx: ArbeitsnachweisCo
     doc.line(margin, 33, pageWidth - margin, 33);
   };
 
-  const head = proofTableHead();
-  const leistungsartWidth = computeLeistungsartColWidth(doc, list, head[6] ?? L.workCode, {
+  const columns = proofColumns(list);
+  const head = proofTableHead(columns);
+  const noteColumnIndex = columns.note ? (columns.workCode ? 7 : 6) : null;
+  const leistungsartWidth = computeLeistungsartColWidth(doc, list, L.workCode, {
     minMm: 12,
     maxMm: 28,
   });
   const noteLine2ByRow = list.map((s) => addressLine2(s));
-  const noteHooks = proofNoteFontHooks(6.5, noteLine2ByRow);
+  const noteHooks = proofNoteFontHooks(6.5, noteLine2ByRow, noteColumnIndex);
 
   autoTable(doc, {
     startY: 37,
@@ -380,8 +427,8 @@ export function exportArbeitsnachweisPdf(shifts: Shift[], ctx: ArbeitsnachweisCo
       [
         { content: `${L.totalHours}:`, colSpan: 5, styles: { halign: "right" as const } },
         { content: formatHours(totalHours, DOCUMENT_LOCALE), styles: { halign: "right" as const } },
-        "",
-        "",
+        ...(columns.workCode ? [""] : []),
+        ...(columns.note ? [""] : []),
       ],
     ],
     styles: {
@@ -418,8 +465,10 @@ export function exportArbeitsnachweisPdf(shifts: Shift[], ctx: ArbeitsnachweisCo
       3: { cellWidth: 12, halign: "center" },
       4: { cellWidth: 12, halign: "right" },
       5: { cellWidth: 16, halign: "right" },
-      6: { cellWidth: leistungsartWidth, overflow: "linebreak" },
-      7: { cellWidth: "auto" },
+      ...(columns.workCode
+        ? { 6: { cellWidth: leistungsartWidth, overflow: "linebreak" as const } }
+        : {}),
+      ...(noteColumnIndex !== null ? { [noteColumnIndex]: { cellWidth: "auto" as const } } : {}),
     },
     rowPageBreak: "avoid",
     showHead: "everyPage",
@@ -464,13 +513,15 @@ export function exportArbeitsnachweisPdf(shifts: Shift[], ctx: ArbeitsnachweisCo
   y += 8;
   doc.setDrawColor(0, 0, 0);
   doc.setLineWidth(0.3);
-  const colWidth = (pageWidth - margin * 2 - 16) / 2;
-  const rightX = margin + colWidth + 16;
-  doc.line(margin, y, margin + colWidth, y);
-  doc.line(rightX, y, rightX + colWidth, y);
+  const colWidth = (pageWidth - margin * 2 - 16) / 3;
   doc.setFontSize(8);
-  doc.text(L.placeDate, margin, y + 4);
-  doc.text(L.signEmployee, rightX, y + 4);
+  [L.placeDate, L.signEmployee, L.signEmployer].forEach((label, i) => {
+    const x = margin + i * (colWidth + 8);
+    doc.line(x, y, x + colWidth, y);
+    doc.text(label, x, y + 4);
+  });
+
+  appendPhotoPages(doc, list, header);
 
   // Seitenzahlen
   const pages = doc.getNumberOfPages();

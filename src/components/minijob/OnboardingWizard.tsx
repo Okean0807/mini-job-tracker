@@ -1,53 +1,49 @@
 import { ArrowLeft, ArrowRight, Check, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-
-import { useAuthSession } from "@/hooks/use-auth-session";
-import { isCloudEnabled } from "@/lib/minijob/feature-flags";
-import { Skeleton } from "@/components/ui/skeleton";
+import { useState } from "react";
 import { toast } from "sonner";
 
+import { LegalLinks } from "@/components/minijob/LegalLinks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAuthSession } from "@/hooks/use-auth-session";
+import { useT } from "@/lib/i18n";
+import { LANGUAGES } from "@/lib/i18n/core";
+import { formatHours, weekdayNames } from "@/lib/minijob/calc";
 import {
   enterTestModeScope,
   markWizardPendingFirstSync,
   performSignOut,
 } from "@/lib/minijob/cloud";
-import { markOAuthPending } from "@/lib/minijob/storage-scope";
-import { LegalLinks } from "@/components/minijob/LegalLinks";
+import { isCloudEnabled } from "@/lib/minijob/feature-flags";
 import { signInWithOAuthProvider } from "@/lib/minijob/oauth-sign-in";
 import {
-  checkpointOnboardingBeforeOAuth,
   clearOnboardingDraft,
+  draftRate,
+  emptyJobDraft,
+  isJobDraftReady,
+  jobFromDraft,
   loadOnboardingDraft,
-  persistOnboardingProgress,
+  saveOnboardingDraft,
+  type OnboardingJobDraft,
 } from "@/lib/minijob/onboarding-draft";
-import { LANGUAGES } from "@/lib/i18n/core";
-import { useT } from "@/lib/i18n";
-import { weekdayNames } from "@/lib/minijob/calc";
 import { weeklyPlanHours } from "@/lib/minijob/schedule";
-import { getActiveScope, newId, nextJobColor, saveJob, updateSettings } from "@/lib/minijob/store";
+import { markOAuthPending } from "@/lib/minijob/storage-scope";
 import {
-  BUNDESLAENDER,
-  COUNTRIES,
-  countryName,
-  DEFAULT_SUPPLEMENTS,
-  EMPTY_WEEK,
-  SELECTABLE_WORK_MODES,
-  type FixedDay,
-  type Job,
-  type Settings,
-  type Supplement,
-  type Supplements,
-  type WorkMode,
-} from "@/lib/minijob/types";
+  getActiveScope,
+  getData,
+  newId,
+  nextJobColor,
+  saveJob,
+  updateSettings,
+} from "@/lib/minijob/store";
+import { SELECTABLE_WORK_MODES, type Settings } from "@/lib/minijob/types";
 import {
-  WIZARD_STEP_COUNT,
+  WIZARD_STEPS,
   WIZARD_STEP_INDEX,
-  canAdvancePastCloud,
-  oauthResumeStep,
+  canFinishWizard,
+  isWizardComplete,
   resolveWizardResumeStep,
 } from "@/lib/minijob/wizard-flow";
 import { cn } from "@/lib/utils";
@@ -59,202 +55,74 @@ interface Props {
 
 export function OnboardingWizard({ settings, onDone }: Props) {
   const { t, locale } = useT();
-  // Resume after OAuth / incomplete wizard (draft in localStorage; settings from store).
   const { status: authStatus, session } = useAuthSession();
-  const [draft] = useState(() => loadOnboardingDraft(WIZARD_STEP_COUNT));
-  const [step, setStep] = useState(() => resolveWizardResumeStep(draft?.step, "loading"));
-  const [mode, setMode] = useState<WorkMode>(draft?.mode ?? "flex");
+  const [draft] = useState(loadOnboardingDraft);
+  const [job, setJob] = useState<OnboardingJobDraft>(
+    () => draft?.job ?? emptyJobDraft(settings.defaultRate),
+  );
+  const [step, setStep] = useState(() =>
+    resolveWizardResumeStep(draft?.step, isJobDraftReady(job)),
+  );
 
-  const localDemoMode = settings.localDemoMode === true;
-  // D-29 (v1.0): ohne Cloud ist „auf diesem Gerät“ der einzige Weg – kein Google-Schritt.
+  // D-29: ohne Cloud ist „auf diesem Gerät“ der einzige Weg – kein Google-Knopf.
   const cloudEnabled = isCloudEnabled();
-  const canPassCloud = !cloudEnabled || localDemoMode;
-  const STEPS = [
-    t("wiz.step.welcome"),
-    cloudEnabled ? t("wiz.step.cloud") : t("wiz.step.local"),
-    t("wiz.step.workMode"),
-    t("wiz.step.region"),
-    t("wiz.step.rate"),
-    t("wiz.step.personalized"),
-    t("wiz.step.firstJob"),
-  ];
+  const localMode = !cloudEnabled || settings.localDemoMode === true;
+  const canFinish = canFinishWizard(authStatus, localMode);
+  const rateMissing = draftRate(job) === 0;
+  const jobReady = isJobDraftReady(job);
+  const weekdays = weekdayNames(locale, "short");
 
-  // After Google: Cloud → Work Mode. Signed-out: cannot stay past Cloud (unless demo).
-  useEffect(() => {
-    if (authStatus === "loading") return;
-    setStep((current) => {
-      const resolved = resolveWizardResumeStep(current, authStatus, {
-        localDemoMode: canPassCloud,
-      });
-      if (resolved !== current) {
-        persistOnboardingProgress({
-          step: resolved,
-          mode,
-          persistSettings: () => {
-            /* settings already in store; step/mode draft only */
-          },
-        });
-      }
-      return resolved;
-    });
-  }, [authStatus, mode, canPassCloud]);
-  const [country, setCountry] = useState(settings.country);
-  const [bundesland, setBundesland] = useState(settings.bundesland);
-  const [rate, setRate] = useState(String(settings.defaultRate));
-  const [supplements, setSupplements] = useState<Supplements>(
-    settings.supplements ?? DEFAULT_SUPPLEMENTS,
-  );
-  const [week, setWeek] = useState<FixedDay[]>(() => EMPTY_WEEK.map((d) => ({ ...d })));
-  const [weeklyTarget, setWeeklyTarget] = useState("20");
-  const [weeklyTargetTouched, setWeeklyTargetTouched] = useState(false);
-  const [payType, setPayType] = useState<"monthly" | "hourly">("hourly");
-  const [monthlyGross, setMonthlyGross] = useState("");
-  const [jobName, setJobName] = useState("");
-  const [employer, setEmployer] = useState("");
-
-  const numericRate = Number(rate.replace(",", ".")) || 0;
-  // Pflicht nur, wo der Stundenlohn wirklich gilt (nicht beim Monatsgehalt).
-  const rateMissing = !(mode === "fest" && payType === "monthly") && !(numericRate > 0);
-  const rateError = rateMissing ? (
-    <p
-      id="ob-rate-error"
-      role="alert"
-      data-testid="wizard-rate-error"
-      className="text-sm text-destructive"
-    >
-      {t("wiz.rate.errorPositive")}
-    </p>
-  ) : null;
-  const plannedWeekly = useMemo(
-    () =>
-      weeklyPlanHours({
-        id: "tmp",
-        name: "tmp",
-        color: "#000",
-        mode: "fest",
-        week,
-      }),
-    [week],
-  );
-
-  useEffect(() => {
-    if (!weeklyTargetTouched) setWeeklyTarget(String(plannedWeekly || 20));
-  }, [plannedWeekly, weeklyTargetTouched]);
-
-  function flushSettings() {
-    updateSettings({
-      country,
-      bundesland,
-      ...(numericRate > 0 ? { defaultRate: numericRate } : {}),
-      supplements,
-    });
+  function patchJob(patch: Partial<OnboardingJobDraft>) {
+    setJob((current) => ({ ...current, ...patch }));
   }
 
-  function persistProgress(atStep: number, atMode: WorkMode = mode) {
-    persistOnboardingProgress({
-      step: atStep,
-      mode: atMode,
-      persistSettings: flushSettings,
-    });
-  }
-
-  function goNext() {
-    // Google required before later steps — unless local demo mode.
-    if (step === WIZARD_STEP_INDEX.cloud && !canAdvancePastCloud(authStatus, canPassCloud)) {
-      toast.error(t("wiz.cloud.required"));
-      return;
-    }
-    if (step === WIZARD_STEP_INDEX.rate && rateMissing) return;
-    const next = Math.min(step + 1, STEPS.length - 1);
-    persistProgress(next);
+  function goTo(next: number) {
+    saveOnboardingDraft({ step: next, job });
     setStep(next);
   }
 
-  /** Local demo: no Google, no fake session — on-device store only. */
-  function startLocalDemo() {
-    // Eigener Namensraum `demo`: Testdaten landen nie im Gast-/Konto-Bestand.
-    enterTestModeScope();
-    updateSettings({ localDemoMode: true });
-    const next = WIZARD_STEP_INDEX.workMode;
-    persistOnboardingProgress({
-      step: next,
-      mode,
-      persistSettings: flushSettings,
-    });
-    setStep(next);
-  }
-
-  function goBack() {
-    const prev = Math.max(step - 1, 0);
-    // Keep all entered data; only move the index.
-    persistProgress(prev);
-    setStep(prev);
-  }
-
-  function selectMode(m: WorkMode) {
-    // Never wipe region/rate/supplements/week when switching modes.
-    setMode(m);
-    persistProgress(step, m);
-  }
-
-  function finish() {
-    if (rateMissing) {
-      setStep(WIZARD_STEP_INDEX.rate);
-      return;
+  /** Schreibt Job und Standardlohn in den gerade aktiven Namensraum. */
+  function complete() {
+    const existing = getData();
+    const name = job.name.trim();
+    if (!isWizardComplete(existing.settings, existing.jobs)) {
+      updateSettings({ defaultRate: draftRate(job) });
     }
-    const name = jobName.trim();
-    if (!name) {
-      toast.error(t("job.errorName"));
-      return;
+    if (!existing.jobs.some((j) => j.name === name)) {
+      saveJob(jobFromDraft(job, newId(), nextJobColor()));
     }
+    updateSettings({ onboarded: true, wizardCompletedAt: Date.now() });
     clearOnboardingDraft();
-    updateSettings({
-      country,
-      bundesland,
-      ...(numericRate > 0 ? { defaultRate: numericRate } : {}),
-      supplements,
-      onboarded: true,
-      wizardCompletedAt: Date.now(),
-    });
-    if (name) {
-      // Avoid false FIRST_SYNC jobs conflict if sync races finish before lastSyncedAt.
-      if (cloudEnabled) markWizardPendingFirstSync();
-      const job: Job = {
-        id: newId(),
-        name,
-        color: nextJobColor(),
-        // FEST monthly: rate optional (monthlyGross primary).
-        ...(!(mode === "fest" && payType === "monthly") ? { rate: numericRate } : {}),
-        mode,
-        ...(employer.trim() ? { employer: employer.trim() } : {}),
-        supplements,
-      };
-      if (mode === "fest") {
-        job.week = week.map((d) => ({ ...d }));
-        const planned = weeklyPlanHours(job);
-        job.weeklyTarget = Number(weeklyTarget.replace(",", ".")) || planned || 20;
-        job.payType = payType;
-        if (payType === "monthly") {
-          const gross = Number(monthlyGross.replace(",", ".")) || 0;
-          if (gross > 0) job.monthlyGross = gross;
-        }
-      }
-      saveJob(job);
-    }
     toast.success(t("wiz.toast.done"));
     onDone();
   }
 
-  async function oauth() {
-    // Testmodus bleibt bis zur echten Anmeldung unverändert aktiv (Abbruch bei
-    // Google → weiter im Testmodus mit allen Daten). Erfolgreicher Login lädt den
-    // eigenen Konto-Namensraum; Testdaten werden nur auf ausdrücklichen Wunsch übernommen.
-    // Persist language/region/rate/supplements + resume at Work Mode after Google returns.
-    checkpointOnboardingBeforeOAuth({
-      step: oauthResumeStep(),
-      mode,
-      persistSettings: flushSettings,
-    });
+  function finish() {
+    if (!jobReady) {
+      goTo(WIZARD_STEP_INDEX.job);
+      return;
+    }
+    // Avoid false FIRST_SYNC jobs conflict if sync races finish before lastSyncedAt.
+    if (cloudEnabled && authStatus === "signed_in") markWizardPendingFirstSync();
+    complete();
+  }
+
+  /** Lokalmodus: eigener Namensraum `demo`, keine Anmeldung, keine Scheinsitzung. */
+  function finishLocally() {
+    if (!jobReady) {
+      goTo(WIZARD_STEP_INDEX.job);
+      return;
+    }
+    const language = settings.language;
+    clearOnboardingDraft();
+    if (!enterTestModeScope()) return;
+    updateSettings({ localDemoMode: true, language });
+    complete();
+  }
+
+  async function oauth(resumeStep: number) {
+    // Der Entwurf samt Job überlebt den Redirect und wandert danach in den Konto-Namensraum.
+    saveOnboardingDraft({ step: resumeStep, job });
     markOAuthPending(getActiveScope());
     try {
       const { error } = await signInWithOAuthProvider("google");
@@ -264,7 +132,7 @@ export function OnboardingWizard({ settings, onDone }: Props) {
     }
   }
 
-  /** Escape hatch after login: never trap the user in the wizard. */
+  /** Escape hatch: never trap the user in the wizard. */
   function skipWizard() {
     clearOnboardingDraft();
     updateSettings({ onboarded: true, wizardCompletedAt: Date.now() });
@@ -273,24 +141,22 @@ export function OnboardingWizard({ settings, onDone }: Props) {
 
   async function signOutFromWizard() {
     const { ok } = await performSignOut();
-    if (!ok) {
-      toast.error(t("set.account.cloud.signOutFailed"));
-      return;
-    }
-    setStep(WIZARD_STEP_INDEX.cloud);
+    if (!ok) toast.error(t("set.account.cloud.signOutFailed"));
   }
-
-  const weekdays = weekdayNames(locale, "short");
 
   return (
     <div className="fixed inset-0 z-[60] overflow-y-auto bg-background">
       <div className="mx-auto flex min-h-[100dvh] max-w-lg flex-col px-4 pt-6 pb-0">
         <header className="shrink-0">
           <div className="flex items-start justify-between gap-3">
-            <p className="text-xs font-medium text-muted-foreground">
-              {t("wiz.stepOf", { current: step + 1, total: STEPS.length, step: STEPS[step] ?? "" })}
+            <p className="text-xs font-medium text-muted-foreground" data-testid="wizard-progress">
+              {t("wiz.stepOf", {
+                current: step + 1,
+                total: WIZARD_STEPS.length,
+                step: t(`wiz.step.${WIZARD_STEPS[step] ?? "language"}`),
+              })}
             </p>
-            {step === WIZARD_STEP_INDEX.cloud && authStatus === "signed_out" ? (
+            {step === WIZARD_STEP_INDEX.data && authStatus === "signed_out" ? (
               <Button
                 type="button"
                 variant="ghost"
@@ -305,12 +171,12 @@ export function OnboardingWizard({ settings, onDone }: Props) {
             ) : null}
           </div>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight">
-            {step === WIZARD_STEP_INDEX.welcome ? t("wiz.welcome.title") : t("wiz.title")}
+            {step === WIZARD_STEP_INDEX.language ? t("wiz.welcome.title") : t("wiz.title")}
           </h1>
           <div className="mt-3 flex gap-1" aria-hidden>
-            {STEPS.map((s, i) => (
+            {WIZARD_STEPS.map((key, i) => (
               <span
-                key={`${s}-${i}`}
+                key={key}
                 className={cn("h-1.5 flex-1 rounded-full", i <= step ? "bg-primary" : "bg-muted")}
               />
             ))}
@@ -335,21 +201,11 @@ export function OnboardingWizard({ settings, onDone }: Props) {
               </Button>
             </div>
           ) : null}
-          {localDemoMode ? (
-            <p
-              className="mt-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-900 dark:text-amber-100"
-              role="status"
-            >
-              {t("wiz.demo.banner")}
-            </p>
-          ) : null}
         </header>
 
         <div className="mt-6 flex-1 space-y-4 pb-4">
-          {step === WIZARD_STEP_INDEX.welcome ? (
-            <Card title={t("wiz.welcome.cardTitle")} hint={t("wiz.welcome.body")}>
-              <p className="text-sm font-semibold">{t("wiz.language.select")}</p>
-              <FieldHelp>{t("wiz.language.hint")}</FieldHelp>
+          {step === WIZARD_STEP_INDEX.language ? (
+            <Card title={t("wiz.language.title")} hint={t("wiz.language.hint")}>
               {LANGUAGES.map((l) => (
                 <Choice
                   key={l.code}
@@ -358,358 +214,184 @@ export function OnboardingWizard({ settings, onDone }: Props) {
                   onClick={() => updateSettings({ language: l.code })}
                 />
               ))}
-            </Card>
-          ) : null}
-
-          {step === WIZARD_STEP_INDEX.cloud ? (
-            !cloudEnabled ? (
-              <Card title={t("wiz.local.title")} hint={t("wiz.local.hint")}>
-                <FieldHelp>{t("wiz.local.backupHint")}</FieldHelp>
-                <LegalLinks className="pt-1" />
-              </Card>
-            ) : (
-              <Card title={t("wiz.cloud.title")} hint={t("wiz.cloud.hint")}>
-                {authStatus === "loading" ? (
-                  <div aria-busy="true" aria-label={t("a11y.loading")} className="space-y-2 py-2">
-                    <Skeleton className="h-10 w-full" />
-                  </div>
-                ) : authStatus === "signed_in" ? (
-                  <p className="text-sm text-muted-foreground">
-                    {t("set.account.cloud.signedInAs", {
-                      email: session?.user.email ?? "",
-                    })}
-                  </p>
-                ) : (
-                  <>
-                    <Button className="min-h-11 w-full" onClick={() => oauth()}>
-                      {t("wiz.cloud.google")}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="min-h-11 w-full"
-                      onClick={() => startLocalDemo()}
-                    >
-                      {t("wiz.cloud.demoTest")}
-                    </Button>
-                    <FieldHelp>{t("wiz.cloud.demoHint")}</FieldHelp>
-                    <FieldHelp>{t("wiz.cloud.requiredHint")}</FieldHelp>
-                    <LegalLinks className="pt-1" />
-                  </>
-                )}
-              </Card>
-            )
-          ) : null}
-
-          {step === WIZARD_STEP_INDEX.workMode ? (
-            <Card title={t("wiz.workMode.title")} hint={t("wiz.workMode.hint")}>
-              <FieldHelp>{t("wiz.help.workMode")}</FieldHelp>
-              {SELECTABLE_WORK_MODES.map((m) => (
-                <Choice
-                  key={m}
-                  label={t(`mode.${m}`)}
-                  hint={t(`wiz.workMode.explain.${m}`)}
-                  active={mode === m}
-                  onClick={() => selectMode(m)}
-                />
-              ))}
-            </Card>
-          ) : null}
-
-          {step === WIZARD_STEP_INDEX.region ? (
-            <Card title={t("wiz.region.title")} hint={t("wiz.region.hint")}>
-              <div className="grid gap-2">
-                <Label htmlFor="ob-land">{t("wiz.region.country")}</Label>
-                <select
-                  id="ob-land"
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  className="h-11 rounded-md border bg-background px-2 text-sm"
+              {cloudEnabled && authStatus === "signed_out" ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-auto min-h-11 w-full whitespace-normal"
+                  data-testid="wizard-returning"
+                  onClick={() => void oauth(WIZARD_STEP_INDEX.job)}
                 >
-                  {COUNTRIES.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {countryName(c, locale)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {country === "DE" ? (
-                <div className="grid gap-2">
-                  <Label htmlFor="ob-bl">{t("wiz.region.state")}</Label>
-                  <select
-                    id="ob-bl"
-                    value={bundesland}
-                    onChange={(e) => setBundesland(e.target.value)}
-                    className="h-11 rounded-md border bg-background px-2 text-sm"
-                  >
-                    {BUNDESLAENDER.map((b) => (
-                      <option key={b.code} value={b.code}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
-                  <FieldHelp>{t("wiz.help.absence")}</FieldHelp>
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground">{t("wiz.region.noStateHint")}</p>
-              )}
+                  {t("wiz.returning")}
+                </Button>
+              ) : null}
             </Card>
           ) : null}
 
-          {step === WIZARD_STEP_INDEX.rate ? (
-            mode === "fest" ? (
-              <Card title={t("wiz.rate.title")} hint={t("wiz.personalized.fest.payHint")}>
-                <div className="grid gap-2">
-                  <Label>{t("job.payType")}</Label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(["hourly", "monthly"] as const).map((pt) => (
-                      <button
-                        key={pt}
-                        type="button"
-                        onClick={() => setPayType(pt)}
-                        className={cn(
-                          "min-h-11 rounded-xl border px-3 py-2 text-sm",
-                          payType === pt ? "border-primary bg-primary/10 font-semibold" : "bg-card",
-                        )}
-                      >
-                        {t(pt === "hourly" ? "job.payTypeHourly" : "job.payTypeMonthly")}
-                      </button>
-                    ))}
-                  </div>
-                  <FieldHelp>{t("job.help.payType")}</FieldHelp>
-                </div>
-                {payType === "hourly" ? (
-                  <div className="grid gap-2">
-                    <Label htmlFor="ob-rate">{t("wiz.rate.label")}</Label>
-                    <Input
-                      id="ob-rate"
-                      aria-invalid={rateMissing}
-                      aria-describedby={rateMissing ? "ob-rate-error" : undefined}
-                      type="number"
-                      inputMode="decimal"
-                      step="0.01"
-                      min="0"
-                      className="min-h-11"
-                      value={rate}
-                      onChange={(e) => setRate(e.target.value)}
-                    />
-                    {rateError}
-                    <FieldHelp>{t("wiz.help.rate")}</FieldHelp>
-                  </div>
-                ) : (
-                  <div className="grid gap-2">
-                    <Label htmlFor="ob-monthly">{t("job.monthlyGross")}</Label>
-                    <Input
-                      id="ob-monthly"
-                      type="number"
-                      inputMode="decimal"
-                      step="1"
-                      min="0"
-                      className="min-h-11"
-                      value={monthlyGross}
-                      onChange={(e) => setMonthlyGross(e.target.value)}
-                    />
-                    <FieldHelp>{t("job.help.monthlyGross")}</FieldHelp>
-                  </div>
-                )}
-                <FieldHelp>{t("job.help.arbeitszeitkonto")}</FieldHelp>
-                <FieldHelp>{t("wiz.help.tax")}</FieldHelp>
-              </Card>
-            ) : (
-              <Card title={t("wiz.rate.title")} hint={t("wiz.rate.hint")}>
-                <div className="grid gap-2">
-                  <Label htmlFor="ob-rate">{t("wiz.rate.label")}</Label>
-                  <Input
-                    id="ob-rate"
-                    aria-invalid={rateMissing}
-                    aria-describedby={rateMissing ? "ob-rate-error" : undefined}
-                    type="number"
-                    inputMode="decimal"
-                    step="0.01"
-                    min="0"
-                    className="min-h-11"
-                    value={rate}
-                    onChange={(e) => setRate(e.target.value)}
-                  />
-                  {rateError}
-                  <FieldHelp>{t("wiz.help.rate")}</FieldHelp>
-                </div>
-                <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-                  {t("wiz.help.monthLimit")}
-                </p>
-                <FieldHelp>{t("wiz.help.tax")}</FieldHelp>
-              </Card>
-            )
-          ) : null}
-
-          {step === WIZARD_STEP_INDEX.personalized ? (
-            mode === "fest" ? (
-              <Card title={t("wiz.personalized.fest.title")} hint={t("wiz.personalized.fest.hint")}>
-                <div className="space-y-3">
-                  {week.map((day, idx) => (
-                    <div key={weekdays[idx]} className="space-y-2 rounded-xl border p-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-medium">{weekdays[idx]}</span>
-                        <Switch
-                          checked={day.active}
-                          onCheckedChange={(checked) =>
-                            setWeek(week.map((d, i) => (i === idx ? { ...d, active: checked } : d)))
-                          }
-                          aria-label={weekdays[idx]}
-                        />
-                      </div>
-                      {day.active ? (
-                        <div className="grid grid-cols-3 gap-2">
-                          <div className="grid gap-1">
-                            <Label className="text-xs">{t("wiz.help.startLabel")}</Label>
-                            <Input
-                              type="time"
-                              className="min-h-11"
-                              value={day.start}
-                              onChange={(e) =>
-                                setWeek(
-                                  week.map((d, i) =>
-                                    i === idx ? { ...d, start: e.target.value } : d,
-                                  ),
-                                )
-                              }
-                            />
-                          </div>
-                          <div className="grid gap-1">
-                            <Label className="text-xs">{t("wiz.help.endLabel")}</Label>
-                            <Input
-                              type="time"
-                              className="min-h-11"
-                              value={day.end}
-                              onChange={(e) =>
-                                setWeek(
-                                  week.map((d, i) =>
-                                    i === idx ? { ...d, end: e.target.value } : d,
-                                  ),
-                                )
-                              }
-                            />
-                          </div>
-                          <div className="grid gap-1">
-                            <Label className="text-xs">{t("wiz.help.breakLabel")}</Label>
-                            <Input
-                              type="number"
-                              inputMode="numeric"
-                              className="min-h-11"
-                              value={day.breakMinutes}
-                              onChange={(e) =>
-                                setWeek(
-                                  week.map((d, i) =>
-                                    i === idx
-                                      ? { ...d, breakMinutes: Number(e.target.value) || 0 }
-                                      : d,
-                                  ),
-                                )
-                              }
-                            />
-                          </div>
-                        </div>
-                      ) : null}
-                    </div>
-                  ))}
-                  <FieldHelp>{t("wiz.help.startEnd")}</FieldHelp>
-                  <FieldHelp>{t("wiz.help.break")}</FieldHelp>
-                  <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-                    {t("job.help.wochenstunden")} · {plannedWeekly.toFixed(1)} h
-                  </p>
-                  <FieldHelp>{t("job.help.sollzeit")}</FieldHelp>
-                  <FieldHelp>{t("job.help.istzeit")}</FieldHelp>
-                  <FieldHelp>{t("job.help.arbeitszeitkonto")}</FieldHelp>
-                  <div className="grid gap-2">
-                    <Label htmlFor="ob-weekly">{t("wiz.personalized.fest.weeklyTarget")}</Label>
-                    <Input
-                      id="ob-weekly"
-                      type="number"
-                      inputMode="decimal"
-                      className="min-h-11"
-                      value={weeklyTarget}
-                      onChange={(e) => {
-                        setWeeklyTargetTouched(true);
-                        setWeeklyTarget(e.target.value);
-                      }}
-                    />
-                    <FieldHelp>{t("wiz.personalized.fest.weeklyTargetHint")}</FieldHelp>
-                  </div>
-                </div>
-              </Card>
-            ) : (
-              <Card title={t("wiz.personalized.flex.title")} hint={t("wiz.personalized.flex.hint")}>
-                <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-                  {t("wiz.help.monthLimit")}
-                </p>
-                <FieldHelp>{t("wiz.help.supplements")}</FieldHelp>
-                {(
-                  [
-                    ["sunday", "supp.sunday"],
-                    ["holiday", "supp.holiday"],
-                    ["night", "supp.night"],
-                    ["overtime", "supp.overtime"],
-                  ] as const
-                ).map(([key, labelKey]) => {
-                  const value = supplements[key] as Supplement;
-                  const label = t(labelKey);
-                  return (
-                    <div key={key} className="flex items-center gap-3">
-                      <Switch
-                        checked={value.enabled}
-                        aria-label={label}
-                        onCheckedChange={(enabled) =>
-                          setSupplements((s) => ({ ...s, [key]: { ...value, enabled } }))
-                        }
-                      />
-                      <span className="flex-1 text-sm font-medium">{label}</span>
-                      <Input
-                        type="number"
-                        inputMode="decimal"
-                        className="min-h-11 w-20"
-                        value={value.value}
-                        disabled={!value.enabled}
-                        onChange={(e) =>
-                          setSupplements((s) => ({
-                            ...s,
-                            [key]: {
-                              ...value,
-                              mode: "prozent",
-                              value: Number(e.target.value) || 0,
-                            },
-                          }))
-                        }
-                      />
-                      <span className="text-sm text-muted-foreground">%</span>
-                    </div>
-                  );
-                })}
-              </Card>
-            )
-          ) : null}
-
-          {step === WIZARD_STEP_INDEX.firstJob ? (
-            <Card title={t("wiz.firstJob.title")} hint={t("wiz.firstJob.hint")}>
+          {step === WIZARD_STEP_INDEX.job ? (
+            <Card title={t("wiz.firstJob.title")} hint={t("wiz.job.hint")}>
               <div className="grid gap-2">
                 <Label htmlFor="ob-job">{t("wiz.firstJob.name")}</Label>
                 <Input
                   id="ob-job"
                   className="min-h-11"
-                  value={jobName}
+                  value={job.name}
                   placeholder={t("wiz.firstJob.namePlaceholder")}
-                  onChange={(e) => setJobName(e.target.value)}
+                  onChange={(e) => patchJob({ name: e.target.value })}
                 />
               </div>
+
               <div className="grid gap-2">
-                <Label htmlFor="ob-emp">{t("wiz.firstJob.employer")}</Label>
+                <Label htmlFor="ob-rate">{t("wiz.rate.title")} (€)</Label>
                 <Input
-                  id="ob-emp"
+                  id="ob-rate"
+                  aria-invalid={rateMissing}
+                  aria-describedby={rateMissing ? "ob-rate-error" : undefined}
+                  type="number"
+                  inputMode="decimal"
+                  step="0.01"
+                  min="0"
                   className="min-h-11"
-                  value={employer}
-                  onChange={(e) => setEmployer(e.target.value)}
+                  value={job.rate}
+                  onChange={(e) => patchJob({ rate: e.target.value })}
                 />
-                <FieldHelp>{t("wiz.help.employer")}</FieldHelp>
+                {rateMissing ? (
+                  <p
+                    id="ob-rate-error"
+                    role="alert"
+                    data-testid="wizard-rate-error"
+                    className="text-sm text-destructive"
+                  >
+                    {t("wiz.rate.errorPositive")}
+                  </p>
+                ) : null}
               </div>
+
+              <div className="grid gap-2" role="group" aria-label={t("wiz.workMode.title")}>
+                <p className="text-sm font-medium">{t("wiz.workMode.title")}</p>
+                {SELECTABLE_WORK_MODES.map((m) => (
+                  <Choice
+                    key={m}
+                    label={t(`mode.${m}`)}
+                    hint={t(`wiz.workMode.explain.${m}`)}
+                    active={job.mode === m}
+                    onClick={() => patchJob({ mode: m })}
+                  />
+                ))}
+              </div>
+
+              {job.mode === "fest" ? (
+                <div className="space-y-3 rounded-xl border p-3" data-testid="wizard-week">
+                  <div
+                    className="grid grid-cols-4 gap-2"
+                    role="group"
+                    aria-label={t("wiz.personalized.fest.title")}
+                  >
+                    {job.days.map((active, idx) => (
+                      <button
+                        key={weekdays[idx]}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() =>
+                          patchJob({ days: job.days.map((d, i) => (i === idx ? !d : d)) })
+                        }
+                        className={cn(
+                          "min-h-11 min-w-0 whitespace-nowrap rounded-xl border !px-0 text-sm font-medium",
+                          active ? "border-primary bg-primary/10" : "bg-background",
+                        )}
+                      >
+                        {weekdays[idx]}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="large-stack grid grid-cols-2 gap-2">
+                    <div className="grid min-w-0 gap-1">
+                      <Label htmlFor="ob-start">{t("wiz.help.startLabel")}</Label>
+                      <Input
+                        id="ob-start"
+                        type="time"
+                        className="min-h-11 min-w-0 px-2"
+                        value={job.start}
+                        onChange={(e) => e.target.value && patchJob({ start: e.target.value })}
+                      />
+                    </div>
+                    <div className="grid min-w-0 gap-1">
+                      <Label htmlFor="ob-end">{t("wiz.help.endLabel")}</Label>
+                      <Input
+                        id="ob-end"
+                        type="time"
+                        className="min-h-11 min-w-0 px-2"
+                        value={job.end}
+                        onChange={(e) => e.target.value && patchJob({ end: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                  <div className="grid gap-1">
+                    <Label htmlFor="ob-break">{t("wiz.help.breakLabel")}</Label>
+                    <Input
+                      id="ob-break"
+                      type="number"
+                      inputMode="numeric"
+                      min="0"
+                      className="min-h-11"
+                      value={job.breakMinutes}
+                      onChange={(e) =>
+                        patchJob({ breakMinutes: Math.max(0, Number(e.target.value) || 0) })
+                      }
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {t("job.help.wochenstunden")} ·{" "}
+                    {formatHours(weeklyPlanHours(jobFromDraft(job, "tmp", "#000")))}
+                  </p>
+                </div>
+              ) : null}
+
+              <FieldHelp>{t("wiz.job.defaults")}</FieldHelp>
+            </Card>
+          ) : null}
+
+          {step === WIZARD_STEP_INDEX.data ? (
+            <Card title={t("wiz.storage.title")} hint={t("wiz.storage.hint")}>
+              {localMode ? (
+                <>
+                  <p className="text-sm">{t("wiz.demo.banner")}</p>
+                  <FieldHelp>{t("wiz.local.backupHint")}</FieldHelp>
+                </>
+              ) : authStatus === "loading" ? (
+                <div aria-busy="true" aria-label={t("a11y.loading")} className="space-y-2 py-2">
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              ) : authStatus === "signed_in" ? (
+                <p className="break-words text-sm text-muted-foreground">
+                  {t("set.account.cloud.signedInAs", { email: session?.user.email ?? "" })}
+                </p>
+              ) : (
+                <>
+                  <StorageOption hint={t("wiz.cloud.demoHint")}>
+                    <Button
+                      type="button"
+                      className="h-auto min-h-12 w-full whitespace-normal"
+                      data-testid="wizard-local"
+                      onClick={finishLocally}
+                    >
+                      {t("wiz.cloud.demoTest")}
+                    </Button>
+                  </StorageOption>
+                  <StorageOption hint={t("wiz.cloud.hint")}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-auto min-h-12 w-full whitespace-normal"
+                      data-testid="wizard-google"
+                      onClick={() => void oauth(WIZARD_STEP_INDEX.data)}
+                    >
+                      {t("wiz.cloud.google")}
+                    </Button>
+                  </StorageOption>
+                </>
+              )}
+              <LegalLinks className="pt-1" />
             </Card>
           ) : null}
         </div>
@@ -722,34 +404,36 @@ export function OnboardingWizard({ settings, onDone }: Props) {
             <Button
               variant="outline"
               className="min-h-11 shrink-0 px-4"
-              onClick={goBack}
+              onClick={() => goTo(step - 1)}
               aria-label={t("action.back")}
             >
               <ArrowLeft className="size-4" /> {t("action.back")}
             </Button>
-          ) : (
-            // No Skip on Welcome: marking onboarded here sent new users to Dashboard
-            // before Google + Work Mode + personalized steps (Batch #85 regression).
-            <span className="inline-block min-h-11 min-w-11 shrink-0" aria-hidden />
-          )}
-          {step < STEPS.length - 1 ? (
+          ) : null}
+          {step < WIZARD_STEP_INDEX.data ? (
             <Button
               className="min-h-11 flex-1"
-              onClick={goNext}
-              disabled={
-                (step === WIZARD_STEP_INDEX.cloud && cloudEnabled && authStatus === "loading") ||
-                (step === WIZARD_STEP_INDEX.rate && rateMissing)
-              }
+              onClick={() => goTo(step + 1)}
+              disabled={step === WIZARD_STEP_INDEX.job && !jobReady}
             >
               {t("action.next")} <ArrowRight className="size-4" />
             </Button>
-          ) : (
-            <Button className="min-h-11 flex-1" onClick={finish} disabled={!jobName.trim()}>
+          ) : canFinish ? (
+            <Button className="min-h-11 flex-1" onClick={finish}>
               <Check className="size-4" /> {t("action.finish")}
             </Button>
-          )}
+          ) : null}
         </footer>
       </div>
+    </div>
+  );
+}
+
+function StorageOption({ hint, children }: { hint: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-2 rounded-xl border p-3">
+      {children}
+      <FieldHelp>{hint}</FieldHelp>
     </div>
   );
 }

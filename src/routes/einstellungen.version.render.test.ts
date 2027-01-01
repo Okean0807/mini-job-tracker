@@ -78,33 +78,27 @@ describe("Einstellungen Großschrift-Modus (v1.3.0)", () => {
   });
 });
 
-describe("Einstellungen Stilauswahl (v1.4.0)", () => {
-  it("zeigt drei Stile, markiert den aktiven und speichert mit einem Tipp", () => {
-    replaceAll({ shifts: [], jobs: [], settings: { language: "de" } } as never);
-    state.data = { ...getData() };
+describe("Einstellungen Design (v2.1.0)", () => {
+  it("keine Stil- und Modusauswahl; hell/dunkel und Handschuh-Modus bleiben", () => {
     act(() => root.render(createElement(SettingsPage)));
     openDesignTab();
-    const buttons = [
-      ...container.querySelectorAll<HTMLElement>('[data-testid="design-style-picker"] button'),
-    ];
-    expect(buttons.map((b) => b.getAttribute("aria-pressed"))).toEqual(["true", "false", "false"]);
-    expect(buttons[0]?.textContent).toContain("Ruhiger Fintech");
-    expect(buttons[1]?.textContent).toContain("Warmes Tagebuch");
-    expect(buttons[2]?.textContent).toContain("Bento-Dashboard");
-    act(() => buttons[2]?.click());
-    expect(getData().settings.designStyle).toBe("bento");
+    const text = container.textContent ?? "";
+    expect(container.querySelector('[data-testid="design-style-picker"]')).toBeNull();
+    expect(text).not.toMatch(/Tagebuch|Bento|Profi/);
+    expect(text).toContain("Dunkel");
+    expect(text).toContain("Handschuh");
   });
 });
 
-describe("Einstellungen version footer (v2.0.2)", () => {
-  it("renders MiniJob Tracker · v2.0.2 matching package.json", () => {
+describe("Einstellungen version footer (v2.1.0)", () => {
+  it("renders MiniJob Tracker · v2.1.0 matching package.json", () => {
     const pkg = JSON.parse(
       readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../package.json"), "utf8"),
     ) as { version?: string };
-    expect(pkg.version).toBe("2.0.2");
+    expect(pkg.version).toBe("2.1.0");
 
     act(() => root.render(createElement(SettingsPage)));
     const el = container.querySelector('[data-testid="app-version"]');
-    expect(el?.textContent).toBe("MiniJob Tracker · v2.0.2");
+    expect(el?.textContent).toBe("MiniJob Tracker · v2.1.0");
   });
 });

@@ -17,13 +17,15 @@ export function LegalLinks({
 }: {
   className?: string;
   newTab?: boolean;
-  /** Restrict to some documents (e.g. only KI-Hinweise next to the AI assistant). */
+  /** Show exactly these documents (e.g. KI-Hinweise next to the AI assistant). */
   only?: readonly LegalHref[];
   /** `list`: one link per row with a comfortable touch target (settings section). */
   variant?: "inline" | "list";
 }) {
   const { t } = useT();
-  const links = only ? LEGAL_LINKS.filter((link) => only.includes(link.href)) : LEGAL_LINKS;
+  const links: readonly { href: LegalHref }[] = only
+    ? only.map((href) => ({ href }))
+    : LEGAL_LINKS;
   const layout =
     variant === "list"
       ? "flex flex-col text-sm"

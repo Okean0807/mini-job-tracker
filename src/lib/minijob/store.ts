@@ -11,7 +11,7 @@ import {
   sanitizeSickConfirmations,
   withCurrentSickConfirmations,
 } from "./sick-confirmation";
-import { isValidPin, withConsistentPinSettings } from "./pin";
+import { withoutDeviceAuth } from "./device-auth";
 import { KNOWN_LEGAL_MONTHLY_LIMITS, minimumWageFor } from "./legal";
 import { migrateLegacyWorkMode } from "./legal/employment";
 import {
@@ -24,7 +24,7 @@ import {
   scopedKey,
   type StorageScope,
 } from "./storage-scope";
-import { applyAppearance, designStyleOf } from "./theme";
+import { applyAppearance } from "./theme";
 import {
   ensureCustomTasksFromShifts,
   ensureWorkCodesFromShifts,
@@ -396,10 +396,12 @@ export function normalize(input: Partial<AppData>): AppData {
   if (!LANGUAGES.some((l) => l.code === settings.language)) {
     settings.language = detectLanguage();
   }
-  // pinEnabled ohne gültige PIN wäre nur UI-Kosmetik (Root sperrt nicht).
-  settings = withConsistentPinSettings(settings);
+  // Seit v2.1.0 gibt es keine App-Sperre, keine Stilwahl und keinen Modus „Einfach“ mehr:
+  // alte Werte dürfen weder aussperren noch Bereiche ausblenden; eine alte PIN wird entfernt.
+  settings = withoutDeviceAuth(settings);
+  settings.designStyle = "fintech";
+  settings.uiMode = "standard";
   settings.largeText = settings.largeText === true;
-  settings.designStyle = designStyleOf(settings.designStyle);
   if (Array.isArray(settings.customTasks)) {
     settings.customTasks = settings.customTasks.filter(
       (item): item is string => typeof item === "string" && item.trim().length > 0,
@@ -1000,35 +1002,7 @@ export function deleteCustomTask(valueRaw: string) {
 /* ---------- Einstellungen ---------- */
 
 export function updateSettings(patch: Partial<Settings>) {
-  const settings = withConsistentPinSettings({ ...state.settings, ...patch });
-  commit({ ...state, settings });
-  applyAppearance(settings);
-}
-
-/**
- * Gerätesperre (PIN/WebAuthn) in den aktiven Bestand übernehmen, OHNE Sync
- * auszulösen – nur, wenn dort noch keine gültige PIN existiert. Wird genutzt,
- * damit ein bisher PIN-geschütztes Gerät nach der Umstellung auf Konto-
- * Namensräume nicht plötzlich ungesperrt ist. Überträgt keine Nutzerdaten.
- */
-export function seedDeviceLock(source: Settings): boolean {
-  if (isValidPin(state.settings.pin) || !isValidPin(source.pin) || !source.pinEnabled) return false;
-  let settings: Settings = { ...state.settings, pin: source.pin, pinEnabled: true };
-  if (source.biometricCredentialId && !state.settings.biometricCredentialId) {
-    settings = {
-      ...settings,
-      biometric: source.biometric,
-      biometricCredentialId: source.biometricCredentialId,
-    };
-  }
-  commit({ ...state, settings: withConsistentPinSettings(settings) }, false);
-  return true;
-}
-
-/** Biometrie abschalten und Credential-Id entfernen (exactOptionalPropertyTypes-sicher). */
-export function disableBiometric() {
-  const { biometricCredentialId: _drop, ...rest } = state.settings;
-  const settings: Settings = { ...rest, biometric: false };
+  const settings = { ...state.settings, ...patch };
   commit({ ...state, settings });
   applyAppearance(settings);
 }

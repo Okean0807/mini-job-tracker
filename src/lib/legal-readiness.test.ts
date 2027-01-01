@@ -1,6 +1,6 @@
 /**
  * Technical legal-readiness guards: no external font hosts, legal links reachable without login,
- * the AI notice before the first request, the opt-in for the Nominatim lookup, local data cleanup
+ * the AI notice before the first request, no device location access, local data cleanup
  * on account deletion, and the draft legal texts staying drafts. No network, no Supabase.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -56,15 +56,15 @@ describe("fonts are self-hosted", () => {
 });
 
 describe("legal links", () => {
-  it("lists Impressum, Datenschutz and KI-Hinweise", () => {
-    expect(LEGAL_LINKS.map((l) => l.href)).toEqual(["/impressum", "/datenschutz", "/ki-hinweise"]);
+  it("lists Impressum and Datenschutz (KI-Hinweise only next to the AI page)", () => {
+    expect(LEGAL_LINKS.map((l) => l.href)).toEqual(["/impressum", "/datenschutz"]);
   });
 
   it("opens in a new tab with noopener when asked", () => {
     const html = renderToStaticMarkup(createElement(LegalLinks, { newTab: true }));
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
-    for (const href of ["/impressum", "/datenschutz", "/ki-hinweise"]) {
+    for (const href of ["/impressum", "/datenschutz"]) {
       expect(html).toContain(`href="${href}"`);
     }
   });
@@ -139,30 +139,14 @@ describe("AI notice before the first request", () => {
   });
 });
 
-describe("Nominatim lookup is opt-in", () => {
-  const src = read("src/components/minijob/ShiftDialog.tsx");
-
-  it("sends coordinates only from the confirm handler, never from the capture button", () => {
-    const calls = [...src.matchAll(/reverseGeocodeGerman\(/g)];
-    expect(calls).toHaveLength(1);
-    const confirmStart = src.indexOf("async function confirmGeoLookup()");
-    expect(confirmStart).toBeGreaterThan(-1);
-    expect(src.indexOf("reverseGeocodeGerman(pos.lat, pos.lng)")).toBeGreaterThan(confirmStart);
-    const capture = src.slice(src.indexOf("await currentPosition()"));
-    expect(capture.slice(0, 400)).toMatch(/promptGeoLookup\(pos\)/);
-  });
-
-  it("declining keeps the GPS and shows a neutral message", () => {
-    const decline = src.slice(src.indexOf("function declineGeoLookup()"));
-    expect(decline.slice(0, 300)).toMatch(/worklog\.geoNotice\.skipped/);
-    expect(decline.slice(0, 300)).not.toMatch(/setGps\(undefined\)/);
-  });
-
-  it.each(LANGS)("names the service and the IP address in %s", (lang) => {
-    const body = tl(lang, "worklog.geoNotice.body");
-    expect(body).toMatch(/Nominatim/);
-    expect(body).toMatch(/OpenStreetMap/);
-    expect(body).toMatch(/IP/);
+describe("no device location access (v2.1.0)", () => {
+  it("no source file queries the location or contacts a geocoder", () => {
+    const offenders = walk(resolve(root, "src"))
+      .filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\.tsx?$/.test(f))
+      .filter((f) =>
+        /navigator\.geolocation|getCurrentPosition|nominatim/i.test(readFileSync(f, "utf8")),
+      );
+    expect(offenders).toEqual([]);
   });
 });
 
@@ -249,13 +233,15 @@ describe("v1.2 Datenschutz-Seite = docs/legal/DATENSCHUTZ.md (lokal + optionale 
     expect(doc).not.toMatch(/\[PRÜFEN\]|ENTWURF|\[\[AUSFÜLLEN|\[Datum/);
   });
 
-  it("nennt keine abgeschalteten KI-Dienste als aktiv und beschreibt v1.1 E2E-Cloud, Art. 9, Standort-Widerruf und persist()", () => {
+  it("nennt keine abgeschalteten KI-Dienste als aktiv und beschreibt E2E-Cloud, Art. 9 und persist(), aber keine entfernten Funktionen", () => {
     expect(page).not.toMatch(/Gemini|Tavily/);
-    expect(pageText).toContain("Version 2.0.2");
+    expect(pageText).toContain("Version 2.1.0");
     expect(pageText).toContain("Art. 9 Abs. 2 lit. a DSGVO");
     expect(pageText).toContain("Ende-zu-Ende-verschlüsselt");
     expect(pageText).toMatch(/bis zu 10 der letzten [^.]*Backup-Versionen \(Verlauf\)/);
-    expect(pageText).toContain("Einstellungen → Datenschutz · Standort");
+    for (const text of [pageText, doc]) {
+      expect(text).not.toMatch(/Nominatim|OpenStreetMap|Standort|Geolo|\bPIN\b|Passkey|2\.0\.2/);
+    }
     expect(pageText).toContain("navigator.storage.persist()");
   });
 });

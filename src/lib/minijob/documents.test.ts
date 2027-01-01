@@ -41,11 +41,10 @@ describe("dokumente hub generated exports (source)", () => {
     "utf8",
   );
 
-  it("lists generated docs alongside uploads", () => {
+  it("lists generated exports, uploads only via EarlierUploads (no upload form)", () => {
     expect(src).toMatch(/listGeneratedDocuments/);
-    expect(src).toMatch(/HUB_DOC_CATEGORIES/);
-    expect(src).toMatch(/filterCategory/);
-    expect(src).toMatch(/doc\.cat\.arbeitsnachweis|doc\.cat\.\$\{/);
+    expect(src).toMatch(/<EarlierUploads/);
+    expect(src).not.toMatch(/uploadDocument|type="file"/);
   });
 
   it("supports open / re-download for generated docs", () => {

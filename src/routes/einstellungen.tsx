@@ -31,7 +31,6 @@ import { markOAuthPending } from "@/lib/minijob/storage-scope";
 import { ClearLocalData } from "@/components/minijob/ClearLocalData";
 import { LocalDataImportSection } from "@/components/minijob/LocalDataImport";
 import { BackupHistory } from "@/components/minijob/BackupHistory";
-import { DesignStylePicker } from "@/components/minijob/DesignStylePicker";
 import { CloudVaultPanel } from "@/components/minijob/CloudVaultControls";
 import { vaultStatusKey } from "@/lib/minijob/vault-state";
 import { formatDate, formatDateDE, formatEuro, formatHours, isoDate } from "@/lib/minijob/calc";
@@ -53,8 +52,6 @@ import {
   useSyncState,
 } from "@/lib/minijob/cloud";
 
-import { downloadText, shiftsToCsv } from "@/lib/minijob/csv";
-import { exportXlsx, sickExportFields } from "@/lib/minijob/export";
 import { holidaysFor } from "@/lib/minijob/holidays";
 import { jsonBackupText } from "@/lib/minijob/json-backup-export";
 import { importJsonBackupWithToast } from "@/lib/minijob/json-import-toast";
@@ -64,17 +61,8 @@ import {
   notificationPermission,
   requestNotificationPermission,
 } from "@/lib/minijob/notify";
-import {
-  canOfferBiometricToggle,
-  detectBiometricCapability,
-  type BiometricCapability,
-} from "@/lib/minijob/biometric";
-import { setupBiometricInScope } from "@/lib/minijob/biometric-setup";
-import { setGeoConsent } from "@/lib/minijob/geo-consent";
 import { syncActionErrorMessage } from "@/lib/minijob/sync-action-error";
-import { isValidPin, validatePinConfirm } from "@/lib/minijob/pin";
 import {
-  disableBiometric,
   getActiveScope,
   getData,
   updateSettings,
@@ -88,8 +76,7 @@ import {
   requestedSettingsTab,
   type SettingsTab,
 } from "@/lib/minijob/settings-tab";
-import { ACCENTS, designStyleOf, THEME_MODES } from "@/lib/minijob/theme";
-import { UI_MODES, isPreviewPending, previewVisibility, type Feature } from "@/lib/minijob/uimode";
+import { ACCENTS, THEME_MODES } from "@/lib/minijob/theme";
 import {
   BUNDESLAENDER,
   COUNTRIES,
@@ -97,7 +84,6 @@ import {
   type NotificationSettings,
   type TextSize,
   type TouchSize,
-  type UiMode,
 } from "@/lib/minijob/types";
 import { cn } from "@/lib/utils";
 
@@ -108,12 +94,12 @@ export const Route = createFileRoute("/einstellungen")({
       {
         name: "description",
         content:
-          "Design und Akzentfarbe, Zuschläge, Feiertage nach Bundesland, PIN-Schutz sowie Cloud-Backup deiner Arbeitszeiten verwalten.",
+          "Design und Akzentfarbe, Zuschläge, Feiertage nach Bundesland sowie Cloud-Backup deiner Arbeitszeiten verwalten.",
       },
       { property: "og:title", content: "Einstellungen – MiniJob Tracker" },
       {
         property: "og:description",
-        content: "Design, Zuschläge, Feiertage, Sicherheit und Cloud-Backup verwalten.",
+        content: "Design, Zuschläge, Feiertage und Cloud-Backup verwalten.",
       },
     ],
   }),
@@ -125,28 +111,8 @@ function SettingsPage() {
   const { t, locale } = useT();
   // Stundengrenze je Minijob nach eigenem Satz; ohne Minijob nur Orientierung am Standardsatz.
   const perJobHours = minijobHoursLimits(jobs, settings);
-  const [pinSetupOpen, setPinSetupOpen] = useState(false);
-  const [pinDraft, setPinDraft] = useState("");
-  const [pinConfirm, setPinConfirm] = useState("");
-  const [pinError, setPinError] = useState<string | null>(null);
-  const [bioCapability, setBioCapability] = useState<BiometricCapability>("unsupported");
-  const [previewMode, setPreviewMode] = useState<UiMode | null>(null);
-  const [previewOpen, setPreviewOpen] = useState(false);
   const [tab, setTab] = useState<SettingsTab>(() => requestedSettingsTab() ?? "allgemein");
   useEffect(() => onSettingsTabRequest(setTab), []);
-
-  useEffect(() => {
-    let cancelled = false;
-    void detectBiometricCapability().then((cap) => {
-      if (!cancelled) setBioCapability(cap);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const selectedUiMode: UiMode = previewMode ?? settings.uiMode;
-  const previewPending = isPreviewPending(settings.uiMode, previewMode);
 
   return (
     <main className="mx-auto max-w-lg px-4 pt-6">
@@ -375,183 +341,11 @@ function SettingsPage() {
             </select>
           </Section>
 
-          <Section title={t("set.security.title")}>
-            <ToggleRow
-              title={t("set.security.pin")}
-              description={t("set.security.pinDesc")}
-              checked={settings.pinEnabled}
-              onChange={(checked) => {
-                if (!checked) {
-                  setPinSetupOpen(false);
-                  setPinDraft("");
-                  setPinConfirm("");
-                  setPinError(null);
-                  updateSettings({ pinEnabled: false });
-                  return;
-                }
-                if (!isValidPin(settings.pin)) {
-                  toast.error(t("set.security.pinRequired"));
-                  setPinSetupOpen(true);
-                  setPinDraft("");
-                  setPinConfirm("");
-                  setPinError(null);
-                  return;
-                }
-                updateSettings({ pinEnabled: true });
-              }}
-            />
-            {settings.pinEnabled || pinSetupOpen ? (
-              <div
-                className="grid gap-2"
-                data-testid="pin-setup"
-                style={{
-                  paddingBottom: "max(0.5rem, env(safe-area-inset-bottom, 0px))",
-                }}
-              >
-                <Label htmlFor="pin">{t("set.security.pinLabel")}</Label>
-                <Input
-                  id="pin"
-                  type="password"
-                  inputMode="numeric"
-                  maxLength={8}
-                  autoFocus={pinSetupOpen && !settings.pinEnabled}
-                  value={pinDraft}
-                  onChange={(e) => {
-                    setPinDraft(e.target.value);
-                    setPinError(null);
-                  }}
-                  aria-invalid={Boolean(pinError)}
-                />
-                <Label htmlFor="pin-confirm">{t("set.security.pinConfirm")}</Label>
-                <Input
-                  id="pin-confirm"
-                  type="password"
-                  inputMode="numeric"
-                  maxLength={8}
-                  value={pinConfirm}
-                  onChange={(e) => {
-                    setPinConfirm(e.target.value);
-                    setPinError(null);
-                  }}
-                  aria-invalid={Boolean(pinError)}
-                />
-                {pinError ? (
-                  <p
-                    className="text-xs text-destructive"
-                    role="alert"
-                    data-testid="pin-setup-error"
-                  >
-                    {pinError}
-                  </p>
-                ) : null}
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <Button
-                    type="button"
-                    className="min-h-11 flex-1"
-                    data-testid="pin-setup-save"
-                    onClick={() => {
-                      const result = validatePinConfirm(pinDraft, pinConfirm);
-                      if (!result.ok) {
-                        const key =
-                          result.error === "short"
-                            ? "set.security.pinErrorShort"
-                            : result.error === "mismatch"
-                              ? "set.security.pinErrorMismatch"
-                              : result.error === "cancel"
-                                ? "set.security.pinErrorCancel"
-                                : "set.security.pinErrorInvalid";
-                        setPinError(t(key));
-                        toast.error(t(key));
-                        if (settings.pinEnabled && result.error !== "mismatch") {
-                          updateSettings({ pinEnabled: false });
-                        }
-                        return;
-                      }
-                      updateSettings({ pin: result.pin, pinEnabled: true });
-                      setPinSetupOpen(false);
-                      setPinDraft("");
-                      setPinConfirm("");
-                      setPinError(null);
-                      toast.success(t("set.security.pinSaved"));
-                    }}
-                  >
-                    {t("set.security.pinSave")}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="min-h-11 flex-1"
-                    data-testid="pin-setup-cancel"
-                    onClick={() => {
-                      const cancelled = validatePinConfirm(pinDraft, pinConfirm, { cancel: true });
-                      if (!cancelled.ok) {
-                        setPinError(t("set.security.pinErrorCancel"));
-                        toast.message(t("set.security.pinErrorCancel"));
-                      }
-                      setPinSetupOpen(false);
-                      setPinDraft("");
-                      setPinConfirm("");
-                      if (!isValidPin(settings.pin)) {
-                        updateSettings({ pinEnabled: false });
-                      }
-                    }}
-                  >
-                    {t("set.security.pinCancel")}
-                  </Button>
-                </div>
-              </div>
-            ) : null}
-            <ToggleRow
-              title={t("set.security.biometric")}
-              description={
-                canOfferBiometricToggle(bioCapability)
-                  ? t("set.security.biometricDesc")
-                  : bioCapability === "unsupported"
-                    ? t("set.security.biometricUnsupported")
-                    : t("set.security.biometricUnavailable")
-              }
-              checked={settings.biometric && Boolean(settings.biometricCredentialId)}
-              disabled={!canOfferBiometricToggle(bioCapability)}
-              onChange={async (checked) => {
-                if (!checked) {
-                  disableBiometric();
-                  return;
-                }
-                if (!canOfferBiometricToggle(bioCapability)) {
-                  toast.error(t("set.security.biometricUnavailable"));
-                  return;
-                }
-                if (!isValidPin(settings.pin)) {
-                  toast.error(t("set.security.pinRequired"));
-                  setPinSetupOpen(true);
-                  return;
-                }
-                // WebAuthn-Dialog kann dauern: schreibt nie in ein inzwischen
-                // aktives anderes Konto (Namensraum-Snapshot im Helfer).
-                const outcome = await setupBiometricInScope(settings.pin ?? "minijob-local");
-                if (outcome === "stale") return;
-                if (!outcome.ok) {
-                  toast.error(
-                    outcome.result === "unavailable"
-                      ? t("set.security.biometricUnavailable")
-                      : t("pin.biometricFailed"),
-                  );
-                  return;
-                }
-                toast.success(t("pin.biometricReady"));
-              }}
-            />
-          </Section>
-
           <Notifications value={settings.notifications} />
-
-          <DataMigration shiftCount={shifts.length} />
 
           <LocalBackup shiftCount={shifts.length} />
 
           <ClearLocalData />
-
-          <PrivacyLocation granted={settings.geoConsent?.granted === true} />
 
           <Section title={t("set.setup.title")}>
             <p className="text-xs text-muted-foreground">{t("set.setup.desc")}</p>
@@ -568,13 +362,6 @@ function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="design" className="mt-4 space-y-4 pb-6">
-          <Section title={t("design.style.title")}>
-            <DesignStylePicker
-              value={designStyleOf(settings.designStyle)}
-              onChange={(designStyle) => updateSettings({ designStyle })}
-            />
-          </Section>
-
           <Section title={t("set.design.mode")}>
             <div className="grid grid-cols-3 gap-2">
               {THEME_MODES.map((m) => (
@@ -615,94 +402,6 @@ function SettingsPage() {
                 </button>
               ))}
             </div>
-          </Section>
-
-          <Section title={t("ui.title")}>
-            <p className="text-xs text-muted-foreground">{t("ui.hint")}</p>
-            <div className="grid gap-2" data-testid="ui-mode-picker">
-              {UI_MODES.map((mode) => {
-                const applied = settings.uiMode === mode;
-                const selected = selectedUiMode === mode;
-                return (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => setPreviewMode(mode)}
-                    aria-pressed={selected}
-                    data-applied={applied ? "true" : "false"}
-                    data-preview-selected={selected ? "true" : "false"}
-                    className={cn(
-                      "rounded-xl border px-3 py-3 text-left",
-                      selected ? "border-primary bg-primary/10" : "bg-card",
-                    )}
-                  >
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="block text-sm font-semibold">{t(`ui.${mode}`)}</span>
-                      {applied ? (
-                        <span className="text-[10px] font-medium uppercase tracking-wide text-primary">
-                          {t("ui.applied")}
-                        </span>
-                      ) : selected && previewPending ? (
-                        <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                          {t("ui.selected")}
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className="block text-xs text-muted-foreground">
-                      {t(`ui.${mode}Desc`)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <div
-              className="flex flex-wrap gap-2 pt-1"
-              style={{ paddingBottom: "max(0.25rem, env(safe-area-inset-bottom, 0px))" }}
-            >
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-11 flex-1"
-                data-testid="ui-mode-preview"
-                onClick={() => {
-                  setPreviewMode(selectedUiMode);
-                  setPreviewOpen(true);
-                }}
-              >
-                {t("ui.preview")}
-              </Button>
-              <Button
-                type="button"
-                className="min-h-11 flex-1"
-                data-testid="ui-mode-apply"
-                disabled={!previewPending}
-                onClick={() => {
-                  if (!previewMode) return;
-                  updateSettings({ uiMode: previewMode });
-                  setPreviewMode(null);
-                  setPreviewOpen(false);
-                  toast.success(t(`ui.${previewMode}`));
-                }}
-              >
-                {t("ui.apply")}
-              </Button>
-            </div>
-            {previewPending ? (
-              <p className="text-xs text-muted-foreground" data-testid="ui-mode-preview-hint">
-                {t("ui.previewHint")}
-              </p>
-            ) : null}
-            {previewOpen ? (
-              <UiModePreviewOverlay
-                mode={selectedUiMode}
-                onClose={() => setPreviewOpen(false)}
-                onApply={() => {
-                  updateSettings({ uiMode: selectedUiMode });
-                  setPreviewMode(null);
-                  setPreviewOpen(false);
-                }}
-              />
-            ) : null}
           </Section>
 
           <Section title={t("a11y.title")}>
@@ -855,106 +554,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-const NAV_PREVIEW: Feature[] = ["nav.stats", "nav.jobs", "nav.docs", "nav.ai"];
-const WIDGET_PREVIEW: Feature[] = [
-  "dash.statGrid",
-  "dash.limitMonth",
-  "dash.limitYear",
-  "dash.payday",
-  "dash.insights",
-  "dash.goals",
-  "dash.calendar",
-];
-
-function UiModePreviewOverlay({
-  mode,
-  onClose,
-  onApply,
-}: {
-  mode: UiMode;
-  onClose: () => void;
-  onApply: () => void;
-}) {
-  const { t } = useT();
-  const vis = previewVisibility(mode);
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t("ui.previewTitle")}
-      data-testid="ui-mode-preview-overlay"
-      style={{
-        paddingTop: "max(1rem, env(safe-area-inset-top, 0px))",
-        paddingBottom: "max(1rem, env(safe-area-inset-bottom, 0px))",
-        paddingLeft: "max(1rem, env(safe-area-inset-left, 0px))",
-        paddingRight: "max(1rem, env(safe-area-inset-right, 0px))",
-      }}
-    >
-      <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border bg-background p-4 shadow-lg sm:rounded-2xl">
-        <h3 className="text-base font-semibold">{t("ui.previewTitle")}</h3>
-        <p className="mt-1 text-xs text-muted-foreground">{t("ui.previewHint")}</p>
-        <p className="mt-2 text-sm font-medium">{t(`ui.${mode}`)}</p>
-
-        <div className="mt-3 space-y-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {t("ui.previewNav")}
-            </p>
-            <ul className="mt-1 space-y-1 text-sm">
-              {NAV_PREVIEW.map((f) => (
-                <li key={f} className="flex justify-between gap-2">
-                  <span>{t(`ui.feature.${f}`)}</span>
-                  <span className={vis[f] ? "text-primary" : "text-muted-foreground"}>
-                    {vis[f] ? "✓" : "–"}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {t("ui.previewWidgets")}
-            </p>
-            <ul className="mt-1 space-y-1 text-sm">
-              {WIDGET_PREVIEW.map((f) => (
-                <li key={f} className="flex justify-between gap-2">
-                  <span>{t(`ui.feature.${f}`)}</span>
-                  <span className={vis[f] ? "text-primary" : "text-muted-foreground"}>
-                    {vis[f] ? "✓" : "–"}
-                  </span>
-                </li>
-              ))}
-              <li className="flex justify-between gap-2">
-                <span>{t("ui.feature.settings.advanced")}</span>
-                <span
-                  className={vis["settings.advanced"] ? "text-primary" : "text-muted-foreground"}
-                >
-                  {vis["settings.advanced"] ? "✓" : "–"}
-                </span>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Button type="button" variant="outline" className="min-h-11 flex-1" onClick={onClose}>
-            {t("action.cancel")}
-          </Button>
-          <Button
-            type="button"
-            className="min-h-11 flex-1"
-            data-testid="ui-mode-preview-apply"
-            onClick={onApply}
-          >
-            {t("ui.apply")}
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function ToggleRow({
   title,
   description,
@@ -1041,33 +640,6 @@ function LocalDataNotice() {
         {t("set.localBackup.export")}
       </Button>
     </section>
-  );
-}
-
-/** D-31: Einwilligung zur Standortabfrage einsehen und widerrufen. */
-function PrivacyLocation({ granted }: { granted: boolean }) {
-  const { t } = useT();
-  return (
-    <Section title={t("set.privacy.title")}>
-      <p className="text-xs text-muted-foreground">{t("set.privacy.geoDesc")}</p>
-      <p className="text-sm font-medium" data-testid="geo-consent-status">
-        {granted ? t("set.privacy.geoOn") : t("set.privacy.geoOff")}
-      </p>
-      {granted ? (
-        <Button
-          variant="outline"
-          data-testid="geo-consent-revoke"
-          onClick={() => {
-            setGeoConsent(false);
-            toast.success(t("set.privacy.geoRevoked"));
-          }}
-        >
-          {t("set.privacy.geoRevoke")}
-        </Button>
-      ) : (
-        <p className="text-xs text-muted-foreground">{t("set.privacy.geoAskLater")}</p>
-      )}
-    </Section>
   );
 }
 
@@ -1514,52 +1086,6 @@ function Notifications({ value }: { value: NotificationSettings }) {
   );
 }
 
-function DataMigration({ shiftCount }: { shiftCount: number }) {
-  const { t } = useT();
-  const { shifts, jobs, settings } = useAppData();
-  const stamp = isoDate(new Date());
-
-  return (
-    <Section title={t("set.migration.title")}>
-      <p className="text-xs text-muted-foreground">
-        {t("set.migration.desc", { count: shiftCount })}
-      </p>
-      <div className="grid grid-cols-2 gap-3">
-        <Button
-          variant="outline"
-          onClick={() => {
-            downloadText(`minijob-${stamp}.csv`, shiftsToCsv(shifts, jobs));
-            toast.success(t("set.migration.csvExported"));
-          }}
-        >
-          {t("set.migration.csv")}
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => {
-            exportXlsx(shifts, `minijob-${stamp}`, {
-              jobs,
-              bundesland: settings.bundesland,
-              defaultRate: settings.defaultRate,
-              supplements: settings.supplements,
-              // Volle Historie + O-2-Bestätigungen wie in der App (QA P3-R3-144-a).
-              ...sickExportFields(settings, shifts),
-            });
-            toast.success(t("set.migration.excelExported"));
-          }}
-        >
-          {t("set.migration.excel")}
-        </Button>
-      </div>
-      <p className="text-xs text-muted-foreground">{t("set.migration.importUnavailable")}</p>
-    </Section>
-  );
-}
-
-/**
- * QA P3-INT-143-c: Nur ein Hinweis – der gespeicherte Standard-Stundenlohn
- * wird nie automatisch angepasst (B6-1: bestehende Sätze bleiben unverändert).
- */
 function DefaultRateMinimumNote({ rate }: { rate: number }) {
   const { t } = useT();
   const below = defaultRateBelowMinimum(rate, isoDate(new Date()));

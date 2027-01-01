@@ -39,15 +39,6 @@
   <symbol id="status-other" viewBox="0 0 24 24">
     <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></g>
   </symbol>
-  <symbol id="style-fintech" viewBox="0 0 24 24">
-    <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 4v14.500A1.5 1.5 0 0 0 5.5 20H20M8 15l3.5-4 3 2.500L20 7"/>
-  </symbol>
-  <symbol id="style-journal" viewBox="0 0 24 24">
-    <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M7 3.500h10A1.5 1.5 0 0 1 18.5 5v14a1.5 1.5 0 0 1-1.5 1.500H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.500zM9 3.500v17M12 8.500h3.500M12 12h3.5"/>
-  </symbol>
-  <symbol id="style-bento" viewBox="0 0 24 24">
-    <g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="17" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></g>
-  </symbol>
   <symbol id="empty-shifts" viewBox="0 0 96 72">
     <rect x="18" y="12" width="60" height="52" rx="9" style="fill:var(--card,#fff)" stroke="currentColor" stroke-width="2.5"/>
     <path d="M18 27h60M34 7v10M62 7v10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>

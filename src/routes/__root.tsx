@@ -17,7 +17,6 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { BottomDock } from "@/components/minijob/BottomDock";
 import { DynamicIslandBar } from "@/components/minijob/DynamicIslandBar";
-import { PinLock } from "@/components/minijob/PinLock";
 import { isLegalPath } from "@/lib/minijob/legal-links";
 import { OnboardingWizard } from "@/components/minijob/OnboardingWizard";
 import { LocalDataImportPrompt } from "@/components/minijob/LocalDataImport";
@@ -216,17 +215,7 @@ function RootComponent() {
 
   const { settings, jobs } = useAppData();
   const [ready, setReady] = useState(false);
-  // PIN unlock gilt nur für den Namensraum, in dem entsperrt wurde: nach
-  // Konto-/Scope-Wechsel greift die PIN des neuen Bestands sofort.
   const scope = useActiveScopeKey();
-  const [unlockedScope, setUnlockedScope] = useState<string | null>(null);
-  useEffect(() => {
-    if (!ready) return;
-    // Bestand ohne PIN beim Betreten des Namensraums → entsperrt (wie bisher beim Start);
-    // eine später aktivierte PIN sperrt erst beim nächsten Start/Scope-Wechsel.
-    const current = getData().settings;
-    if (!(current.pinEnabled && current.pin)) setUnlockedScope(scope);
-  }, [scope, ready]);
   const [showWizard, setShowWizard] = useState(false);
 
   useEffect(() => {
@@ -261,24 +250,20 @@ function RootComponent() {
   }, [
     settings.themeMode,
     settings.accent,
-    settings.designStyle,
     settings.textSize,
     settings.largeText,
     settings.touchSize,
     settings.highContrast,
     settings.reduceMotion,
-    settings.uiMode,
   ]);
 
   const onLegalPage = isLegalPath(useRouterState({ select: (state) => state.location.pathname }));
-
-  const locked = ready && settings.pinEnabled && Boolean(settings.pin) && unlockedScope !== scope;
 
   return (
     <QueryClientProvider client={queryClient}>
       <div className="app-shell min-h-screen">
         {/* key: offene Tresor-/Eintragsdialoge beim Scope-Wechsel verwerfen */}
-        {ready && !showWizard && !locked ? <DynamicIslandBar key={`island:${scope}`} /> : null}
+        {ready && !showWizard ? <DynamicIslandBar key={`island:${scope}`} /> : null}
         {ready ? (
           // key: Seiten samt offener Dialoge (Schicht, Job, Auftrag …) bei
           // Konto-/Scope-Wechsel verwerfen – nie in den neuen Namensraum speichern.
@@ -288,12 +273,9 @@ function RootComponent() {
         ) : null}
       </div>
 
-      {/* Hide island and dock under wizard/PIN overlays (z-40 under z-60) and while bootstrapping */}
-      {ready && !showWizard && !locked ? (
-        <BottomDock key={`dock:${scope}`} uiMode={settings.uiMode} />
-      ) : null}
-      {locked ? <PinLock settings={settings} onUnlock={() => setUnlockedScope(scope)} /> : null}
-      {ready && showWizard && !locked ? (
+      {/* Hide island and dock under the wizard overlay (z-40 under z-60) and while bootstrapping */}
+      {ready && !showWizard ? <BottomDock key={`dock:${scope}`} /> : null}
+      {ready && showWizard ? (
         // Auf den öffentlichen Rechtsseiten bleibt der Assistent gemountet (Schritt und
         // Eingaben bleiben erhalten), liegt aber nicht über der Seite.
         <div hidden={onLegalPage} data-testid="wizard-host">
@@ -301,8 +283,8 @@ function RootComponent() {
           <OnboardingWizard key={scope} settings={settings} onDone={() => setShowWizard(false)} />
         </div>
       ) : null}
-      {ready && !locked ? <LocalDataImportPrompt /> : null}
-      {ready && !locked && !showWizard ? <SharedBackupImport key={`share:${scope}`} /> : null}
+      {ready ? <LocalDataImportPrompt /> : null}
+      {ready && !showWizard ? <SharedBackupImport key={`share:${scope}`} /> : null}
       <SyncAlerts />
       <StorageAlert />
       <Toaster position="top-center" offset={TOAST_OFFSET} mobileOffset={TOAST_OFFSET} />

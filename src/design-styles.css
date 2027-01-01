@@ -1,5 +1,5 @@
 /*
- * Drei Stile (v1.4): Settings.designStyle -> <html data-design-style>. Nur Tokens; die Komponenten bleiben gleich.
+ * Der App-Stil (Obsidian Velvet / Porcelain Glass), seit v2.1.0 der einzige. Nur Tokens.
  * Neutrale Farben weichen „Hoher Kontrast“; die Stilfarbe gilt nur bei Akzent „Standard“ (teal).
  * Kontraste (WCAG AA) prüft src/lib/minijob/design-style.test.ts anhand dieser Hex-Werte.
  */
@@ -16,7 +16,6 @@
   --limit-over: #fb7185;
 }
 
-/* ---------- fintech ---------- */
 :root[data-design-style="fintech"] {
   --style-accent: #047857;
   --radius: 0.75rem;
@@ -81,138 +80,6 @@
   --gradient-primary: linear-gradient(135deg, #34d399, #6ee7b7);
 }
 
-/* ---------- journal ---------- */
-:root[data-design-style="journal"] {
-  --style-accent: #9a4629;
-  --radius: 1.25rem;
-  --shadow-card: 0 6px 20px -14px rgb(92 58 33 / 0.35);
-  --limit-ok: #6b8e5a;
-  --limit-near: #b07a1e;
-  --limit-near-text: #7f5208;
-  --limit-over: #b23a2e;
-}
-:root[data-design-style="journal"]:not(.high-contrast) {
-  --background: #faf9f6;
-  --foreground: #2b2420;
-  --card: #fffdf8;
-  --card-foreground: #2b2420;
-  --popover: #fffdf8;
-  --popover-foreground: #2b2420;
-  --secondary: #efe7db;
-  --secondary-foreground: #3a302a;
-  --muted: #f1ece3;
-  --muted-foreground: #655a50;
-  --accent: #d9a441;
-  --accent-foreground: #3b2606;
-  --destructive: #9f2d23;
-  --destructive-foreground: #ffffff;
-  --border: rgb(92 58 33 / 0.13);
-  --input: #d6c9b6;
-}
-:root[data-design-style="journal"]:is([data-accent="teal"], :not([data-accent])) {
-  --primary: var(--style-accent);
-  --primary-foreground: #ffffff;
-  --primary-glow: #c4694a;
-  --ring: #b85c3c;
-  --chart-1: #b85c3c;
-  --gradient-primary: linear-gradient(135deg, #83391f, #9a4629);
-}
-:root.dark[data-design-style="journal"] {
-  --style-accent: #e39a7b;
-  --limit-ok: #9dbb8a;
-  --limit-near: #e0b15c;
-  --limit-near-text: #e0b15c;
-  --limit-over: #e58570;
-}
-:root.dark[data-design-style="journal"]:not(.high-contrast) {
-  --background: #12100f;
-  --foreground: #efe8df;
-  --card: #1f1c1a;
-  --card-foreground: #efe8df;
-  --popover: #1f1c1a;
-  --popover-foreground: #efe8df;
-  --secondary: #38322d;
-  --secondary-foreground: #efe8df;
-  --muted: #2d2926;
-  --muted-foreground: #b8aba0;
-  --accent: #6b4a12;
-  --accent-foreground: #fbe9c8;
-  --destructive: #ee9385;
-  --destructive-foreground: #2c0b06;
-  --border: rgb(255 255 255 / 0.08);
-  --input: #51483f;
-}
-:root.dark[data-design-style="journal"]:is([data-accent="teal"], :not([data-accent])) {
-  --primary: var(--style-accent);
-  --primary-foreground: #2a120a;
-  --primary-glow: #f0b79e;
-  --ring: #e39a7b;
-  --chart-1: #e39a7b;
-  --gradient-primary: linear-gradient(135deg, #e39a7b, #f0b79e);
-}
-
-/* ---------- bento ---------- */
-:root[data-design-style="bento"] {
-  --style-accent: #1d4ed8;
-  --radius: 1.4rem;
-  --shadow-card: 0 1px 2px rgb(18 19 26 / 0.04), 0 18px 34px -24px rgb(18 19 26 / 0.32);
-}
-:root[data-design-style="bento"]:not(.high-contrast) {
-  --background: #f1f3f8;
-  --foreground: #12131a;
-  --card: #ffffff;
-  --card-foreground: #12131a;
-  --popover: #ffffff;
-  --popover-foreground: #12131a;
-  --secondary: #e1e6f0;
-  --secondary-foreground: #1d2130;
-  --muted: #e6eaf2;
-  --muted-foreground: #4a5067;
-  --accent: #f5b83d;
-  --accent-foreground: #3a2503;
-  --destructive: #b4232c;
-  --destructive-foreground: #ffffff;
-  --border: rgb(18 19 26 / 0.09);
-  --input: #bcc5d6;
-}
-:root[data-design-style="bento"]:is([data-accent="teal"], :not([data-accent])) {
-  --primary: var(--style-accent);
-  --primary-foreground: #ffffff;
-  --primary-glow: #3b82f6;
-  --ring: #2563eb;
-  --chart-1: #2563eb;
-  --gradient-primary: linear-gradient(135deg, #1e3a8a, #1d4ed8);
-}
-:root.dark[data-design-style="bento"] {
-  --style-accent: #8fb4ff;
-}
-:root.dark[data-design-style="bento"]:not(.high-contrast) {
-  --background: #08090d;
-  --foreground: #f1f3f9;
-  --card: #161821;
-  --card-foreground: #f1f3f9;
-  --popover: #161821;
-  --popover-foreground: #f1f3f9;
-  --secondary: #2a2e3d;
-  --secondary-foreground: #f1f3f9;
-  --muted: #222533;
-  --muted-foreground: #abb2c8;
-  --accent: #7a4d06;
-  --accent-foreground: #ffedc7;
-  --destructive: #ff8a8a;
-  --destructive-foreground: #330508;
-  --border: rgb(255 255 255 / 0.08);
-  --input: #434a60;
-}
-:root.dark[data-design-style="bento"]:is([data-accent="teal"], :not([data-accent])) {
-  --primary: var(--style-accent);
-  --primary-foreground: #0a1533;
-  --primary-glow: #b9d0ff;
-  --ring: #8fb4ff;
-  --chart-1: #8fb4ff;
-  --gradient-primary: linear-gradient(135deg, #8fb4ff, #b9d0ff);
-}
-
 /* Obsidian Velvet: feine Lichtkante oben, weiche Tiefe darunter */
 :root.dark[data-design-style]:not(.high-contrast) {
   --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 20px 36px -28px rgb(0 0 0 / 0.9);
@@ -229,21 +96,6 @@
   background-color: var(--limit-over);
 }
 
-/* Bento: dunkle Akzentkarte der Monatsgrenze, in beiden Farbschemata gleich */
-.limit-hero {
-  --card: #15171f;
-  --card-foreground: #f4f6fb;
-  --muted-foreground: #b9c0d4;
-  --destructive: #ff9d9d;
-  --limit-ok: #b9ec4b;
-  --limit-near: #ffc24b;
-  --limit-near-text: #ffc24b;
-  --limit-over: #ff8577;
-  border-color: #343949;
-}
-.limit-hero .limit-ring-track {
-  stroke: #343949;
-}
 .limit-ring-value {
   stroke: var(--limit-ok);
 }

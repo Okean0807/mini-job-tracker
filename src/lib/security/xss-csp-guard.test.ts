@@ -44,7 +44,7 @@ describe("XSS & CSP security guards (T-44 / T-45)", () => {
     expect(globalMap.get("x-content-type-options")).toBe("nosniff");
     expect(globalMap.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
     expect(globalMap.get("x-frame-options")).toBe("DENY");
-    expect(globalMap.get("permissions-policy")).toContain("geolocation=(self)");
+    expect(globalMap.get("permissions-policy")).toContain("geolocation=()");
     // No duplicate static CSP on /(.*) that would intersect the per-request SSR nonce CSP
     expect(globalMap.has("content-security-policy")).toBe(false);
 
@@ -56,7 +56,7 @@ describe("XSS & CSP security guards (T-44 / T-45)", () => {
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("https://*.supabase.co");
-    expect(csp).toContain("https://nominatim.openstreetmap.org");
+    expect(csp).toContain("connect-src 'self' https://*.supabase.co;");
     expect(csp).not.toMatch(/https:\/\/[a-z]{20}\.supabase\.co/);
   });
 
