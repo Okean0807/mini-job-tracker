@@ -1,6 +1,8 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
+import { APP_PRODUCER } from "@/lib/app-version";
+
 import { t, type TFunction } from "@/lib/i18n";
 import { td, DOCUMENT_LOCALE } from "./document-i18n";
 
@@ -101,6 +103,7 @@ export interface WorkReportContext {
 /** Monatlicher Leistungsnachweis als PDF. */
 export function exportWorkReportPdf(shifts: Shift[], ctx: WorkReportContext) {
   const doc = new jsPDF();
+  doc.setProperties({ creator: APP_PRODUCER });
   const list = sortProofShifts(shifts);
 
   doc.setFontSize(17);

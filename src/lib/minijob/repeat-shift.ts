@@ -4,6 +4,7 @@ import { validateEntry } from "./entry-validate";
 import { suggestedRate } from "./rate";
 import { needsRetroConfirmation, retroImpact, type RetroImpact } from "./retro-impact";
 import { context, payrollOf } from "./service";
+import { initialDefaultRate } from "./store";
 import type { AppData, Job, Shift } from "./types";
 
 export interface RepeatPlan {
@@ -18,8 +19,19 @@ export interface RepeatPlan {
 const PENDING_ID = "__repeat__";
 
 /**
+ * Tatsächlicher Satz der Schicht. Nur ein Satz, der inzwischen unter dem Mindestlohn liegt
+ * (Jahreswechsel), wird durch einen höheren aktuellen Satz des Jobs ersetzt.
+ */
+function repeatRate(source: Shift, current: number, today: string): number {
+  if (typeof source.rate !== "number") return current;
+  const outdated = source.rate < initialDefaultRate(today) && source.date < today;
+  return outdated ? Math.max(source.rate, current) : source.rate;
+}
+
+/**
  * Letzte Arbeitsschicht (nie eine geplante) als neuer Eintrag für heute. Zeiten und Pause bleiben,
- * Einsatzort und Leistungsart wie bei „Letzten Eintrag übernehmen“, der Lohn gilt zum heutigen Tag.
+ * Einsatzort und Leistungsart wie bei „Letzten Eintrag übernehmen“. Lohnsatz und Überstunden-
+ * Zuschlag kommen von der wiederholten Schicht.
  */
 export function repeatPlan(data: AppData, today: string): RepeatPlan | null {
   const candidates = data.shifts
@@ -41,7 +53,12 @@ export function repeatPlan(data: AppData, today: string): RepeatPlan | null {
       date: today,
       start: source.start,
       end: source.end,
-      rate: job ? suggestedRate({ jobId: job.id }, data) : data.settings.defaultRate,
+      rate: repeatRate(
+        source,
+        job ? suggestedRate({ jobId: job.id }, data) : data.settings.defaultRate,
+        today,
+      ),
+      ...(source.overtime ? { overtime: true } : {}),
       ...(tasks.length ? { tasks } : {}),
       ...(source.jobId ? { jobId: source.jobId } : {}),
       createdAt: today,

@@ -50,7 +50,8 @@ import { ObjectPicker } from "./ObjectPicker";
 import { PauseChips } from "./PauseChips";
 import { TimeTemplateChips } from "./TimeTemplateChips";
 import { useSheetDrag } from "@/hooks/use-sheet-drag";
-import { formatDate, formatEuro, isoDate, shiftBreakdown } from "@/lib/minijob/calc";
+import { formatDate, formatEuro, isoDate, monthNames, shiftBreakdown } from "@/lib/minijob/calc";
+import { entryLimitWarning } from "@/lib/minijob/entry-limit-warning";
 import {
   extrasSummaryParts,
   formatExactRate,
@@ -64,6 +65,7 @@ import {
   continuationStart,
   endFromDuration,
   isTimeValue,
+  defaultBreakMinutes,
   pauseSuggestionFromHistory,
   repeatPayload,
   reseedTimeFields,
@@ -200,6 +202,8 @@ export function ShiftDialog({
   const [start, setStart] = useState("09:00");
   const [end, setEnd] = useState("17:00");
   const [breakMinutes, setBreakMinutes] = useState("30");
+  /** Vorbelegte Pause; solange sie unverändert ist, folgt sie einem Jobwechsel. */
+  const [breakSeed, setBreakSeed] = useState("30");
   const [rate, setRate] = useState(String(settings.defaultRate));
   // K1: Das Feld zeigt den Satz auf zwei Stellen formatiert. Gespeichert wird aber der exakte
   // Ausgangswert (rateSource), solange die Nutzerin den Text nicht selbst geändert hat (rateDirty).
@@ -403,7 +407,11 @@ export function ShiftDialog({
     setEndTouched(false);
     setStart(source?.start ?? (seedContinuation?.sameDay ? seedContinuation.start : "09:00"));
     setEnd(source?.end ?? (seedContinuation?.sameDay ? "" : "17:00"));
-    setBreakMinutes(String(source?.breakMinutes ?? 30));
+    const initialBreak = String(
+      source?.breakMinutes ?? defaultBreakMinutes(getData().shifts, seedJobId),
+    );
+    setBreakMinutes(initialBreak);
+    setBreakSeed(initialBreak);
     // K1: exakten Satz merken, nur die Anzeige formatieren (Setter direkt: stabile Referenzen).
     const initialRate = source
       ? source.rate
@@ -747,6 +755,14 @@ export function ShiftDialog({
     }
   }
 
+  // Gemeldete Fehler verschwinden, sobald die Eingabe stimmt – auch wenn ein anderes Feld
+  // (z. B. das Ende bei zu langer Pause) sie behoben hat.
+  const liveIssues = fieldIssues(validation);
+  const shownErrors = (["start", "end", "break"] as const).flatMap((field) => {
+    const issue = fieldError[field] ? liveIssues[field] : undefined;
+    return issue ? [issueText(issue)] : [];
+  });
+
   /**
    * A1: Vorschlag neu bestimmen, wenn Job, Datum oder Art wechseln. Felder, die die Nutzerin
    * selbst gesetzt hat, bleiben unberührt.
@@ -765,6 +781,13 @@ export function ShiftDialog({
     const patch = reseedTimeFields({ continuation: next, startTouched, endTouched });
     if (patch.start !== undefined) setStart(patch.start);
     if (patch.end !== undefined) setEnd(patch.end);
+  }
+
+  function reseedBreak(nextJobId: string) {
+    if (isEditing || breakMinutes !== breakSeed) return;
+    const next = String(defaultBreakMinutes(getData().shifts, nextJobId));
+    setBreakMinutes(next);
+    setBreakSeed(next);
   }
 
   /**
@@ -1151,6 +1174,16 @@ export function ShiftDialog({
     isWork && timesComplete && validation.errors.length === 0 && preview.total > 0
       ? ` · +${formatEuro(preview.total, locale)}`
       : "";
+  const limitCheckKey =
+    kind !== "krank" &&
+    preview.total > 0 &&
+    (!isWork || (timesComplete && validation.errors.length === 0))
+      ? JSON.stringify({ ...draft, id: resolvedShiftId ?? draft.id })
+      : "";
+  const limitWarning = useMemo(
+    () => (limitCheckKey ? entryLimitWarning(JSON.parse(limitCheckKey) as Shift, getData()) : null),
+    [limitCheckKey],
+  );
   const extrasSummary = extrasSummaryParts(
     {
       photos: photos.length,
@@ -1485,6 +1518,7 @@ export function ShiftDialog({
                         setJobId(j.id);
                         seedRate(suggestedRate({ jobId: j.id }, { jobs, settings }));
                         reseedTimes(j.id, entryDate, kind);
+                        reseedBreak(j.id);
                       }}
                       className={cn(
                         "inline-flex h-11 max-w-full items-center gap-2 rounded-full px-3.5 text-sm font-medium",
@@ -1720,11 +1754,9 @@ export function ShiftDialog({
                       )}
                     </div>
                   ) : null}
-                  {fieldError.start || fieldError.end || fieldError.break ? (
+                  {shownErrors.length > 0 ? (
                     <p className="mt-1.5 text-sm text-destructive" data-testid="entry-field-error">
-                      {[fieldError.start, fieldError.end, fieldError.break]
-                        .filter(Boolean)
-                        .join(" · ")}
+                      {shownErrors.join(" · ")}
                     </p>
                   ) : null}
                   {validation.infos.length > 0 ? (
@@ -2498,6 +2530,19 @@ export function ShiftDialog({
             data-draft-ignore
             className="grid shrink-0 gap-2 border-t px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
           >
+            {limitWarning ? (
+              <p
+                role="status"
+                data-testid="entry-limit-warning"
+                className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-900 dark:text-amber-200"
+              >
+                {t("entry.limitWarning", {
+                  month: monthNames()[Number(entryDate.slice(5, 7)) - 1] ?? "",
+                  total: formatEuro(limitWarning.total, locale),
+                  limit: formatEuro(limitWarning.limit, locale),
+                })}
+              </p>
+            ) : null}
             {/* B5: nur für neue Arbeitseinträge; Bearbeiten und Abwesenheiten behalten den
                 bisherigen Ablauf. */}
             {!isEditing && isWork ? (

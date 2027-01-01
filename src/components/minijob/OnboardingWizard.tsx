@@ -32,6 +32,7 @@ import { getActiveScope, newId, nextJobColor, saveJob, updateSettings } from "@/
 import {
   BUNDESLAENDER,
   COUNTRIES,
+  countryName,
   DEFAULT_SUPPLEMENTS,
   EMPTY_WEEK,
   WORK_MODE_LABEL,
@@ -121,6 +122,19 @@ export function OnboardingWizard({ settings, onDone }: Props) {
   const [location, setLocation] = useState("");
 
   const numericRate = Number(rate.replace(",", ".")) || 0;
+  // Pflicht nur, wo der Stundenlohn wirklich gilt (nicht selbstständig, nicht Monatsgehalt).
+  const rateMissing =
+    mode !== "selbststaendig" && !(mode === "fest" && payType === "monthly") && !(numericRate > 0);
+  const rateError = rateMissing ? (
+    <p
+      id="ob-rate-error"
+      role="alert"
+      data-testid="wizard-rate-error"
+      className="text-sm text-destructive"
+    >
+      {t("wiz.rate.errorPositive")}
+    </p>
+  ) : null;
   const plannedWeekly = useMemo(
     () =>
       weeklyPlanHours({
@@ -141,7 +155,7 @@ export function OnboardingWizard({ settings, onDone }: Props) {
     updateSettings({
       country,
       bundesland,
-      defaultRate: numericRate,
+      ...(numericRate > 0 ? { defaultRate: numericRate } : {}),
       supplements,
     });
   }
@@ -160,6 +174,7 @@ export function OnboardingWizard({ settings, onDone }: Props) {
       toast.error(t("wiz.cloud.required"));
       return;
     }
+    if (step === WIZARD_STEP_INDEX.rate && rateMissing) return;
     const next = Math.min(step + 1, STEPS.length - 1);
     persistProgress(next);
     setStep(next);
@@ -193,6 +208,10 @@ export function OnboardingWizard({ settings, onDone }: Props) {
   }
 
   function finish() {
+    if (rateMissing) {
+      setStep(WIZARD_STEP_INDEX.rate);
+      return;
+    }
     const name = jobName.trim();
     if (!name) {
       toast.error(t("job.errorName"));
@@ -202,7 +221,7 @@ export function OnboardingWizard({ settings, onDone }: Props) {
     updateSettings({
       country,
       bundesland,
-      defaultRate: numericRate,
+      ...(numericRate > 0 ? { defaultRate: numericRate } : {}),
       supplements,
       onboarded: true,
       wizardCompletedAt: Date.now(),
@@ -314,7 +333,12 @@ export function OnboardingWizard({ settings, onDone }: Props) {
           </div>
           {authStatus !== "signed_out" && session ? (
             <div className="mt-3 flex gap-2">
-              <Button type="button" variant="outline" className="min-h-11 flex-1" onClick={skipWizard}>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11 flex-1"
+                onClick={skipWizard}
+              >
                 {t("action.close")}
               </Button>
               <Button
@@ -362,7 +386,7 @@ export function OnboardingWizard({ settings, onDone }: Props) {
             ) : (
               <Card title={t("wiz.cloud.title")} hint={t("wiz.cloud.hint")}>
                 {authStatus === "loading" ? (
-                  <div aria-busy="true" aria-label="loading" className="space-y-2 py-2">
+                  <div aria-busy="true" aria-label={t("a11y.loading")} className="space-y-2 py-2">
                     <Skeleton className="h-10 w-full" />
                   </div>
                 ) : authStatus === "signed_in" ? (
@@ -420,7 +444,7 @@ export function OnboardingWizard({ settings, onDone }: Props) {
                 >
                   {COUNTRIES.map((c) => (
                     <option key={c.code} value={c.code}>
-                      {c.name}
+                      {countryName(c, locale)}
                     </option>
                   ))}
                 </select>
@@ -493,6 +517,8 @@ export function OnboardingWizard({ settings, onDone }: Props) {
                     <Label htmlFor="ob-rate">{t("wiz.rate.label")}</Label>
                     <Input
                       id="ob-rate"
+                      aria-invalid={rateMissing}
+                      aria-describedby={rateMissing ? "ob-rate-error" : undefined}
                       type="number"
                       inputMode="decimal"
                       step="0.01"
@@ -501,6 +527,7 @@ export function OnboardingWizard({ settings, onDone }: Props) {
                       value={rate}
                       onChange={(e) => setRate(e.target.value)}
                     />
+                    {rateError}
                     <FieldHelp>{t("wiz.help.rate")}</FieldHelp>
                   </div>
                 ) : (
@@ -528,6 +555,8 @@ export function OnboardingWizard({ settings, onDone }: Props) {
                   <Label htmlFor="ob-rate">{t("wiz.rate.label")}</Label>
                   <Input
                     id="ob-rate"
+                    aria-invalid={rateMissing}
+                    aria-describedby={rateMissing ? "ob-rate-error" : undefined}
                     type="number"
                     inputMode="decimal"
                     step="0.01"
@@ -536,6 +565,7 @@ export function OnboardingWizard({ settings, onDone }: Props) {
                     value={rate}
                     onChange={(e) => setRate(e.target.value)}
                   />
+                  {rateError}
                   <FieldHelp>{t("wiz.help.rate")}</FieldHelp>
                 </div>
                 <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
@@ -787,7 +817,8 @@ export function OnboardingWizard({ settings, onDone }: Props) {
               className="min-h-11 flex-1"
               onClick={goNext}
               disabled={
-                step === WIZARD_STEP_INDEX.cloud && cloudEnabled && authStatus === "loading"
+                (step === WIZARD_STEP_INDEX.cloud && cloudEnabled && authStatus === "loading") ||
+                (step === WIZARD_STEP_INDEX.rate && rateMissing)
               }
             >
               {t("action.next")} <ArrowRight className="size-4" />

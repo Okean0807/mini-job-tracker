@@ -253,7 +253,7 @@ function DocumentsPage() {
         <div
           className="mt-6 rounded-2xl border border-dashed p-8"
           aria-busy="true"
-          aria-label="loading"
+          aria-label={t("a11y.loading")}
         >
           <Skeleton className="mx-auto h-4 w-56" />
           <Skeleton className="mx-auto mt-3 h-4 w-40" />

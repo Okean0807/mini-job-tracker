@@ -14,6 +14,7 @@ import {
 import { isValidPin, withConsistentPinSettings } from "./pin";
 import { KNOWN_LEGAL_MONTHLY_LIMITS, minimumWageFor } from "./legal";
 import {
+  clearScopeLocalData,
   GUEST_SCOPE,
   ownerOfScope,
   persistScopePointer,
@@ -597,6 +598,34 @@ export function activateScope(scope: StorageScope): boolean {
     /* DOM nicht verfügbar */
   }
   return true;
+}
+
+/**
+ * Lokale Namensräume endgültig löschen und mit leerem Stand weitermachen (ohne Sync). Ein
+ * Konto-Namensraum bleibt aktiv, sonst folgt der Gast-Namensraum. Der Schlüssel wird entfernt,
+ * nicht leer überschrieben: andere Tabs desselben Kontos erkennen das als Löschung (Grabstein)
+ * und schicken ihren leeren Stand nicht in die Cloud.
+ */
+export function clearLocalScopes(scopes: readonly StorageScope[]): void {
+  const language = state.settings.language ?? detectLanguage();
+  for (const scope of scopes) {
+    clearScopeLocalData(scope);
+    lastWrittenRaw.delete(dataStorageKey(scope));
+  }
+  loaded = true;
+  scopeTombstone = false;
+  state = freshData(language);
+  setActiveScopeInternal(activeScope.kind === "user" ? activeScope : GUEST_SCOPE);
+  ensureStorageListener();
+  knownRaw = null;
+  baseSnapshot = state;
+  setPersistFailed(false);
+  emit(false);
+  try {
+    applyAppearance(state.settings);
+  } catch {
+    /* DOM nicht verfügbar */
+  }
 }
 
 /**

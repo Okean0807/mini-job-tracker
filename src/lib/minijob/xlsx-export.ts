@@ -5,11 +5,15 @@
  */
 import * as XLSX from "xlsx";
 
+import { APP_PRODUCER } from "@/lib/app-version";
+
 export type XlsxSheet = ReturnType<typeof XLSX.utils.json_to_sheet>;
 export type XlsxBook = ReturnType<typeof XLSX.utils.book_new>;
 
 export function createXlsxBook(): XlsxBook {
-  return XLSX.utils.book_new();
+  const book = XLSX.utils.book_new();
+  book.Props = { Author: "MiniJob Tracker", Comments: APP_PRODUCER };
+  return book;
 }
 
 export function createXlsxSheet(rows: Record<string, unknown>[]): XlsxSheet {

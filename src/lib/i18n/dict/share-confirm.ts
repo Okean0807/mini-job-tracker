@@ -6,7 +6,7 @@ export const shareConfirmDict: Bundle = {
     "local.section.discardTitle": "Alte lokale Daten löschen?",
     "local.import.demo.emptyTitle": "Mit leerem Konto starten?",
     "local.import.demo.emptyBody":
-      "Die im Testmodus auf diesem Gerät erfassten Daten werden nicht in dein Konto übernommen und danach nicht erneut angeboten.",
+      "Die im Lokalmodus auf diesem Gerät erfassten Daten werden nicht in dein Konto übernommen und danach nicht erneut angeboten.",
     "share.title": "Geteiltes Backup importieren?",
     "share.body": "Alle aktuellen Daten in der App werden durch den Inhalt der Datei ersetzt.",
     "share.import": "Importieren",
@@ -18,7 +18,7 @@ export const shareConfirmDict: Bundle = {
     "local.section.discardTitle": "Delete old local data?",
     "local.import.demo.emptyTitle": "Start with an empty account?",
     "local.import.demo.emptyBody":
-      "Data recorded in test mode on this device will not be imported into your account and will not be offered again.",
+      "Data recorded in local mode on this device will not be imported into your account and will not be offered again.",
     "share.title": "Import shared backup?",
     "share.body": "All current data in the app will be replaced with the contents of the file.",
     "share.import": "Import",
@@ -30,7 +30,7 @@ export const shareConfirmDict: Bundle = {
     "local.section.discardTitle": "Удалить старые локальные данные?",
     "local.import.demo.emptyTitle": "Начать с пустого аккаунта?",
     "local.import.demo.emptyBody":
-      "Данные, введённые в тестовом режиме на этом устройстве, не будут перенесены в аккаунт и больше не будут предлагаться.",
+      "Данные, введённые в локальном режиме на этом устройстве, не будут перенесены в аккаунт и больше не будут предлагаться.",
     "share.title": "Импортировать полученную копию?",
     "share.body": "Все текущие данные в приложении будут заменены содержимым файла.",
     "share.import": "Импортировать",
@@ -41,7 +41,7 @@ export const shareConfirmDict: Bundle = {
     "local.section.discardTitle": "Eski yerel veriler silinsin mi?",
     "local.import.demo.emptyTitle": "Boş hesapla başlansın mı?",
     "local.import.demo.emptyBody":
-      "Bu cihazda test modunda girilen veriler hesabına aktarılmaz ve bir daha önerilmez.",
+      "Bu cihazda yerel modda girilen veriler hesabına aktarılmaz ve bir daha önerilmez.",
     "share.title": "Paylaşılan yedek içe aktarılsın mı?",
     "share.body": "Uygulamadaki tüm mevcut veriler dosyanın içeriğiyle değiştirilir.",
     "share.import": "İçe aktar",
@@ -53,7 +53,7 @@ export const shareConfirmDict: Bundle = {
     "local.section.discardTitle": "Usunąć stare dane lokalne?",
     "local.import.demo.emptyTitle": "Zacząć z pustym kontem?",
     "local.import.demo.emptyBody":
-      "Dane wprowadzone w trybie testowym na tym urządzeniu nie zostaną przeniesione na konto i nie będą ponownie proponowane.",
+      "Dane wprowadzone w trybie lokalnym na tym urządzeniu nie zostaną przeniesione na konto i nie będą ponownie proponowane.",
     "share.title": "Zaimportować udostępnioną kopię?",
     "share.body": "Wszystkie obecne dane w aplikacji zostaną zastąpione zawartością pliku.",
     "share.import": "Importuj",

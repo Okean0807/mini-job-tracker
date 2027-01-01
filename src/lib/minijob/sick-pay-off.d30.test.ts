@@ -17,7 +17,7 @@ vi.mock("xlsx", () => ({
 }));
 vi.mock("jspdf", () => ({
   jsPDF: vi.fn(function (this: unknown) {
-    return { setFontSize: vi.fn(), text: vi.fn(), output };
+    return { setProperties: vi.fn(), setFontSize: vi.fn(), text: vi.fn(), output };
   }),
 }));
 vi.mock("jspdf-autotable", () => ({ default: autoTableMock }));

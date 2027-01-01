@@ -24,6 +24,7 @@ vi.mock("xlsx", () => ({
 vi.mock("jspdf", () => ({
   jsPDF: vi.fn(function (this: unknown) {
     return {
+      setProperties: vi.fn(),
       setFontSize: vi.fn(),
       text: vi.fn(),
       save: vi.fn(),

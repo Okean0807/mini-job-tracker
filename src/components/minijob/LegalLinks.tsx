@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
+import { useT } from "@/lib/i18n";
 import { LEGAL_LINKS, type LegalHref } from "@/lib/minijob/legal-links";
 
 /**
@@ -21,6 +22,7 @@ export function LegalLinks({
   /** `list`: one link per row with a comfortable touch target (settings section). */
   variant?: "inline" | "list";
 }) {
+  const { t } = useT();
   const links = only ? LEGAL_LINKS.filter((link) => only.includes(link.href)) : LEGAL_LINKS;
   const layout =
     variant === "list"
@@ -33,7 +35,7 @@ export function LegalLinks({
   return (
     <nav
       className={`${layout} ${className}`.trim()}
-      aria-label="Rechtliche Informationen"
+      aria-label={t("legal.info")}
       data-testid="legal-links"
     >
       {links.map((link) =>
@@ -45,11 +47,11 @@ export function LegalLinks({
             target="_blank"
             rel="noopener noreferrer"
           >
-            {link.label}
+            {t(`legal.link.${link.href.slice(1)}`)}
           </a>
         ) : (
           <Link key={link.href} className={linkClass} to={link.href}>
-            {link.label}
+            {t(`legal.link.${link.href.slice(1)}`)}
           </Link>
         ),
       )}

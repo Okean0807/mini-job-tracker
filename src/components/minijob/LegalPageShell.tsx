@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n";
 
 /**
  * Shared frame of the public legal pages: a visible back button at the top. It steps back in
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button";
  * screen when the page was opened directly, e.g. in a new tab.
  */
 export function LegalPageShell({ children }: { children: ReactNode }) {
+  const { t } = useT();
   const router = useRouter();
   const navigate = useNavigate();
   const canGoBack = useCanGoBack();
@@ -23,7 +25,7 @@ export function LegalPageShell({ children }: { children: ReactNode }) {
         onClick={() => (canGoBack ? router.history.back() : void navigate({ to: "/" }))}
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        Zurück
+        {t("action.back")}
       </Button>
       {children}
     </main>

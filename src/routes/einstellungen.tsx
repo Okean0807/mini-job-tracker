@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { APP_VERSION } from "@/lib/app-version";
 import { useAuthSession } from "@/hooks/use-auth-session";
 import { isCloudEnabled } from "@/lib/minijob/feature-flags";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,6 +28,7 @@ import { LegalLinks } from "@/components/minijob/LegalLinks";
 import { signInWithOAuthProvider } from "@/lib/minijob/oauth-sign-in";
 import { deleteMyAccount } from "@/lib/minijob/account-delete";
 import { markOAuthPending } from "@/lib/minijob/storage-scope";
+import { ClearLocalData } from "@/components/minijob/ClearLocalData";
 import { LocalDataImportSection } from "@/components/minijob/LocalDataImport";
 import { BackupHistory } from "@/components/minijob/BackupHistory";
 import { DesignStylePicker } from "@/components/minijob/DesignStylePicker";
@@ -53,6 +55,7 @@ import {
 import { downloadText, shiftsToCsv } from "@/lib/minijob/csv";
 import { exportXlsx, sickExportFields } from "@/lib/minijob/export";
 import { holidaysFor } from "@/lib/minijob/holidays";
+import { jsonBackupText } from "@/lib/minijob/json-backup-export";
 import { importJsonBackupWithToast } from "@/lib/minijob/json-import-toast";
 import {
   getLastBackupAt,
@@ -89,6 +92,7 @@ import { UI_MODES, isPreviewPending, previewVisibility, type Feature } from "@/l
 import {
   BUNDESLAENDER,
   COUNTRIES,
+  countryName,
   type NotificationSettings,
   type TextSize,
   type TouchSize,
@@ -117,7 +121,7 @@ export const Route = createFileRoute("/einstellungen")({
 
 function SettingsPage() {
   const { settings, shifts, jobs } = useAppData();
-  const { t } = useT();
+  const { t, locale } = useT();
   // Stundengrenze je Minijob nach eigenem Satz; ohne Minijob nur Orientierung am Standardsatz.
   const perJobHours = minijobHoursLimits(jobs, settings);
   const [pinSetupOpen, setPinSetupOpen] = useState(false);
@@ -184,8 +188,8 @@ function SettingsPage() {
               value={settings.defaultRate}
               step="0.01"
               onCommit={(v) => updateSettings({ defaultRate: v })}
+              note={(v) => <DefaultRateMinimumNote rate={v} />}
             />
-            <DefaultRateMinimumNote rate={settings.defaultRate} />
             {settings.limitAuto ? (
               <div className="rounded-xl border bg-muted/40 p-3">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
@@ -321,7 +325,7 @@ function SettingsPage() {
               >
                 {COUNTRIES.map((c) => (
                   <option key={c.code} value={c.code}>
-                    {c.name}
+                    {countryName(c, locale)}
                   </option>
                 ))}
               </select>
@@ -543,6 +547,8 @@ function SettingsPage() {
           <DataMigration shiftCount={shifts.length} />
 
           <LocalBackup shiftCount={shifts.length} />
+
+          <ClearLocalData />
 
           <PrivacyLocation granted={settings.geoConsent?.granted === true} />
 
@@ -827,14 +833,14 @@ function SettingsPage() {
       </Tabs>
 
       <div className="mb-6 mt-6" id="rechtliches">
-        <Section title="Rechtliches">
+        <Section title={t("legal.title")}>
           <LegalLinks variant="list" />
         </Section>
       </div>
 
       <p className="pb-4 text-center text-xs text-muted-foreground" data-testid="app-version">
         MiniJob Tracker · v
-        {typeof __APP_VERSION__ === "string" && __APP_VERSION__ ? __APP_VERSION__ : "2.0.0"}
+        {APP_VERSION}
       </p>
     </main>
   );
@@ -979,15 +985,19 @@ function NumberField({
   value,
   step,
   onCommit,
+  note,
 }: {
   id: string;
   label: string;
   value: number;
   step: string;
   onCommit: (value: number) => void;
+  /** Hinweis zum gerade eingetippten Wert (verschwindet sofort nach der Korrektur). */
+  note?: (value: number) => React.ReactNode;
 }) {
   const [text, setText] = useState(String(value));
   useEffect(() => setText(String(value)), [value]);
+  const current = Number(text.replace(",", ".")) || 0;
   return (
     <div className="grid gap-2">
       <Label htmlFor={id}>{label}</Label>
@@ -999,15 +1009,16 @@ function NumberField({
         inputMode="decimal"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        onBlur={() => onCommit(Number(text.replace(",", ".")) || 0)}
+        onBlur={() => onCommit(current)}
       />
+      {note?.(current)}
     </div>
   );
 }
 
 /** Lokale JSON-Sicherung herunterladen (gemeinsam für Backup-Bereich und Datenhinweis). */
 function downloadLocalBackup(t: (key: string) => string) {
-  const blob = new Blob([JSON.stringify(getData(), null, 2)], { type: "application/json" });
+  const blob = new Blob([jsonBackupText(getData())], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -1101,7 +1112,7 @@ export function SyncStatusRow({
   busy: boolean;
   setBusy: (value: boolean) => void;
 }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const sync = useSyncState();
 
   // UI failsafe: never leave "Wird synchronisiert …" past timeout even if cloud Promise.race fails.
@@ -1159,7 +1170,7 @@ export function SyncStatusRow({
         <p className="text-xs font-medium">{t("set.account.cloud.sync.status")}</p>
         <span className="text-[11px] text-muted-foreground">
           {sync.lastSyncedAt
-            ? new Date(sync.lastSyncedAt).toLocaleString()
+            ? new Date(sync.lastSyncedAt).toLocaleString(locale)
             : t("set.account.cloud.sync.never")}
         </span>
       </div>
@@ -1209,7 +1220,7 @@ function CloudSync({
   autoBackup: boolean;
   localDemoMode?: boolean;
 }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const { status: authStatus, session } = useAuthSession();
   const [busy, setBusy] = useState(false);
   const sync = useSyncState();
@@ -1254,7 +1265,7 @@ function CloudSync({
   if (authStatus === "loading") {
     return (
       <Section title={t("set.account.signIn.title")}>
-        <div aria-busy="true" aria-label="loading" className="space-y-2">
+        <div aria-busy="true" aria-label={t("a11y.loading")} className="space-y-2">
           <Skeleton className="h-10 w-full" />
         </div>
       </Section>
@@ -1297,7 +1308,7 @@ function CloudSync({
             <br />
             <span className="font-medium">
               {lastBackupAt
-                ? new Date(lastBackupAt).toLocaleString()
+                ? new Date(lastBackupAt).toLocaleString(locale)
                 : t("set.account.cloud.notYet")}
             </span>
           </div>

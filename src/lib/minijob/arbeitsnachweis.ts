@@ -1,6 +1,8 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
+import { APP_PRODUCER } from "@/lib/app-version";
+
 import { td, DOCUMENT_LOCALE } from "./document-i18n";
 
 import { formatHours, monthNames, shiftHours, sumHours } from "./calc";
@@ -315,6 +317,7 @@ export function arbeitsnachweisLabels() {
 /** DATEV-inspirierter Arbeitsnachweis: A4 hoch, Schwarz-Weiß, druckfertig. */
 export function exportArbeitsnachweisPdf(shifts: Shift[], ctx: ArbeitsnachweisContext) {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  doc.setProperties({ creator: APP_PRODUCER });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 12;

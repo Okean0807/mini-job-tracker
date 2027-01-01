@@ -23,6 +23,8 @@ import { designStyleDict } from "./dict/design-style";
 import { shareConfirmDict } from "./dict/share-confirm";
 import { screensDict } from "./dict/screens";
 import { shellDict } from "./dict/shell";
+import { cloudE2eDict } from "./dict/cloud-e2e";
+import { v201Dict } from "./dict/v201";
 import { jobsDict } from "./dict/jobs";
 import { localDataDict } from "./dict/local-data";
 import { objectsDict } from "./dict/objects";
@@ -57,6 +59,8 @@ const merged = mergeBundles([
   v1LegalDict,
   cloudHistoryDict,
   shareConfirmDict,
+  cloudE2eDict,
+  v201Dict,
   designStyleDict,
   shellDict,
   screensDict,
@@ -81,7 +85,6 @@ const SAME_AS_DE: Record<"ru" | "tr" | "pl", Record<string, string>> = {
     "a11y.size.m": "tr: „Normal“ gleich geschrieben",
     "a11y.touch.normal": "tr: „Normal“ gleich geschrieben",
     "label.phone": "tr: „Telefon“ gleich geschrieben",
-    "legalForecast.statusLabel": "tr: „Status“ gleich geschrieben",
     "employment.minijob": "Fachbegriff Minijob",
     "dash.layout.compact": "tr: „Kompakt“ als Lehnwort üblich",
     "design.style.title": "tr: „Stil“ gleich geschrieben",

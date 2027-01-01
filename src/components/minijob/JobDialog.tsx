@@ -20,7 +20,10 @@ import { weeklyPlanHours } from "@/lib/minijob/schedule";
 import { resolvePayType } from "@/lib/minijob/work-mode";
 import { employmentTypeOf } from "@/lib/minijob/legal/employment";
 import { parseRateInput } from "@/lib/minijob/rate";
-import { INDUSTRY_MINIMUM_WAGE_SECTORS, industryMinimumWageFor } from "@/lib/minijob/industry-minimum-wage";
+import {
+  INDUSTRY_MINIMUM_WAGE_SECTORS,
+  industryMinimumWageFor,
+} from "@/lib/minijob/industry-minimum-wage";
 import { deleteJob, newId, nextJobColor, saveJob } from "@/lib/minijob/store";
 import {
   DEFAULT_SUPPLEMENTS,
@@ -48,6 +51,8 @@ const WORK_MODES: WorkMode[] = ["flex", "fest", "selbststaendig"];
 export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogProps) {
   const { t, locale } = useT();
   const [name, setName] = useState("");
+  const [fieldError, setFieldError] = useState<"name" | "employment" | null>(null);
+  const [tab, setTab] = useState("basis");
   const [color, setColor] = useState(JOB_COLORS[0]!);
   const [rate, setRate] = useState(String(defaultRate));
   const [mode, setMode] = useState<WorkMode>("flex");
@@ -75,6 +80,8 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
 
   useEffect(() => {
     if (!open) return;
+    setFieldError(null);
+    setTab("basis");
     setName(job?.name ?? "");
     setColor(job?.color ?? nextJobColor());
     setRate(typeof job?.rate === "number" ? String(job.rate) : job ? "" : String(defaultRate));
@@ -134,9 +141,15 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
       setEmploymentType(stored && stored !== "selbststaendig" ? stored : "");
     }
     setMode(m);
+    clearError("employment");
+  }
+
+  function clearError(field: "name" | "employment") {
+    setFieldError((current) => (current === field ? null : current));
   }
 
   function changeEmploymentType(value: EmploymentType | "") {
+    if (value) clearError("employment");
     if (value === "selbststaendig") {
       changeMode("selbststaendig");
       return;
@@ -144,9 +157,14 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
     setEmploymentType(value);
   }
 
+  function showError(field: "name" | "employment") {
+    setFieldError(field);
+    setTab("basis");
+  }
+
   function save() {
     if (!name.trim()) {
-      toast.error(t("job.errorName"));
+      showError("name");
       return;
     }
     // Ohne gewählte Beschäftigungsart darf nur ein unveränderter Altbestand
@@ -154,7 +172,7 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
     // Blockiert: neuer Job, Entfernen einer gespeicherten Art, Moduswechsel
     // (sonst würde der Altbestands-Fallback den rechtlichen Status still ändern).
     if (!employmentType && (!job || job.employmentType || job.mode !== mode)) {
-      toast.error(t("job.errorEmploymentType"));
+      showError("employment");
       return;
     }
     const next: Job = {
@@ -238,7 +256,7 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
           <DialogTitle>{job ? t("job.editTitle") : t("job.newTitle")}</DialogTitle>
         </DialogHeader>
 
-        <Tabs defaultValue="basis">
+        <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="h-auto w-full flex-wrap justify-stretch gap-1">
             <TabsTrigger value="basis" className="min-w-0 flex-auto whitespace-normal px-2">
               {t("job.tabBasis")}
@@ -257,7 +275,26 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
           <TabsContent value="basis" className="mt-4 space-y-4">
             <div className="grid gap-2">
               <Label htmlFor="job-name">{t("label.name")}</Label>
-              <Input id="job-name" value={name} onChange={(e) => setName(e.target.value)} />
+              <Input
+                id="job-name"
+                value={name}
+                aria-invalid={fieldError === "name"}
+                aria-describedby={fieldError === "name" ? "job-name-error" : undefined}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (e.target.value.trim()) clearError("name");
+                }}
+              />
+              {fieldError === "name" ? (
+                <p
+                  id="job-name-error"
+                  role="alert"
+                  data-testid="job-name-error"
+                  className="text-sm text-destructive"
+                >
+                  {t("job.errorName")}
+                </p>
+              ) : null}
             </div>
 
             <div className="grid gap-2">
@@ -318,6 +355,15 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
                   </option>
                 ))}
               </select>
+              {fieldError === "employment" ? (
+                <p
+                  role="alert"
+                  data-testid="job-employment-error"
+                  className="text-sm text-destructive"
+                >
+                  {t("job.errorEmploymentType")}
+                </p>
+              ) : null}
               {mode === "selbststaendig" ? (
                 <p className="text-xs text-muted-foreground">{t("job.employmentTypeSelfHint")}</p>
               ) : employmentType === "" ? (
@@ -346,7 +392,9 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
                 >
                   <option value="">{t("job.industryNone")}</option>
                   {INDUSTRY_MINIMUM_WAGE_SECTORS.map((sector) => (
-                    <option key={sector.id} value={sector.id}>{sector.label}</option>
+                    <option key={sector.id} value={sector.id}>
+                      {sector.label}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -359,23 +407,46 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
                     onChange={(e) => setIndustryGroupId(e.target.value)}
                   >
                     <option value="">{t("job.industryNone")}</option>
-                    {(INDUSTRY_MINIMUM_WAGE_SECTORS.find((s) => s.id === industrySectorId)?.groups ?? []).map((group) => (
-                      <option key={group.id} value={group.id}>{group.label}{group.description ? ` — ${group.description}` : ""}</option>
+                    {(
+                      INDUSTRY_MINIMUM_WAGE_SECTORS.find((s) => s.id === industrySectorId)
+                        ?.groups ?? []
+                    ).map((group) => (
+                      <option key={group.id} value={group.id}>
+                        {group.label}
+                        {group.description ? ` — ${group.description}` : ""}
+                      </option>
                     ))}
                   </select>
                 </label>
               ) : null}
-              {industrySectorId && industryGroupId ? (() => {
-                const floor = industryMinimumWageFor(new Date(), industrySectorId, industryGroupId);
-                const entered = parseRateInput(rate);
-                if (floor == null) return null;
-                return (
-                  <div className={cn("text-xs", entered != null && entered + 0.0001 < floor ? "text-destructive" : "text-muted-foreground")}>
-                    {t("job.industryFloor", { rate: `${floor.toFixed(2).replace(".", ",")} €` })}
-                    {entered != null && entered + 0.0001 < floor ? ` ${t("job.industryWarning")}` : ""}
-                  </div>
-                );
-              })() : null}
+              {industrySectorId && industryGroupId
+                ? (() => {
+                    const floor = industryMinimumWageFor(
+                      new Date(),
+                      industrySectorId,
+                      industryGroupId,
+                    );
+                    const entered = parseRateInput(rate);
+                    if (floor == null) return null;
+                    return (
+                      <div
+                        className={cn(
+                          "text-xs",
+                          entered != null && entered + 0.0001 < floor
+                            ? "text-destructive"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        {t("job.industryFloor", {
+                          rate: `${floor.toFixed(2).replace(".", ",")} €`,
+                        })}
+                        {entered != null && entered + 0.0001 < floor
+                          ? ` ${t("job.industryWarning")}`
+                          : ""}
+                      </div>
+                    );
+                  })()
+                : null}
             </div>
 
             {mode === "fest" ? (
@@ -438,7 +509,9 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
                       <Switch
                         checked={day.active}
                         onCheckedChange={(checked) => {
-                          const next = week.map((d, i) => (i === idx ? { ...d, active: checked } : d));
+                          const next = week.map((d, i) =>
+                            i === idx ? { ...d, active: checked } : d,
+                          );
                           setWeek(next);
                           if (!weeklyTargetTouched) {
                             setWeeklyTarget(
@@ -723,14 +796,20 @@ export function SupplementRow({
             <button
               type="button"
               onClick={() => onChange({ ...value, mode: "prozent" })}
-              className={cn("px-2 py-1.5", value.mode === "prozent" && "bg-primary text-primary-foreground")}
+              className={cn(
+                "px-2 py-1.5",
+                value.mode === "prozent" && "bg-primary text-primary-foreground",
+              )}
             >
               {t("job.percent")}
             </button>
             <button
               type="button"
               onClick={() => onChange({ ...value, mode: "fest" })}
-              className={cn("px-2 py-1.5", value.mode === "fest" && "bg-primary text-primary-foreground")}
+              className={cn(
+                "px-2 py-1.5",
+                value.mode === "fest" && "bg-primary text-primary-foreground",
+              )}
             >
               {t("job.perHourShort")}
             </button>

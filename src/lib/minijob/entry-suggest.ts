@@ -242,6 +242,22 @@ export function lastJobEntry(
   return best?.shift ?? null;
 }
 
+/** Pause ohne jede Historie. */
+export const DEFAULT_BREAK_MINUTES = 30;
+
+/** Zuletzt genutzte Pause: letzter Eintrag dieses Jobs, sonst der letzte Eintrag überhaupt. */
+export function defaultBreakMinutes(shifts: readonly Shift[], jobId?: string): number {
+  const own = lastJobEntry(shifts, jobId !== undefined ? { jobId } : {});
+  if (own) return Math.max(0, own.breakMinutes || 0);
+  const jobIds = new Set(shifts.map((s) => s.jobId));
+  let latest: Shift | null = null;
+  for (const id of jobIds) {
+    const entry = lastJobEntry(shifts, id !== undefined ? { jobId: id } : {});
+    if (entry && (!latest || absoluteRange(entry).to > absoluteRange(latest).to)) latest = entry;
+  }
+  return latest ? Math.max(0, latest.breakMinutes || 0) : DEFAULT_BREAK_MINUTES;
+}
+
 /**
  * Nicht-zeitliche Werte des letzten Eintrags. **Ohne** `rate`, `note`, `photos`, `gps`,
  * `overtime`, `sickCaseId`, `id` und `date`: Lohn gilt stichtagsbezogen (`suggestedRate`),

@@ -93,7 +93,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
-vi.mock("./notify", () => ({ markBackup: vi.fn() }));
+vi.mock("./notify", () => ({ markBackup: vi.fn(), clearNotifyFlags: vi.fn() }));
 
 /* ---------- Hilfen ---------- */
 
@@ -1397,6 +1397,68 @@ describe("INITIAL_SESSION null: Epoch-Bump", () => {
     const aMeta = JSON.parse(window.localStorage.getItem(metaKeyOf(A)) ?? "{}");
     expect(aMeta.lastSyncedAt ?? null).toBeNull();
     expect(cloud.getSyncState().status).not.toBe("synced");
+  });
+});
+
+describe("Alle lokalen Daten löschen (T-61)", () => {
+  const appKeys = () => Object.keys(window.localStorage).filter((k) => k.startsWith("minijob-"));
+
+  it("ohne Konto: Schichten, Jobs, Einstellungen, Entwürfe und Altdaten weg, App im Erststart", async () => {
+    window.localStorage.setItem("minijob-tracker-v1", JSON.stringify(payloadWith(["legacy-1"])));
+    const { store, cloud } = await boot();
+    cloud.enterTestModeScope();
+    store.updateSettings({ onboarded: true, wizardCompletedAt: 1, localDemoMode: true });
+    store.saveShift(shift("d-1"));
+    window.localStorage.setItem("minijob-entry-draft-v1:demo", "{}");
+    window.localStorage.setItem("fremd", "bleibt");
+
+    (await import("./clear-local-data")).clearAllLocalData();
+
+    expect(store.getData().shifts).toEqual([]);
+    expect(store.getData().jobs).toEqual([]);
+    expect(store.getData().settings.onboarded).toBe(false);
+    expect(store.getActiveScope().kind).toBe("guest");
+    expect(appKeys().filter((k) => k.endsWith(":demo"))).toEqual([]);
+    expect(window.localStorage.getItem("minijob-tracker-v1")).toBeNull();
+    expect(JSON.stringify({ ...window.localStorage })).not.toMatch(/d-1|legacy-1/);
+    expect(window.localStorage.getItem("fremd")).toBe("bleibt");
+    window.localStorage.removeItem("fremd");
+
+    const again = await boot();
+    expect(again.store.getData().shifts).toEqual([]);
+  });
+
+  it("angemeldet: Cloud-Kopie bleibt unverändert, kein Schreibversuch, fremdes Konto bleibt", async () => {
+    window.localStorage.setItem(`minijob-tracker-v1:u:${B}`, JSON.stringify(payloadWith(["b-1"])));
+    session = { user: { id: A } };
+    const { store, cloud } = await boot();
+    store.saveJob(payloadWith([]).jobs[0]!);
+    store.saveShift(shift("a-1"));
+    await vi.advanceTimersByTimeAsync(5000);
+    await settle();
+    expect(upsertsContaining("a-1").length).toBeGreaterThan(0);
+    const cloudCopy = JSON.stringify(backups.get(A));
+    store.saveShift(shift("a-2")); // Abgleich ist noch ausstehend
+    const attempts = upsertAttempts;
+
+    (await import("./clear-local-data")).clearAllLocalData();
+    await vi.advanceTimersByTimeAsync(60_000);
+    await settle();
+
+    expect(upsertAttempts).toBe(attempts);
+    expect(JSON.stringify(backups.get(A))).toBe(cloudCopy);
+    expect(store.getData().shifts).toEqual([]);
+    expect(store.getActiveScopeOwner()).toBe(A);
+    expect(cloud.getSyncState().lastSyncedAt).toBeNull();
+    expect(window.localStorage.getItem(`minijob-tracker-v1:u:${A}`)).toBeNull();
+    expect(window.localStorage.getItem(`minijob-tracker-v1:u:${B}`)).toContain("b-1");
+
+    // Auch die erste Eingabe danach (Assistent) überschreibt die Cloud-Kopie nicht.
+    store.updateSettings({ language: "en" });
+    await vi.advanceTimersByTimeAsync(60_000);
+    await settle();
+    expect(upserts.at(-1)?.payload.shifts.map((s) => s.id)).toEqual(["a-1"]);
+    expect(JSON.stringify(backups.get(A))).toBe(cloudCopy);
   });
 });
 

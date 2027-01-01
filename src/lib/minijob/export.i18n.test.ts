@@ -19,7 +19,7 @@ const {
   const text = vi.fn();
   const setFontSize = vi.fn();
   const jsPdfCtor = vi.fn(function (this: unknown) {
-    return { setFontSize, text, save: vi.fn(), output };
+    return { setProperties: vi.fn(), setFontSize, text, save: vi.fn(), output };
   });
   const autoTableMock = vi.fn();
   return {

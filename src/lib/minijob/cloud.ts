@@ -84,6 +84,7 @@ import {
   replaceAll,
   seedDeviceLock,
   updateSettings,
+  clearLocalScopes,
 } from "./store";
 import { clearOnboardingDraft, handoffOnboardingDraft } from "./onboarding-draft";
 import {
@@ -2313,6 +2314,30 @@ function switchLocalScope(scope: StorageScope): void {
     vaultUnlocked: false,
     vaultId: meta.vaultId ?? null,
     pendingPlaintextMigration: false,
+  });
+}
+
+/**
+ * Lokale Namensräume löschen, ohne die Cloud zu berühren. Laufende Abgleiche werden abgebrochen,
+ * Schlüssel und Sync-Metadaten verworfen: das Gerät steht danach da wie neu angemeldet. Ohne
+ * erneute Einwilligung und Entsperren wird nichts übertragen, der leere Stand kann die
+ * Cloud-Kopie also nicht überschreiben.
+ */
+export function wipeLocalScopes(scopes: readonly StorageScope[]): void {
+  scopeEpoch += 1;
+  pendingWrite = null;
+  clearVaultMemoryAndKeyStore();
+  cancelPendingSync();
+  clearLocalScopes(scopes);
+  loadMetaForActiveScope();
+  saveMeta({ userId: getActiveScopeOwner() });
+  setState({
+    status: "idle",
+    pending: false,
+    message: null,
+    lastSyncedAt: null,
+    consentStatus: effectiveConsentStatus(),
+    vaultId: null,
   });
 }
 
