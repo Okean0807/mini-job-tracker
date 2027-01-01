@@ -41,14 +41,19 @@ describe("onboarding draft storage", () => {
   });
 
   it("round-trips save → load across a simulated OAuth remount", () => {
-    saveOnboardingDraft({ step: WIZARD_STEP_INDEX.cloud, mode: "selbststaendig" });
+    saveOnboardingDraft({ step: WIZARD_STEP_INDEX.cloud, mode: "fest" });
     // Draft is stored per storage scope (P0 isolation), not under the global key.
     expect(window.localStorage.getItem(onboardingDraftStorageKey())).toBeTruthy();
     expect(window.localStorage.getItem(ONBOARDING_DRAFT_KEY)).toBeNull();
     expect(loadOnboardingDraft(STEPS)).toEqual({
       step: WIZARD_STEP_INDEX.cloud,
-      mode: "selbststaendig",
+      mode: "fest",
     });
+  });
+
+  it("alter Entwurf mit „selbststaendig“ wird als „flex“ fortgesetzt", () => {
+    saveOnboardingDraft({ step: WIZARD_STEP_INDEX.rate, mode: "selbststaendig" });
+    expect(loadOnboardingDraft(STEPS)).toEqual({ step: WIZARD_STEP_INDEX.rate, mode: "flex" });
   });
 
   it("clearOnboardingDraft removes the key", () => {

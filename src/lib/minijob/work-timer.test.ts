@@ -118,7 +118,8 @@ describe("islandStatus", () => {
     consentStatus: "granted",
     vaultUnlocked: false,
     vaultId: null,
-  } as Pick<SyncState, "status" | "signedIn" | "consentStatus" | "vaultUnlocked" | "vaultId">;
+    cloudVault: "unknown",
+  } as Parameters<typeof islandStatus>[0];
   it.each([
     [{}, true, "local"],
     [{ signedIn: false, vaultUnlocked: true }, true, "local"],
@@ -131,6 +132,9 @@ describe("islandStatus", () => {
     [{ status: "syncing" }, true, "syncing"],
     [{ status: "locked", vaultId: "v" }, true, "locked"],
     [{ vaultId: "v" }, true, "locked"],
+    [{ status: "locked", cloudVault: "encrypted" }, true, "locked"],
+    [{ status: "locked", cloudVault: "none" }, true, "setup"],
+    [{ vaultId: "v", cloudVault: "none" }, true, "setup"],
   ] as const)("%j, Cloud=%s -> %s", (patch, cloud, expected) => {
     expect(islandStatus({ ...base, ...patch }, cloud)).toBe(expected);
   });

@@ -1,4 +1,4 @@
-import type { Job, ResolvedEmploymentType, Shift } from "../types";
+import type { EmploymentType, Job, ResolvedEmploymentType, Shift } from "../types";
 
 /**
  * Liefert die rechtliche Beschäftigungsart eines Jobs – einzige Quelle der
@@ -21,6 +21,15 @@ export function employmentTypeOf(job: Job | undefined): ResolvedEmploymentType {
   if (job.mode === "selbststaendig") return "selbststaendig";
   if (job.mode === "fest") return "unknown";
   return "minijob";
+}
+
+/**
+ * Arbeitsmodell „selbststaendig“ (bis v2.0.1) → „flex“. Die Beschäftigungsart wird dabei
+ * festgeschrieben: sonst zählten diese Einnahmen plötzlich zur Minijob-Grenze.
+ */
+export function migrateLegacyWorkMode(job: Job): Job {
+  if (job.mode !== "selbststaendig") return job;
+  return { ...job, mode: "flex", employmentType: employmentTypeOf(job) as EmploymentType };
 }
 
 /** Altbestand ohne bestätigte Beschäftigungsart (Hinweis „Beschäftigungsart wählen“). */

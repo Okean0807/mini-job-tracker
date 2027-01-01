@@ -1,6 +1,6 @@
 # Datenschutzerklärung – MiniJob Tracker
 
-**Stand: 01.01.2027 (Version 2.0.1)**
+**Stand: 01.01.2027 (Version 2.0.2)**
 
 Der Schutz Ihrer personenbezogenen Daten ist uns wichtig. Nachfolgend informieren wir Sie darüber, welche Daten bei der Nutzung der Web-App **„MiniJob Tracker“** verarbeitet werden.
 
@@ -21,7 +21,7 @@ Ein Datenschutzbeauftragter ist nicht benannt, da die gesetzlichen Voraussetzung
 
 ## 2. Überblick über die Datenverarbeitung
 
-Die App **MiniJob Tracker** speichert Ihre Arbeits- und Verdienstdaten standardmäßig lokal auf Ihrem Gerät. In Version 2.0.1 können Sie zusätzlich optional ein Benutzerkonto (Anmeldung per Google über Supabase Auth) und eine Ende-zu-Ende-verschlüsselte Cloud-Synchronisierung aktivieren.
+Die App **MiniJob Tracker** speichert Ihre Arbeits- und Verdienstdaten standardmäßig lokal auf Ihrem Gerät. In Version 2.0.2 können Sie zusätzlich optional ein Benutzerkonto (Anmeldung per Google über Supabase Auth) und eine Ende-zu-Ende-verschlüsselte Cloud-Synchronisierung aktivieren.
 
 Eine Datenübermittlung an externe Server findet nur technisch bedingt beim Abruf der App (Hosting/Server-Protokolle), bei optional aktivierter Konto- und Cloud-Funktion (nach ausdrücklicher Einwilligung) sowie dann statt, wenn Sie die optionale Adressabfrage aus dem Standort ausdrücklich aktivieren.
 
@@ -49,7 +49,7 @@ Die lokalen Daten verbleiben auf Ihrem Gerät, bis Sie sie in der App löschen o
 
 ## 4. Krankheitstage (Angaben mit Gesundheitsbezug) und Art. 9 DSGVO
 
-Wenn Sie Abwesenheiten der Art „krank“ eintragen, erfassen Sie Angaben mit Gesundheitsbezug (Datum sowie Anzahl der Krankheitstage bzw. Abwesenheitsstunden). Eine Berechnung oder Schätzung von Entgeltfortzahlung in Euro findet in Version 2.0.1 nicht statt.
+Wenn Sie Abwesenheiten der Art „krank“ eintragen, erfassen Sie Angaben mit Gesundheitsbezug (Datum sowie Anzahl der Krankheitstage bzw. Abwesenheitsstunden). Eine Berechnung oder Schätzung von Entgeltfortzahlung in Euro findet in Version 2.0.2 nicht statt.
 
 Die App enthält kein Feld für Diagnosen. Bitte tragen Sie keine Diagnosen oder medizinischen Details in Notizen oder sonstige Freitextfelder ein. Ohne aktivierte Cloud-Sicherung verbleiben diese Angaben ausschließlich lokal auf Ihrem Gerät.
 
@@ -85,9 +85,9 @@ Die App wird als Progressive Web App (PWA) mit einem Service Worker betrieben, d
 
 ---
 
-## 7. Deaktivierte Funktionen in Version 2.0.1
+## 7. Deaktivierte Funktionen in Version 2.0.2
 
-Die Berechnung bzw. Schätzung von Entgeltfortzahlung im Krankheitsfall in Euro, die Spracheingabe (Web Speech API) sowie der KI-Assistent sind in Version 2.0.1 deaktiviert. Es werden keine Daten an Spracherkennungs- oder KI-Dienste übermittelt. Sollten solche Funktionen in einer späteren Version eingeführt werden, wird diese Datenschutzerklärung vorab entsprechend aktualisiert.
+Die Berechnung bzw. Schätzung von Entgeltfortzahlung im Krankheitsfall in Euro, die Spracheingabe (Web Speech API) sowie der KI-Assistent sind in Version 2.0.2 deaktiviert. Es werden keine Daten an Spracherkennungs- oder KI-Dienste übermittelt. Sollten solche Funktionen in einer späteren Version eingeführt werden, wird diese Datenschutzerklärung vorab entsprechend aktualisiert.
 
 ---
 

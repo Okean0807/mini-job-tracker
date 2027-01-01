@@ -4,10 +4,10 @@
  */
 /* Unterkante des Seitenkopfs, auch mit laufendem Timer in der Kapsel */
 :root {
-  --toast-top: 8.75rem;
+  --toast-top: 9.25rem;
 }
 [data-touch="glove"] {
-  --toast-top: 11.25rem;
+  --toast-top: 11.75rem;
 }
 .app-shell {
   --dock-gap: calc(0.75rem + env(safe-area-inset-bottom));
@@ -61,8 +61,17 @@
   z-index: 40;
   display: flex;
   justify-content: center;
-  padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0;
-  pointer-events: none;
+  padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem;
+  background-color: var(--background);
+}
+/* Deckende Kopfleiste: Gescrolltes verschwindet unter der Kapsel; gleicher Verlauf wie .app-shell. */
+:root:not(.high-contrast) .island-wrap {
+  background-image: radial-gradient(
+    130% 26rem at 50% -8rem,
+    color-mix(in srgb, var(--primary) 10%, transparent),
+    transparent
+  );
+  background-repeat: no-repeat;
 }
 .island {
   display: inline-flex;
@@ -75,7 +84,6 @@
   color: var(--card-foreground);
   font-size: 0.8125rem;
   font-weight: 600;
-  pointer-events: auto;
 }
 .island:focus-visible,
 .island-action:focus-visible,

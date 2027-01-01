@@ -7,7 +7,7 @@
  * - F/G: Bearbeiten erhält employmentType, endDate, archived
  * - Altbestand fest ohne Art: „nicht festgelegt“, kein stilles Minijob
  * - I: nur Arbeitsmodell ändern ändert die Art nicht
- * - selbstständig: Arbeitsmodell und Art bleiben gekoppelt
+ * - selbstständig (v2.0.2): nicht mehr wählbar, an Altbestand bleibt die Art erhalten
  */
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -121,7 +121,6 @@ describe("JobDialog – Beschäftigungsart (Render)", () => {
       "minijob",
       "hauptbeschaeftigung",
       "kurzfristig",
-      "selbststaendig",
     ]);
     setValue(q<HTMLInputElement>("#job-name"), "Klinik");
     setValue(select(), "hauptbeschaeftigung");
@@ -220,82 +219,29 @@ describe("JobDialog – Beschäftigungsart (Render)", () => {
     expect(job("j1").employmentType).toBe("minijob");
   });
 
-  it("selbstständig: Arbeitsmodell setzt die Art (Auswahl gesperrt); Art „selbstständig“ setzt das Modell", () => {
-    seed([{ id: "j1", name: "Projekt", color: "#000", mode: "flex", employmentType: "minijob" }]);
-    open("j1");
-    click(q('[data-testid="job-mode-selbststaendig"]'));
-    expect(select().value).toBe("selbststaendig");
-    expect(select().disabled).toBe(true);
-    save();
-    expect(job("j1").mode).toBe("selbststaendig");
-    expect(job("j1").employmentType).toBe("selbststaendig");
-
-    seed([{ id: "j2", name: "Freelance", color: "#000", mode: "flex", employmentType: "minijob" }]);
-    act(() => root.render(createElement("div")));
-    open("j2");
-    setValue(select(), "selbststaendig");
-    save();
-    expect(job("j2").mode).toBe("selbststaendig");
-    expect(job("j2").employmentType).toBe("selbststaendig");
-  });
-  it("B: Hauptbeschäftigung → selbstständig → flexibel → speichern behält hauptbeschaeftigung", () => {
-    seed([
-      {
-        id: "j1",
-        name: "Haupt",
-        color: "#000",
-        mode: "flex",
-        employmentType: "hauptbeschaeftigung",
-      },
-    ]);
-    open("j1");
-    click(q('[data-testid="job-mode-selbststaendig"]'));
-    expect(select().value).toBe("selbststaendig");
-    click(q('[data-testid="job-mode-flex"]'));
-    expect(select().value).toBe("hauptbeschaeftigung");
-    save();
-    expect(job("j1").mode).toBe("flex");
-    expect(job("j1").employmentType).toBe("hauptbeschaeftigung");
-    expect(employmentTypeOf(job("j1"))).toBe("hauptbeschaeftigung");
-  });
-
-  it("B: kurzfristig + fest → selbstständig → fest → speichern behält kurzfristig", () => {
-    seed([{ id: "j1", name: "Messe", color: "#000", mode: "fest", employmentType: "kurzfristig" }]);
-    open("j1");
-    click(q('[data-testid="job-mode-selbststaendig"]'));
-    click(q('[data-testid="job-mode-fest"]'));
-    expect(select().value).toBe("kurzfristig");
-    save();
-    expect(job("j1").mode).toBe("fest");
-    expect(job("j1").employmentType).toBe("kurzfristig");
-  });
-
-  it("gespeicherte Art wird nie still entfernt (flex + selbstständig → Rundreise → Speichern blockiert)", () => {
-    seed([
-      { id: "j1", name: "Frei", color: "#000", mode: "flex", employmentType: "selbststaendig" },
-    ]);
-    open("j1");
-    click(q('[data-testid="job-mode-selbststaendig"]'));
-    click(q('[data-testid="job-mode-flex"]'));
-    expect(select().value).toBe("");
-    save();
-    expect(closed).toBe(0);
-    expect(job("j1").employmentType).toBe("selbststaendig");
-  });
-
-  it("D6: neuer Job selbstständig → flexibel → Speichern verlangt eine Beschäftigungsart", () => {
+  it("v2.0.2: nur Flex und Fest wählbar", () => {
     seed([]);
     open(null);
-    setValue(q<HTMLInputElement>("#job-name"), "Neu");
-    click(q('[data-testid="job-mode-selbststaendig"]'));
-    click(q('[data-testid="job-mode-flex"]'));
-    expect(select().value).toBe("");
+    const modes = [...document.querySelectorAll("[data-testid^=job-mode-]")];
+    expect(modes.map((el) => el.getAttribute("data-testid"))).toEqual([
+      "job-mode-flex",
+      "job-mode-fest",
+    ]);
+    expect(document.body.textContent).not.toMatch(/Selbstständig/);
+  });
+
+  it("v2.0.2: alter selbstständiger Job wird „flex“, zählt aber weiterhin nicht als Minijob", () => {
+    seed([{ id: "j1", name: "Projekt", color: "#000", mode: "selbststaendig" }]);
+    expect(job("j1")).toMatchObject({ mode: "flex", employmentType: "selbststaendig" });
+    open("j1");
+    expect(select().value).toBe("selbststaendig");
     save();
-    expect(closed).toBe(0);
-    expect(getData().jobs).toHaveLength(0);
+    expect(job("j1")).toMatchObject({ mode: "flex", employmentType: "selbststaendig" });
+
+    act(() => root.render(createElement("div")));
+    open("j1");
     setValue(select(), "minijob");
     save();
-    expect(getData().jobs).toHaveLength(1);
-    expect(getData().jobs[0]!.employmentType).toBe("minijob");
+    expect(job("j1").employmentType).toBe("minijob");
   });
 });

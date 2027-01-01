@@ -27,8 +27,6 @@ export const jobsDict: Bundle = {
       "Für diesen Job ist keine Beschäftigungsart hinterlegt. Bis du sie wählst, wird er nicht in die Minijob-Grenze eingerechnet.",
     "job.employmentTypeHintLegacyMinijob":
       "Noch keine Beschäftigungsart gewählt – bis dahin wird der Job als Minijob gezählt.",
-    "job.employmentTypeSelfHint":
-      "Selbstständigkeit ergibt sich aus dem Arbeitsmodell „Selbstständig“.",
     "job.employmentTypeMissing": "Beschäftigungsart fehlt",
     "job.errorEmploymentType":
       "Bitte wähle die Beschäftigungsart, bevor du das Arbeitsmodell änderst.",
@@ -72,7 +70,7 @@ export const jobsDict: Bundle = {
     "job.deleted": "Job gelöscht",
 
     "cust.title": "Kunden",
-    "cust.empty": "Für selbstständige Tätigkeiten: Kunden anlegen und Schichten zuordnen.",
+    "cust.empty": "Kunden anlegen und Schichten zuordnen.",
     "cust.newCustomer": "Neuer Kunde",
     "cust.namePlaceholder": "Name",
     "cust.ratePlaceholder": "€/h",
@@ -133,7 +131,6 @@ export const jobsDict: Bundle = {
       "No employment type is stored for this job. Until you choose one, it is not counted towards the minijob limit.",
     "job.employmentTypeHintLegacyMinijob":
       "No employment type chosen yet – until then the job is counted as a minijob.",
-    "job.employmentTypeSelfHint": "Self-employment follows from the “Self-employed” work mode.",
     "job.employmentTypeMissing": "Employment type missing",
     "job.errorEmploymentType": "Please choose the employment type before changing the work mode.",
     "employment.minijob": "Minijob",
@@ -174,7 +171,7 @@ export const jobsDict: Bundle = {
     "job.deleted": "Job deleted",
 
     "cust.title": "Customers",
-    "cust.empty": "For self-employed work: add customers and assign shifts to them.",
+    "cust.empty": "Add customers and assign shifts to them.",
     "cust.newCustomer": "New customer",
     "cust.namePlaceholder": "Name",
     "cust.ratePlaceholder": "€/h",
@@ -235,7 +232,6 @@ export const jobsDict: Bundle = {
       "Для этой работы не указан вид занятости. Пока вы его не выберете, она не учитывается в лимите миниджоба.",
     "job.employmentTypeHintLegacyMinijob":
       "Вид занятости ещё не выбран – до этого работа считается миниджобом.",
-    "job.employmentTypeSelfHint": "Самозанятость задаётся режимом работы «Самозанятость».",
     "job.employmentTypeMissing": "Не указан вид занятости",
     "job.errorEmploymentType":
       "Пожалуйста, выберите вид занятости, прежде чем менять режим работы.",
@@ -278,7 +274,7 @@ export const jobsDict: Bundle = {
     "job.deleted": "Работа удалена",
 
     "cust.title": "Клиенты",
-    "cust.empty": "Для самозанятости: создайте клиентов и назначайте им смены.",
+    "cust.empty": "Создайте клиентов и назначайте им смены.",
     "cust.newCustomer": "Новый клиент",
     "cust.namePlaceholder": "Название",
     "cust.ratePlaceholder": "€/ч",
@@ -339,8 +335,6 @@ export const jobsDict: Bundle = {
       "Bu iş için istihdam türü kayıtlı değil. Seçim yapana kadar minijob sınırına dahil edilmez.",
     "job.employmentTypeHintLegacyMinijob":
       "Henüz istihdam türü seçilmedi – o zamana kadar iş minijob olarak sayılır.",
-    "job.employmentTypeSelfHint":
-      "Serbest çalışma, “Serbest çalışan” çalışma modelinden belirlenir.",
     "job.employmentTypeMissing": "İstihdam türü eksik",
     "job.errorEmploymentType": "Lütfen çalışma modelini değiştirmeden önce istihdam türünü seçin.",
     "employment.minijob": "Minijob",
@@ -382,7 +376,7 @@ export const jobsDict: Bundle = {
     "job.deleted": "İş silindi",
 
     "cust.title": "Müşteriler",
-    "cust.empty": "Serbest çalışma için: müşteri ekleyip vardiya atayabilirsiniz.",
+    "cust.empty": "Müşteri ekleyip vardiya atayabilirsiniz.",
     "cust.newCustomer": "Yeni müşteri",
     "cust.namePlaceholder": "Ad",
     "cust.ratePlaceholder": "€/sa",
@@ -443,7 +437,6 @@ export const jobsDict: Bundle = {
       "Dla tej pracy nie zapisano rodzaju zatrudnienia. Dopóki go nie wybierzesz, nie jest wliczana do limitu minijob.",
     "job.employmentTypeHintLegacyMinijob":
       "Nie wybrano jeszcze rodzaju zatrudnienia – do tego czasu praca liczy się jako minijob.",
-    "job.employmentTypeSelfHint": "Samozatrudnienie wynika z modelu pracy „Samozatrudnienie”.",
     "job.employmentTypeMissing": "Brak rodzaju zatrudnienia",
     "job.errorEmploymentType": "Wybierz rodzaj zatrudnienia przed zmianą modelu pracy.",
     "employment.minijob": "Minijob",
@@ -485,7 +478,7 @@ export const jobsDict: Bundle = {
     "job.deleted": "Praca usunięta",
 
     "cust.title": "Klienci",
-    "cust.empty": "Dla działalności samozatrudnionej: dodaj klientów i przypisuj im zmiany.",
+    "cust.empty": "Dodaj klientów i przypisuj im zmiany.",
     "cust.newCustomer": "Nowy klient",
     "cust.namePlaceholder": "Nazwa",
     "cust.ratePlaceholder": "€/godz.",

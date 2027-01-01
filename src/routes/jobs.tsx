@@ -28,7 +28,6 @@ import {
   updateSettings,
   useAppData,
 } from "@/lib/minijob/store";
-import { primaryWorkMode } from "@/lib/minijob/work-mode";
 import { type Job } from "@/lib/minijob/types";
 
 export const Route = createFileRoute("/jobs")({
@@ -38,7 +37,7 @@ export const Route = createFileRoute("/jobs")({
       {
         name: "description",
         content:
-          "Beliebig viele Jobs mit Farbe, Stundenlohn, Arbeitgeber und Kontaktdaten verwalten – plus Kunden und Projekte für Selbstständige.",
+          "Beliebig viele Jobs mit Farbe, Stundenlohn, Arbeitgeber und Kontaktdaten verwalten – plus Kunden und Projekte.",
       },
       { property: "og:title", content: "Jobs & Kunden – MiniJob Tracker" },
       {
@@ -53,7 +52,6 @@ export const Route = createFileRoute("/jobs")({
 function JobsPage() {
   const { t } = useT();
   const { jobs, customers, projects, payments, orders, objects, settings, shifts } = useAppData();
-  const isSelf = primaryWorkMode(jobs, settings.activeJobId) === "selbststaendig";
   const now = new Date();
   const monthLabel = monthNames()[now.getMonth()] ?? "";
   const monthShifts = shiftsInMonth(shifts, now.getFullYear(), now.getMonth());
@@ -65,7 +63,7 @@ function JobsPage() {
     <main className="mx-auto max-w-lg px-4 pt-6">
       <h1 className="text-2xl font-extrabold tracking-tight">{t("job.pageTitle")}</h1>
 
-      {isSelf ? (
+      {orders.length > 0 ? (
         <div className="mt-4 grid grid-cols-2 items-start gap-3">
           <OrdersCard orders={orders} jobs={jobs} payments={payments} />
         </div>

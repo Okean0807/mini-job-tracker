@@ -91,6 +91,7 @@ import { RetroImpactDialog } from "@/components/minijob/RetroImpactDialog";
 import { needsRetroConfirmation, retroImpact, type RetroImpact } from "@/lib/minijob/retro-impact";
 import { persistDialogShift, removeShift, getShift } from "@/lib/minijob/service";
 import { getData, isPersistFailed } from "@/lib/minijob/store";
+import { employmentTypeOf } from "@/lib/minijob/legal/employment";
 import {
   type Customer,
   type Job,
@@ -1139,7 +1140,7 @@ export function ShiftDialog({
     doSave();
   }
 
-  const selfEmployed = job?.mode === "selbststaendig";
+  const selfEmployed = employmentTypeOf(job) === "selbststaendig";
   const isWork = kind === "arbeit";
   const hourlyPay = isWork && job?.payType !== "monthly" && !selfEmployed;
   const longDate = formatEntryDate(entryDate, locale);

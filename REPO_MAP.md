@@ -6,7 +6,7 @@ AnnualReportCard.tsx (255L) [!SPLIT]: AnnualReportCard
 BackupHistory.tsx (224L) [!SPLIT]: BackupHistory
 BottomDock.tsx (102L): BottomDock
 ClearLocalData.tsx (47L): ClearLocalData
-CloudVaultControls.tsx (908L) [!SPLIT]: Art9ConsentDialog, VaultSetupDialog, VaultUnlockDialog, VaultChangePassphraseDialog, VaultResetDialog +1
+CloudVaultControls.tsx (942L) [!SPLIT]: Art9ConsentDialog, VaultSetupDialog, VaultUnlockDialog, VaultChangePassphraseDialog, VaultResetDialog +1
 CollapsibleCard.tsx (71L): CollapsibleCard
 ConfirmDialog.tsx (68L): ConfirmDialog
 CustomTaskDialog.tsx (88L): CustomTaskDialog
@@ -15,7 +15,7 @@ DashboardCustomizer.tsx (178L): DashboardCustomizer
 DesignStylePicker.tsx (60L): DesignStylePicker
 DocumentDialog.tsx (179L): DocumentDialog
 DurationChips.tsx (54L): DURATION_PRESETS, DurationChips
-DynamicIslandBar.tsx (141L): DynamicIslandBar
+DynamicIslandBar.tsx (144L): DynamicIslandBar
 FolderDialog.tsx (115L): FolderDialog
 GoalDialog.tsx (216L) [!SPLIT]: GoalDialog
 GoalsCard.tsx (101L): GoalsCard
@@ -23,7 +23,7 @@ ImportDialog.tsx (236L) [!SPLIT]: ImportDialog
 InsightHeader.tsx (59L): InsightHeader
 InsightsCard.tsx (68L): InsightsCard
 JobBadge.tsx (24L): JobBadge
-JobDialog.tsx (829L) [!SPLIT]: JobDialog, SupplementRow
+JobDialog.tsx (811L) [!SPLIT]: JobDialog, SupplementRow
 JobWalletCard.tsx (126L): JobWalletCard
 JsonBackupImport.tsx (38L): JsonBackupImportButton
 LegalForecastCard.tsx (152L): LegalForecastCard
@@ -39,8 +39,8 @@ NewEntryDialogs.tsx (54L): NewEntryDialogs
 ObjectDialog.tsx (193L): ObjectDialog
 ObjectPicker.tsx (219L) [!SPLIT]: ObjectPicker
 ObjectsCard.tsx (64L): ObjectsCard
-OnboardingWizard.tsx (888L) [!SPLIT]: OnboardingWizard
-OrderDialog.tsx (347L) [!SPLIT]: OrderDialog
+OnboardingWizard.tsx (808L) [!SPLIT]: OnboardingWizard
+OrderDialog.tsx (348L) [!SPLIT]: OrderDialog
 OrdersCard.tsx (141L): OrdersCard
 PauseChips.tsx (68L): PAUSE_PRESETS, PauseChips
 PaydayCard.tsx (213L) [!SPLIT]: PaydayCard
@@ -49,7 +49,7 @@ RepeatShiftTile.tsx (96L): RepeatShiftTile
 RetroImpactDialog.tsx (112L): RetroImpactDialog
 ScopeBoundary.tsx (24L): useActiveScopeKey, ScopeBoundary
 SharedBackupImport.tsx (74L): SharedBackupImport
-ShiftDialog.tsx (2704L) [!SPLIT]: ShiftDialog
+ShiftDialog.tsx (2705L) [!SPLIT]: ShiftDialog
 ShiftList.tsx (116L): ShiftList
 SickRecalcNotice.tsx (196L): SickRecalcNotice, SickConfirmationLapsedNotice
 SpriteIcon.tsx (24L): SpriteIcon
@@ -58,7 +58,7 @@ StatsWeekView.tsx (420L) [!SPLIT]: StatsWeekView
 TimeAccountCard.tsx (59L): TimeAccountCard
 TimeTemplateChips.tsx (50L): TimeTemplateChips
 TodayImportantCard.tsx (174L): TodayImportantCard
-VaultUnlockHost.tsx (31L): VaultUnlockHost
+VaultUnlockHost.tsx (44L): VaultUnlockHost
 WorkCodeDialog.tsx (103L): WorkCodeDialog
 WorkCodesCard.tsx (59L): WorkCodesCard
 WorkTimer.tsx (71L): WorkTimer
@@ -107,7 +107,7 @@ pwa.ts (38L): registerServiceWorker
 utils.ts (7L): cn
 [src/lib/i18n]
 core.ts (41L): LANGUAGES, LOCALES, detectLanguage, mergeBundles
-index.ts (112L): LANGUAGES, LOCALES, detectLanguage, Lang, tl +5
+index.ts (114L): LANGUAGES, LOCALES, detectLanguage, Lang, tl +5
 [src/lib/i18n/dict]
 a11y.ts (256L) [!SPLIT]: a11y
 annual.ts (171L): annual
@@ -121,7 +121,7 @@ docs.ts (336L) [!SPLIT]: docsDict
 entry.ts (356L) [!SPLIT]: entry
 goals.ts (166L): goalsDict
 hours.ts (56L): hoursDict
-jobs.ts (525L) [!SPLIT]: jobsDict
+jobs.ts (518L) [!SPLIT]: jobsDict
 local-data.ts (218L) [!SPLIT]: localDataDict
 objects.ts (123L): objectsDict
 orders.ts (241L) [!SPLIT]: ordersDict
@@ -133,8 +133,9 @@ shell.ts (116L): shellDict
 v1-legal.ts (176L): v1LegalDict
 v2.ts (723L) [!SPLIT]: v2
 v201.ts (118L): v201Dict
+v202.ts (82L): v202Dict
 widgets.ts (151L): widgets
-wizard.ts (506L) [!SPLIT]: wizard
+wizard.ts (411L) [!SPLIT]: wizard
 worklog.ts (476L) [!SPLIT]: worklog
 [src/lib/minijob/__fixtures__]
 period-calendar-goldens.ts (114L): T_ISO, WEEKS_IN_YEAR, assertCalendarGoldens
@@ -160,7 +161,7 @@ catalog.ts (285L) [!SPLIT]: normalizeCatalogText, normalizeWorkCode, normalizeTa
 clear-local-data.ts (29L): clearAllLocalData
 cloud-cas.ts (170L): nextToken, sameInstant, casWrite, resolvePendingWrite
 cloud-snapshots.ts (186L): MAX_SNAPSHOTS, AUTO_SNAPSHOT_INTERVAL_MS, getSnapshotListState, useSnapshotListState, resetSnapshotList +9
-cloud.ts (2589L) [!SPLIT]: isValidPayload, META_KEY_BASE, SYNC_TIMEOUT_MS, metaForUser, markWizardPendingFirstSync +41
+cloud.ts (2681L) [!SPLIT]: isValidPayload, META_KEY_BASE, SYNC_TIMEOUT_MS, metaForUser, markWizardPendingFirstSync +42
 cross-tab-merge.ts (206L) [!SPLIT]: CROSS_TAB_COLLECTIONS, stableEqual, mergeAppData
 csv.ts (260L) [!SPLIT]: csvHeaders, csvTemplate, neutralizeCsvFormula, stripCsvFormulaGuard, parseCsv +4
 dashboard.ts (141L): WIDGET_IDS, WIDGET_LABEL_KEY, DEFAULT_DASHBOARD, LAYOUT_PRESETS, presetConfig +5
@@ -188,7 +189,7 @@ import-file-kind.ts (19L): MAX_IMPORT_BYTES, importFileKind
 import-offers.ts (121L): readImportDecision, writeImportDecision, markLegacyConsumed, isLegacyConsumed, legacyConsumedBy +4
 industry-minimum-wage.ts (204L) [!SPLIT]: INDUSTRY_MINIMUM_WAGE_SECTORS, findIndustrySector, findIndustryGroup, industryMinimumWageFor, bindingMinimumWageFor
 insights.ts (66L): buildInsights, averageDayHours
-island-status.ts (16L): islandStatus
+island-status.ts (22L): islandStatus
 iso-week.ts (98L): isoWeekOf, isoWeekStart, isoWeekEnd, isoWeeksInYear, isValidIsoWeek +4
 json-backup-export.ts (8L): jsonBackupText
 json-backup-import.ts (22L): importJsonBackupFile
@@ -231,12 +232,13 @@ stats-charts.ts (151L): daysInCalendarMonth, buildDailyMonthSeries, dailyChartTi
 stats-legal.ts (57L): statsLegalYearUsage, withLegalYearLimit
 stats-week.ts (331L) [!SPLIT]: initialWeekForMonth, plannedRange, buildWeekStats, buildWeekComparison, roundPercent +3
 storage-scope.ts (171L): GUEST_SCOPE, DEMO_SCOPE, userScope, ACTIVE_SCOPE_POINTER_KEY, LEGACY_KEYS +14
-store.ts (1093L) [!SPLIT]: STORAGE_KEY_BASE, getActiveScope, getActiveScopeOwner, onScopeChange, getScopeGeneration +57
+store.ts (1094L) [!SPLIT]: STORAGE_KEY_BASE, getActiveScope, getActiveScopeOwner, onScopeChange, getScopeGeneration +57
 sync-action-error.ts (34L): localizedCryptoError, syncActionErrorMessage
 theme.ts (91L): ACCENTS, THEME_MODES, DESIGN_STYLES, DEFAULT_DESIGN_STYLE, designStyleOf +3
 time-templates.ts (28L): timeTemplates
-types.ts (584L) [!SPLIT]: Lang, EMPLOYMENT_TYPES, DEFAULT_SUPPLEMENTS, EMPTY_WEEK, DEFAULT_NOTIFICATIONS +7
+types.ts (587L) [!SPLIT]: Lang, EMPLOYMENT_TYPES, DEFAULT_SUPPLEMENTS, EMPTY_WEEK, DEFAULT_NOTIFICATIONS +8
 uimode.ts (81L): visible, UI_MODES, PREVIEW_FEATURES, featuresForMode, previewVisibility +1
+vault-state.ts (81L): CloudVaultMissingError, CloudVaultExistsError, SessionExpiredError, vaultSetupNeeded, vaultStatusKey +1
 voice.ts (312L) [!SPLIT]: voiceSupported, listenOnce, parseVoice
 wage-compliance.ts (88L): checkShiftWage, checkShiftWageFromRate, findWageViolations, defaultRateBelowMinimum
 week-plan.ts (57L): weekForDate, absencePlanDay
@@ -252,7 +254,7 @@ consent.ts (25L): CLOUD_CONSENT_POLICY_VERSION, VAULT_TTL_OPTIONS_MS, sha256Hex
 envelope.ts (841L) [!SPLIT]: ENVELOPE_VERSION, ENVELOPE_ALG, KDF_ALG, RECOVERY_KDF_ALG, MIN_PASSPHRASE_LENGTH +24
 key-store.ts (201L) [!SPLIT]: KEY_STORE_DB_NAME, KEY_STORE_OBJECT_STORE, KEY_STORE_DB_VERSION, DEFAULT_KEY_TTL_MS, putKey +3
 [src/lib/minijob/legal]
-employment.ts (65L): employmentTypeOf, needsEmploymentTypeReview, jobsNeedingEmploymentType, jobActiveOn, isMinijobEmployment +2
+employment.ts (74L): employmentTypeOf, migrateLegacyWorkMode, needsEmploymentTypeReview, jobsNeedingEmploymentType, jobActiveOn +3
 exceedance.ts (118L): UNPREDICTABLE_MAX_MONTHS, UNPREDICTABLE_MONTH_MULTIPLIER, evaluateUnpredictableMonth, evaluateRolling12MonthExceedances
 index.ts (158L): LEGAL_RULE_VERSIONS, LegalRuleVersion, PensionRules, TaxRules, MINIJOB_WEEKLY_HOURS_FACTOR +27
 integration.ts (160L): legalActualIncomeForMonth, legalActualIncomeForYear, buildMonthlyIncomeFromShifts, assessLegalIncome
@@ -270,10 +272,10 @@ __root.tsx (312L) [!SPLIT]: Route
 assistent.tsx (468L) [!SPLIT]: Route
 datenschutz.tsx (509L) [!SPLIT]: Route
 dokumente.tsx (575L) [!SPLIT]: Route
-einstellungen.tsx (1578L) [!SPLIT]: Route, SyncStatusRow
+einstellungen.tsx (1580L) [!SPLIT]: Route, SyncStatusRow
 impressum.tsx (74L): Route
-index.tsx (562L) [!SPLIT]: Route
-jobs.tsx (303L) [!SPLIT]: Route
+index.tsx (561L) [!SPLIT]: Route
+jobs.tsx (301L) [!SPLIT]: Route
 ki-hinweise.tsx (104L): Route
 rechtliches.tsx (24L): Route
 statistik.tsx (921L) [!SPLIT]: Route

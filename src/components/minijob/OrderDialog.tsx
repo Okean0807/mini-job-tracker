@@ -17,6 +17,7 @@ import { useT } from "@/lib/i18n";
 import { formatEuro, formatHours } from "@/lib/minijob/calc";
 import { hoursFromInterval, revenuePerHour } from "@/lib/minijob/orders";
 import { deleteOrder, newId, saveOrder } from "@/lib/minijob/store";
+import { employmentTypeOf } from "@/lib/minijob/legal/employment";
 import type { Job, Order, OrderStatus, Payment } from "@/lib/minijob/types";
 import { cn } from "@/lib/utils";
 
@@ -47,7 +48,7 @@ export function OrderDialog({ open, onOpenChange, order, jobs, payments }: Order
   const [paymentId, setPaymentId] = useState("");
   const [jobId, setJobId] = useState("");
 
-  const selfJobs = jobs.filter((j) => j.mode === "selbststaendig" && !j.archived);
+  const selfJobs = jobs.filter((j) => employmentTypeOf(j) === "selbststaendig" && !j.archived);
 
   useEffect(() => {
     if (!open) return;

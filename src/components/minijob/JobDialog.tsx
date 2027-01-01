@@ -35,6 +35,7 @@ import {
   type Job,
   type Supplement,
   type Supplements,
+  SELECTABLE_WORK_MODES,
   type WorkMode,
 } from "@/lib/minijob/types";
 import { cn } from "@/lib/utils";
@@ -45,8 +46,6 @@ interface JobDialogProps {
   job?: Job | null;
   defaultRate: number;
 }
-
-const WORK_MODES: WorkMode[] = ["flex", "fest", "selbststaendig"];
 
 export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogProps) {
   const { t, locale } = useT();
@@ -89,11 +88,7 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
     // Neuer Job: sichtbar vorbelegt mit Minijob. Bestehender Job: nur die
     // gespeicherte Art – kein stilles Vorbelegen aus dem Fallback (Altbestand
     // fest ohne Angabe bleibt "nicht festgelegt", bis die Nutzerin wählt).
-    setEmploymentType(
-      job
-        ? (job.employmentType ?? (job.mode === "selbststaendig" ? "selbststaendig" : ""))
-        : "minijob",
-    );
+    setEmploymentType(job ? (job.employmentType ?? "") : "minijob");
     setIndustrySectorId(job?.industrySectorId ?? "");
     setIndustryGroupId(job?.industryGroupId ?? "");
     setEmployer(job?.employer ?? "");
@@ -121,7 +116,7 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
     setPayrollDelay(job?.payrollDelay ?? 1);
   }, [open, job, defaultRate]);
 
-  /** Planungsmodus wechseln – ändert die Beschäftigungsart nur bei „selbstständig“. */
+  /** Planungsmodus wechseln – die Beschäftigungsart bleibt unverändert. */
   function changeMode(m: WorkMode) {
     if (m === mode) return;
     // Never delete shifts/jobs; fest week stays in state (inactive when not fest).
@@ -130,15 +125,6 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
     }
     if (m === "fest" && (!week.length || week.every((d) => !d.active))) {
       setWeek(EMPTY_WEEK.map((d) => ({ ...d })));
-    }
-    // Selbstständig ist Arbeitsmodell UND Beschäftigungsart (Leistungsnachweis,
-    // Aufträge): beide bleiben gekoppelt. flex ↔ fest lässt die Art unverändert.
-    // Beim Verlassen von „selbstständig“ die ursprünglich gespeicherte Art
-    // wiederherstellen (z. B. Hauptbeschäftigung), sonst „nicht festgelegt“.
-    if (m === "selbststaendig") setEmploymentType("selbststaendig");
-    else if (mode === "selbststaendig" && employmentType === "selbststaendig") {
-      const stored = job?.employmentType;
-      setEmploymentType(stored && stored !== "selbststaendig" ? stored : "");
     }
     setMode(m);
     clearError("employment");
@@ -150,10 +136,6 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
 
   function changeEmploymentType(value: EmploymentType | "") {
     if (value) clearError("employment");
-    if (value === "selbststaendig") {
-      changeMode("selbststaendig");
-      return;
-    }
     setEmploymentType(value);
   }
 
@@ -319,7 +301,7 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
             <div className="grid gap-2">
               <Label>{t("job.workMode")}</Label>
               <div className="grid gap-2">
-                {WORK_MODES.map((m) => (
+                {SELECTABLE_WORK_MODES.map((m) => (
                   <button
                     key={m}
                     type="button"
@@ -343,13 +325,15 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
                 data-testid="job-employment-type"
                 className="h-10 w-full min-w-0 max-w-full rounded-md border bg-background px-3 text-sm"
                 value={employmentType}
-                disabled={mode === "selbststaendig"}
                 onChange={(e) => changeEmploymentType(e.target.value as EmploymentType | "")}
               >
                 {employmentType === "" ? (
                   <option value="">{t("job.employmentTypeUnset")}</option>
                 ) : null}
-                {EMPLOYMENT_TYPES.map((type) => (
+                {EMPLOYMENT_TYPES.filter(
+                  // Nur noch an Altbestand sichtbar, damit dessen Art nicht still zum Minijob wird.
+                  (type) => type !== "selbststaendig" || job?.employmentType === type,
+                ).map((type) => (
                   <option key={type} value={type}>
                     {t("employment." + type)}
                   </option>
@@ -364,9 +348,7 @@ export function JobDialog({ open, onOpenChange, job, defaultRate }: JobDialogPro
                   {t("job.errorEmploymentType")}
                 </p>
               ) : null}
-              {mode === "selbststaendig" ? (
-                <p className="text-xs text-muted-foreground">{t("job.employmentTypeSelfHint")}</p>
-              ) : employmentType === "" ? (
+              {employmentType === "" ? (
                 <p
                   className="text-xs text-accent-foreground"
                   data-testid="job-employment-type-hint"

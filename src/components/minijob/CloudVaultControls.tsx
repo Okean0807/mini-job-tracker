@@ -28,6 +28,7 @@ import {
   declineCloudConsent,
   grantCloudConsent,
   lockVault,
+  probeCloudVault,
   resetCloudVault,
   setupCloudVault,
   unlockCloudVault,
@@ -35,11 +36,13 @@ import {
   withdrawCloudConsent,
 } from "@/lib/minijob/cloud";
 import { VAULT_TTL_OPTIONS_MS, type VaultTtlOption } from "@/lib/minijob/crypto/consent";
+import { MIN_PASSPHRASE_LENGTH } from "@/lib/minijob/crypto/envelope";
 import {
-  InvalidPassphraseError,
-  InvalidRecoveryKeyError,
-  MIN_PASSPHRASE_LENGTH,
-} from "@/lib/minijob/crypto/envelope";
+  CloudVaultMissingError,
+  vaultErrorKey,
+  vaultSetupNeeded,
+  vaultStatusKey,
+} from "@/lib/minijob/vault-state";
 
 function ttlLabelKey(opt: VaultTtlOption): string {
   switch (opt) {
@@ -142,6 +145,7 @@ export function VaultSetupDialog({
   accountEmail?: string | undefined;
 }) {
   const { t } = useT();
+  const { pendingPlaintextMigration } = useSyncState();
   const [passphrase, setPassphrase] = useState("");
   const [confirm, setConfirm] = useState("");
   const [optIn, setOptIn] = useState(false);
@@ -183,11 +187,7 @@ export function VaultSetupDialog({
       setConfirm("");
       setRecoveryKey(created.recoveryKey);
     } catch (err) {
-      setError(
-        err instanceof InvalidPassphraseError
-          ? t("cloud.vault.invalidPassphrase")
-          : t("error.sync"),
-      );
+      setError(t(vaultErrorKey(err)));
     } finally {
       setBusy(false);
     }
@@ -198,10 +198,10 @@ export function VaultSetupDialog({
     setBusy(true);
     try {
       await backupNow();
-    } catch {
+    } catch (err) {
       // First-sync conflict must stay visible: keep-local/keep-cloud choice
       // remains in SyncStatusRow instead of being silently swallowed.
-      toast.error(t("set.account.cloud.sync.conflictFirstSync"));
+      toast.error(t(vaultErrorKey(err)));
     } finally {
       setBusy(false);
       resetFields();
@@ -281,6 +281,14 @@ export function VaultSetupDialog({
                 {t("cloud.vault.separatePasswordNotice")}
               </DialogDescription>
             </DialogHeader>
+            {pendingPlaintextMigration ? (
+              <p
+                className="rounded-lg border border-border/70 bg-muted/30 p-3 text-xs leading-relaxed"
+                data-testid="vault-plaintext-notice"
+              >
+                {t("cloud.vault.plaintextNotice")}
+              </p>
+            ) : null}
             <div className="space-y-3">
               <div className="space-y-1">
                 <Label htmlFor="vault-setup-pass" className="text-xs">
@@ -360,10 +368,13 @@ export function VaultUnlockDialog({
   open,
   onOpenChange,
   onOpenReset,
+  onVaultMissing,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onOpenReset: () => void;
+  /** In der Cloud liegt kein Tresor: weiter mit „Einrichten“. */
+  onVaultMissing: () => void;
 }) {
   const { t } = useT();
   const [mode, setMode] = useState<"passphrase" | "recovery">("passphrase");
@@ -387,9 +398,13 @@ export function VaultUnlockDialog({
       setRecoveryKey("");
       onOpenChange(false);
     } catch (err) {
-      if (err instanceof InvalidPassphraseError) setError(t("cloud.vault.invalidPassphrase"));
-      else if (err instanceof InvalidRecoveryKeyError) setError(t("cloud.vault.invalidRecovery"));
-      else setError(t("error.sync"));
+      if (err instanceof CloudVaultMissingError) {
+        setPassphrase("");
+        setRecoveryKey("");
+        toast.info(t("cloud.vault.missingError"));
+        onOpenChange(false);
+        onVaultMissing();
+      } else setError(t(vaultErrorKey(err)));
     } finally {
       setBusy(false);
     }
@@ -481,7 +496,11 @@ export function VaultUnlockDialog({
               </select>
             </div>
           ) : null}
-          {error ? <p className="text-xs text-destructive">{error}</p> : null}
+          {error ? (
+            <p role="alert" className="text-xs text-destructive" data-testid="vault-unlock-error">
+              {error}
+            </p>
+          ) : null}
         </div>
         <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-between">
           <Button
@@ -547,11 +566,7 @@ export function VaultChangePassphraseDialog({
       toast.success(t("cloud.vault.changePassSuccess"));
       onOpenChange(false);
     } catch (err) {
-      setError(
-        err instanceof InvalidPassphraseError
-          ? t("cloud.vault.invalidPassphrase")
-          : t("error.sync"),
-      );
+      setError(t(vaultErrorKey(err)));
     } finally {
       setBusy(false);
     }
@@ -655,8 +670,8 @@ export function VaultResetDialog({
       setPassphrase("");
       setRecoveryKey(created.recoveryKey);
       toast.success(t("cloud.vault.resetSuccess"));
-    } catch {
-      setError(t("error.sync"));
+    } catch (err) {
+      setError(t(vaultErrorKey(err)));
     } finally {
       setBusy(false);
     }
@@ -785,6 +800,18 @@ export function CloudVaultPanel({ accountEmail }: { accountEmail?: string | unde
               ? t("cloud.consent.deletionFailed")
               : t("cloud.consent.statusNotAsked");
 
+  const setupNeeded = vaultSetupNeeded(sync);
+
+  /** Ein bereits vorhandener Tresor wird entsperrt, nie durch einen zweiten ersetzt. */
+  async function openVaultDialog() {
+    try {
+      if ((await probeCloudVault()) === "unlock") setUnlockOpen(true);
+      else setSetupOpen(true);
+    } catch (err) {
+      toast.error(t(vaultErrorKey(err)));
+    }
+  }
+
   async function handleWithdraw() {
     setBusy(true);
     try {
@@ -837,16 +864,24 @@ export function CloudVaultPanel({ accountEmail }: { accountEmail?: string | unde
         </Button>
       ) : (
         <div className="space-y-2">
-          <p className="text-[11px] text-muted-foreground">
-            {sync.vaultUnlocked ? t("cloud.vault.statusUnlocked") : t("cloud.vault.statusLocked")}
-          </p>
+          <p className="text-[11px] text-muted-foreground">{t(vaultStatusKey(sync))}</p>
           <div className="flex flex-wrap gap-2">
-            {!sync.vaultId && !sync.vaultUnlocked ? (
-              <Button size="sm" onClick={() => setSetupOpen(true)} disabled={busy}>
+            {setupNeeded ? (
+              <Button
+                size="sm"
+                onClick={() => setSetupOpen(true)}
+                disabled={busy}
+                data-testid="cloud-setup-vault-btn"
+              >
                 <Lock className="size-3.5" /> {t("cloud.vault.setupTitle")}
               </Button>
             ) : !sync.vaultUnlocked || sync.status === "locked" ? (
-              <Button size="sm" onClick={() => setUnlockOpen(true)} disabled={busy}>
+              <Button
+                size="sm"
+                onClick={() => setUnlockOpen(true)}
+                disabled={busy}
+                data-testid="cloud-unlock-vault-btn"
+              >
                 <LockOpen className="size-3.5" /> {t("cloud.vault.unlockBtn")}
               </Button>
             ) : (
@@ -886,15 +921,14 @@ export function CloudVaultPanel({ accountEmail }: { accountEmail?: string | unde
       <Art9ConsentDialog
         open={consentOpen}
         onOpenChange={setConsentOpen}
-        onGranted={() => {
-          if (!sync.vaultId) setSetupOpen(true);
-        }}
+        onGranted={() => void openVaultDialog()}
       />
       <VaultSetupDialog open={setupOpen} onOpenChange={setSetupOpen} accountEmail={accountEmail} />
       <VaultUnlockDialog
         open={unlockOpen}
         onOpenChange={setUnlockOpen}
         onOpenReset={() => setResetOpen(true)}
+        onVaultMissing={() => setSetupOpen(true)}
       />
       <VaultChangePassphraseDialog
         open={changePassOpen}

@@ -89,7 +89,8 @@ describe("v1.1 audit fixes", () => {
     expect(read("./einstellungen.tsx")).toMatch(/sync\.status === "locked"/);
     const controls = read("../components/minijob/CloudVaultControls.tsx");
     expect(controls).not.toMatch(/backupNow\(\)\.catch\(\(\) => undefined\)/);
-    expect(controls).toMatch(/conflictFirstSync/);
+    expect(controls).toMatch(/toast\.error\(t\(vaultErrorKey\(err\)\)\)/);
+    expect(read("../lib/minijob/vault-state.ts")).toMatch(/CasStaleError: ".*conflictFirstSync"/);
   });
 
   it("H: settings section offers explicit empty-account start for test data", () => {

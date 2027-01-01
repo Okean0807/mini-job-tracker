@@ -160,7 +160,6 @@ function DashboardPage() {
   const alertShares = effectiveLimitShares(limitShare, yearShare, unreliable);
   const workMode = primaryWorkMode(jobs, settings.activeJobId);
   const isFest = workMode === "fest";
-  const isSelf = workMode === "selbststaendig";
   const festJob =
     jobs.find((j) => j.id === settings.activeJobId && j.mode === "fest" && !j.archived) ??
     jobs.find((j) => j.mode === "fest" && !j.archived);
@@ -464,7 +463,7 @@ function DashboardPage() {
         />
       </div>
 
-      {isSelf ? (
+      {orders.length > 0 ? (
         <div className="mt-4 grid grid-cols-2 items-start gap-3">
           <OrdersCard orders={orders} jobs={jobs} payments={payments} />
         </div>

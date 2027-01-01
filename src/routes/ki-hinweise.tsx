@@ -24,11 +24,11 @@ function AiNoticePage() {
         >
           <h2 className="text-lg font-bold">KI vorübergehend nicht verfügbar</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Der KI-Assistent ist in Version 1.0 der App abgeschaltet. Solange er deaktiviert ist,
-            werden keine Anfragen und keine Daten an KI-Dienste gesendet (siehe
+            Der KI-Assistent ist in der aktuellen App-Version abgeschaltet. Solange er deaktiviert
+            ist, werden keine Anfragen und keine Daten an KI-Dienste gesendet (siehe
             Datenschutzerklärung, Abschnitt 7). Die folgenden Angaben beschreiben ausschließlich die
             vorgesehene Architektur für den Fall, dass der Assistent später wieder angeboten wird;
-            sie gelten in Version 1.0 nicht.
+            sie gelten derzeit nicht.
           </p>
         </section>
       ) : null}

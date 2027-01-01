@@ -13,6 +13,7 @@ import {
 } from "./sick-confirmation";
 import { isValidPin, withConsistentPinSettings } from "./pin";
 import { KNOWN_LEGAL_MONTHLY_LIMITS, minimumWageFor } from "./legal";
+import { migrateLegacyWorkMode } from "./legal/employment";
 import {
   clearScopeLocalData,
   GUEST_SCOPE,
@@ -453,7 +454,7 @@ export function normalize(input: Partial<AppData>): AppData {
     // behandelt. Er wird daher auf undefined gehoben. Schicht-Sätze bleiben unverändert,
     // weil dort 0 bereits als 0 EUR/h verrechnet wurde.
     jobs: jobRows.map((j) => {
-      const job = j as unknown as Job;
+      const job = migrateLegacyWorkMode(j as unknown as Job);
       if (job.rate !== 0) return job;
       const { rate: _legacyZero, ...rest } = job;
       return rest as Job;
