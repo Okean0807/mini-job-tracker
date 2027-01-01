@@ -463,11 +463,11 @@ describe("Testmodus → Google", () => {
 
   it("Wizard-Fortschritt (nur Schritt/Arbeitsart) übersteht den OAuth-Redirect", async () => {
     const ctx = await boot();
-    ctx.draft.saveOnboardingDraft({ step: 2, mode: "selbststaendig" });
+    ctx.draft.saveOnboardingDraft({ step: 2, mode: "fest" });
     ctx.scope.markOAuthPending(ctx.store.getActiveScope());
     session = { user: { id: C } };
     const { draft } = await boot();
-    expect(draft.loadOnboardingDraft()).toEqual({ step: 2, mode: "selbststaendig" });
+    expect(draft.loadOnboardingDraft()).toEqual({ step: 2, mode: "fest" });
   });
 });
 

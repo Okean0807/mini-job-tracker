@@ -35,7 +35,7 @@ import {
   countryName,
   DEFAULT_SUPPLEMENTS,
   EMPTY_WEEK,
-  WORK_MODE_LABEL,
+  SELECTABLE_WORK_MODES,
   type FixedDay,
   type Job,
   type Settings,
@@ -59,13 +59,6 @@ interface Props {
 
 export function OnboardingWizard({ settings, onDone }: Props) {
   const { t, locale } = useT();
-  // Step labels depend on workMode (SELF: Tätigkeit instead of Stundenlohn).
-  const WORK_MODE_KEY: Record<WorkMode, string> = {
-    flex: "mode.flex",
-    fest: "mode.fest",
-    selbststaendig: "mode.selbststaendig",
-  };
-
   // Resume after OAuth / incomplete wizard (draft in localStorage; settings from store).
   const { status: authStatus, session } = useAuthSession();
   const [draft] = useState(() => loadOnboardingDraft(WIZARD_STEP_COUNT));
@@ -81,7 +74,7 @@ export function OnboardingWizard({ settings, onDone }: Props) {
     cloudEnabled ? t("wiz.step.cloud") : t("wiz.step.local"),
     t("wiz.step.workMode"),
     t("wiz.step.region"),
-    mode === "selbststaendig" ? t("wiz.step.activity") : t("wiz.step.rate"),
+    t("wiz.step.rate"),
     t("wiz.step.personalized"),
     t("wiz.step.firstJob"),
   ];
@@ -118,13 +111,10 @@ export function OnboardingWizard({ settings, onDone }: Props) {
   const [monthlyGross, setMonthlyGross] = useState("");
   const [jobName, setJobName] = useState("");
   const [employer, setEmployer] = useState("");
-  const [activity, setActivity] = useState("");
-  const [location, setLocation] = useState("");
 
   const numericRate = Number(rate.replace(",", ".")) || 0;
-  // Pflicht nur, wo der Stundenlohn wirklich gilt (nicht selbstständig, nicht Monatsgehalt).
-  const rateMissing =
-    mode !== "selbststaendig" && !(mode === "fest" && payType === "monthly") && !(numericRate > 0);
+  // Pflicht nur, wo der Stundenlohn wirklich gilt (nicht beim Monatsgehalt).
+  const rateMissing = !(mode === "fest" && payType === "monthly") && !(numericRate > 0);
   const rateError = rateMissing ? (
     <p
       id="ob-rate-error"
@@ -233,10 +223,8 @@ export function OnboardingWizard({ settings, onDone }: Props) {
         id: newId(),
         name,
         color: nextJobColor(),
-        // SELF: no Pflicht-Stundenlohn. FEST monthly: rate optional (monthlyGross primary).
-        ...(mode !== "selbststaendig" && !(mode === "fest" && payType === "monthly")
-          ? { rate: numericRate }
-          : {}),
+        // FEST monthly: rate optional (monthlyGross primary).
+        ...(!(mode === "fest" && payType === "monthly") ? { rate: numericRate } : {}),
         mode,
         ...(employer.trim() ? { employer: employer.trim() } : {}),
         supplements,
@@ -250,10 +238,6 @@ export function OnboardingWizard({ settings, onDone }: Props) {
           const gross = Number(monthlyGross.replace(",", ".")) || 0;
           if (gross > 0) job.monthlyGross = gross;
         }
-      }
-      if (mode === "selbststaendig") {
-        if (activity.trim()) job.notes = activity.trim();
-        if (location.trim()) job.address = location.trim();
       }
       saveJob(job);
     }
@@ -420,10 +404,10 @@ export function OnboardingWizard({ settings, onDone }: Props) {
           {step === WIZARD_STEP_INDEX.workMode ? (
             <Card title={t("wiz.workMode.title")} hint={t("wiz.workMode.hint")}>
               <FieldHelp>{t("wiz.help.workMode")}</FieldHelp>
-              {(Object.keys(WORK_MODE_LABEL) as WorkMode[]).map((m) => (
+              {SELECTABLE_WORK_MODES.map((m) => (
                 <Choice
                   key={m}
-                  label={t(WORK_MODE_KEY[m])}
+                  label={t(`mode.${m}`)}
                   hint={t(`wiz.workMode.explain.${m}`)}
                   active={mode === m}
                   onClick={() => selectMode(m)}
@@ -473,25 +457,7 @@ export function OnboardingWizard({ settings, onDone }: Props) {
           ) : null}
 
           {step === WIZARD_STEP_INDEX.rate ? (
-            mode === "selbststaendig" ? (
-              <Card title={t("wiz.rate.self.title")} hint={t("wiz.rate.self.hint")}>
-                <div className="grid gap-2">
-                  <Label htmlFor="ob-activity">{t("wiz.rate.self.label")}</Label>
-                  <Input
-                    id="ob-activity"
-                    className="min-h-11"
-                    value={jobName}
-                    placeholder={t("wiz.rate.self.placeholder")}
-                    onChange={(e) => setJobName(e.target.value)}
-                  />
-                  <FieldHelp>{t("wiz.help.selfActivity")}</FieldHelp>
-                </div>
-                <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-                  {t("wiz.personalized.self.noLimit")}
-                </p>
-                <FieldHelp>{t("wiz.help.tax")}</FieldHelp>
-              </Card>
-            ) : mode === "fest" ? (
+            mode === "fest" ? (
               <Card title={t("wiz.rate.title")} hint={t("wiz.personalized.fest.payHint")}>
                 <div className="grid gap-2">
                   <Label>{t("job.payType")}</Label>
@@ -671,16 +637,6 @@ export function OnboardingWizard({ settings, onDone }: Props) {
                   </div>
                 </div>
               </Card>
-            ) : mode === "selbststaendig" ? (
-              <Card title={t("wiz.personalized.self.title")} hint={t("wiz.personalized.self.hint")}>
-                <p className="rounded-lg border border-dashed px-3 py-3 text-sm">
-                  {t("wiz.personalized.self.noLimit")}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {t("wiz.personalized.self.projects")}
-                </p>
-                <FieldHelp>{t("wiz.help.tax")}</FieldHelp>
-              </Card>
             ) : (
               <Card title={t("wiz.personalized.flex.title")} hint={t("wiz.personalized.flex.hint")}>
                 <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
@@ -733,63 +689,27 @@ export function OnboardingWizard({ settings, onDone }: Props) {
           ) : null}
 
           {step === WIZARD_STEP_INDEX.firstJob ? (
-            <Card
-              title={
-                mode === "selbststaendig" ? t("wiz.firstJob.selfTitle") : t("wiz.firstJob.title")
-              }
-              hint={mode === "selbststaendig" ? t("wiz.firstJob.selfHint") : t("wiz.firstJob.hint")}
-            >
+            <Card title={t("wiz.firstJob.title")} hint={t("wiz.firstJob.hint")}>
               <div className="grid gap-2">
-                <Label htmlFor="ob-job">
-                  {mode === "selbststaendig" ? t("wiz.firstJob.project") : t("wiz.firstJob.name")}
-                </Label>
+                <Label htmlFor="ob-job">{t("wiz.firstJob.name")}</Label>
                 <Input
                   id="ob-job"
                   className="min-h-11"
                   value={jobName}
-                  placeholder={
-                    mode === "selbststaendig"
-                      ? t("wiz.firstJob.projectPlaceholder")
-                      : t("wiz.firstJob.namePlaceholder")
-                  }
+                  placeholder={t("wiz.firstJob.namePlaceholder")}
                   onChange={(e) => setJobName(e.target.value)}
                 />
               </div>
-              {mode === "selbststaendig" ? (
-                <>
-                  <div className="grid gap-2">
-                    <Label htmlFor="ob-act">{t("wiz.firstJob.activity")}</Label>
-                    <Input
-                      id="ob-act"
-                      className="min-h-11"
-                      value={activity}
-                      onChange={(e) => setActivity(e.target.value)}
-                    />
-                    <FieldHelp>{t("wiz.help.activity")}</FieldHelp>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="ob-loc">{t("wiz.firstJob.location")}</Label>
-                    <Input
-                      id="ob-loc"
-                      className="min-h-11"
-                      value={location}
-                      onChange={(e) => setLocation(e.target.value)}
-                    />
-                    <FieldHelp>{t("wiz.help.location")}</FieldHelp>
-                  </div>
-                </>
-              ) : (
-                <div className="grid gap-2">
-                  <Label htmlFor="ob-emp">{t("wiz.firstJob.employer")}</Label>
-                  <Input
-                    id="ob-emp"
-                    className="min-h-11"
-                    value={employer}
-                    onChange={(e) => setEmployer(e.target.value)}
-                  />
-                  <FieldHelp>{t("wiz.help.employer")}</FieldHelp>
-                </div>
-              )}
+              <div className="grid gap-2">
+                <Label htmlFor="ob-emp">{t("wiz.firstJob.employer")}</Label>
+                <Input
+                  id="ob-emp"
+                  className="min-h-11"
+                  value={employer}
+                  onChange={(e) => setEmployer(e.target.value)}
+                />
+                <FieldHelp>{t("wiz.help.employer")}</FieldHelp>
+              </div>
             </Card>
           ) : null}
         </div>

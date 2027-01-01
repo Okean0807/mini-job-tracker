@@ -567,6 +567,9 @@ export const BUNDESLAENDER: { code: string; name: string }[] = [
   { code: "TH", name: "Thüringen" },
 ];
 
+/** In der Oberfläche wählbar; `selbststaendig` gibt es nur noch in alten Daten (siehe `migrateLegacyWorkMode`). */
+export const SELECTABLE_WORK_MODES = ["flex", "fest"] as const satisfies readonly WorkMode[];
+
 export const WORK_MODE_LABEL: Record<WorkMode, string> = {
   flex: "Flexibler Zeitplan",
   fest: "Fester Arbeitsplan",

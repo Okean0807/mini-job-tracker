@@ -14,6 +14,8 @@ import { pauseTimer, resumeTimer, useAppData } from "@/lib/minijob/store";
 import type { RunningTimer } from "@/lib/minijob/types";
 import { finishTimer, timerEarnings, timerWorkedSeconds } from "@/lib/minijob/work-timer";
 
+import type { VaultDialogMode } from "./VaultUnlockHost";
+
 const VaultUnlockHost = lazy(() => import("@/components/minijob/VaultUnlockHost"));
 
 const DOT: Record<IslandStatus, string> = {
@@ -21,6 +23,7 @@ const DOT: Record<IslandStatus, string> = {
   active: "bg-[var(--limit-ok)]",
   syncing: "bg-[var(--limit-ok)] animate-pulse",
   locked: "bg-[var(--limit-near)]",
+  setup: "bg-[var(--limit-near)]",
   offline: "bg-[var(--limit-near)]",
   problem: "bg-destructive",
 };
@@ -38,7 +41,7 @@ export function DynamicIslandBar() {
 function StatusIsland() {
   const { t } = useT();
   const status = islandStatus(useSyncState(), isCloudEnabled());
-  const [unlockOpen, setUnlockOpen] = useState(false);
+  const [dialog, setDialog] = useState<VaultDialogMode | null>(null);
   const [unlockUsed, setUnlockUsed] = useState(false);
   const label = t(`island.${status}`);
   const content = (
@@ -49,15 +52,15 @@ function StatusIsland() {
   );
   return (
     <>
-      {status === "locked" ? (
+      {status === "locked" || status === "setup" ? (
         <button
           type="button"
           className="island glass"
           data-status={status}
-          aria-label={`${label} – ${t("island.unlockHint")}`}
+          aria-label={`${label} – ${t(status === "setup" ? "island.setupHint" : "island.unlockHint")}`}
           onClick={() => {
             setUnlockUsed(true);
-            setUnlockOpen(true);
+            setDialog(status === "setup" ? "setup" : "unlock");
           }}
         >
           {content}
@@ -75,7 +78,7 @@ function StatusIsland() {
       )}
       {unlockUsed ? (
         <Suspense fallback={null}>
-          <VaultUnlockHost open={unlockOpen} onOpenChange={setUnlockOpen} />
+          <VaultUnlockHost mode={dialog} onModeChange={setDialog} />
         </Suspense>
       ) : null}
     </>

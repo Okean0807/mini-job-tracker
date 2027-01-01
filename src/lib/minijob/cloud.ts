@@ -31,6 +31,12 @@ import { currentLang, t, type Lang } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
 
 import { markBackup } from "./notify";
+import {
+  CloudVaultExistsError,
+  CloudVaultMissingError,
+  SessionExpiredError,
+  type CloudVaultPresence,
+} from "./vault-state";
 
 import { CLOUD_CONSENT_POLICY_VERSION, sha256Hex, type CloudConsentStatus } from "./crypto/consent";
 import {
@@ -430,6 +436,8 @@ export type SyncState = {
   vaultId: string | null;
   /** v1.1 E2E: remote holds a legacy plaintext backup awaiting one-time E2E migration. */
   pendingPlaintextMigration: boolean;
+  /** Zuletzt beobachteter Inhalt der Cloud-Zeile (entscheidet „Entsperren“ oder „Einrichten“). */
+  cloudVault: CloudVaultPresence;
 };
 
 let state: SyncState = {
@@ -442,6 +450,7 @@ let state: SyncState = {
   vaultUnlocked: false,
   vaultId: null,
   pendingPlaintextMigration: false,
+  cloudVault: "unknown",
 };
 
 const listeners = new Set<() => void>();
@@ -707,8 +716,6 @@ interface ActiveVaultSession {
 
 /** In-memory only: never serialized to localStorage or sessionStorage. */
 let activeVault: ActiveVaultSession | null = null;
-/** Cached remote envelope while vault is locked so unlock can unwrap without extra round-trip. */
-let lockedEnvelope: EncryptedEnvelopeV1 | null = null;
 /** Active AbortController for in-flight cloud requests; aborted on withdrawCloudConsent / scope change. */
 let inFlightAbort: AbortController | null = null;
 
@@ -750,9 +757,8 @@ function effectiveConsentStatus(): CloudConsentStatus {
 
 function clearVaultMemoryAndKeyStore(): void {
   activeVault = null;
-  lockedEnvelope = null;
   resetSnapshotList();
-  setState({ vaultUnlocked: false, pendingPlaintextMigration: false });
+  setState({ vaultUnlocked: false, pendingPlaintextMigration: false, cloudVault: "unknown" });
   void clearAllKeys(keyStoreDepsForTest).catch(() => undefined);
 }
 
@@ -855,7 +861,6 @@ export async function refreshRemoteConsentStatus(): Promise<CloudConsentStatus |
       pendingWrite = null;
       abortInFlightRequests();
       activeVault = null;
-      lockedEnvelope = null;
       resetSnapshotList();
       await clearAllKeys(keyStoreDepsForTest).catch(() => undefined);
       const nextStatus: CloudConsentStatus =
@@ -878,6 +883,7 @@ export async function refreshRemoteConsentStatus(): Promise<CloudConsentStatus |
         vaultUnlocked: false,
         vaultId: null,
         pendingPlaintextMigration: false,
+        cloudVault: "unknown",
       });
       return nextStatus;
     }
@@ -948,7 +954,6 @@ export async function withdrawCloudConsent(): Promise<void> {
 
     // Step 5: wipe keys from memory & IndexedDB (local AppData stays untouched)
     activeVault = null;
-    lockedEnvelope = null;
     await clearAllKeys(keyStoreDepsForTest).catch(() => undefined);
 
     saveMeta({
@@ -969,6 +974,7 @@ export async function withdrawCloudConsent(): Promise<void> {
       vaultUnlocked: false,
       vaultId: null,
       pendingPlaintextMigration: false,
+      cloudVault: "unknown",
     });
   } catch (error) {
     if (stillOwner(snap)) {
@@ -984,6 +990,78 @@ export async function withdrawCloudConsent(): Promise<void> {
   }
 }
 
+/** Merkt sich, ob in der Cloud ein Tresor liegt (statt ihn aus lokalen Resten zu erraten). */
+function observeCloudVault(payload: unknown): void {
+  setState({ cloudVault: isEncryptedEnvelopeV1(payload) ? "encrypted" : "none" });
+}
+
+/** Aktueller Tresor-Umschlag aus der Cloud; `null` = es gibt dort (noch) keinen. */
+async function readCloudEnvelope(): Promise<EncryptedEnvelopeV1 | null> {
+  if (!userId) throw new Error(t("error.notSignedIn"));
+  const snap = snapshotOwner();
+  const { data, error } = await withSyncTimeout(
+    (async () => {
+      // Ohne gültige Sitzung liefert RLS einfach keine Zeile: das ist kein „kein Tresor“.
+      const auth = await supabase.auth.getSession();
+      if (!auth.data.session) throw auth.error ?? new SessionExpiredError();
+      return await supabase
+        .from("backups")
+        .select("payload, updated_at")
+        .eq("user_id", snap.owner ?? "")
+        .maybeSingle();
+    })(),
+  );
+  if (!stillOwner(snap)) throw new StaleSyncError();
+  if (error) throw error;
+  observeCloudVault(data?.payload);
+  if (!isEncryptedEnvelopeV1(data?.payload)) {
+    if (data?.payload && isValidPayload(data.payload)) {
+      setState({ pendingPlaintextMigration: true });
+    }
+    return null;
+  }
+  return data.payload;
+}
+
+/** Nach der Einwilligung: Entsperren oder Einrichten? Liest nur, schreibt nichts in die Cloud. */
+export async function probeCloudVault(): Promise<"unlock" | "setup"> {
+  const envelope = await readCloudEnvelope();
+  if (!envelope) return "setup";
+  setState({
+    vaultId: envelope.vault_id,
+    ...(state.vaultUnlocked ? {} : { status: "locked" as const, message: null }),
+  });
+  return "unlock";
+}
+
+/**
+ * Neues Gerät: eine auf dem Server belegte Einwilligung (gleiche Textfassung) gilt für das Konto.
+ * Lokale Entscheidungen (abgelehnt, widerrufen) werden nie überschrieben.
+ */
+async function adoptServerConsent(): Promise<void> {
+  if (!userId || !isE2EEnforced() || effectiveConsentStatus() !== "not_asked") return;
+  const snap = snapshotOwner();
+  try {
+    const { data, error } = await withSyncTimeout(
+      (async () =>
+        await supabase
+          .from("user_cloud_consent" as "backups")
+          .select("status, consent_epoch, policy_version")
+          .eq("user_id", snap.owner ?? "")
+          .maybeSingle())(),
+    );
+    if (error || !stillOwner(snap) || effectiveConsentStatus() !== "not_asked") return;
+    const row = data as unknown as Record<string, unknown> | null;
+    const epoch = row?.["consent_epoch"];
+    if (row?.["status"] !== "granted" || typeof epoch !== "number") return;
+    if (row["policy_version"] !== CLOUD_CONSENT_POLICY_VERSION) return;
+    saveMeta({ consentStatus: "granted", consentEpoch: epoch });
+    setState({ consentStatus: "granted" });
+  } catch {
+    /* offline: bleibt „nicht gefragt“, die Einwilligung kann weiterhin im Dialog erteilt werden */
+  }
+}
+
 export async function setupCloudVault(input: {
   passphrase: string;
   accountEmail?: string | undefined;
@@ -995,12 +1073,15 @@ export async function setupCloudVault(input: {
   if (effectiveConsentStatus() !== "granted") {
     throw new ConsentRequiredError();
   }
+  const snap = snapshotOwner();
+  if (await readCloudEnvelope()) throw new CloudVaultExistsError();
 
   const created = await createVault({
     userId,
     passphrase: input.passphrase,
     accountEmail: input.accountEmail,
   });
+  if (!stillOwner(snap)) throw new StaleSyncError();
 
   activeVault = {
     scope: scopeEpoch,
@@ -1009,7 +1090,6 @@ export async function setupCloudVault(input: {
     dek: created.dek,
     metadata: created.metadata,
   };
-  lockedEnvelope = null;
 
   if (input.optIn) {
     await putKey(
@@ -1047,19 +1127,10 @@ export async function unlockCloudVault(input: {
   if (!userId) throw new Error(t("error.notSignedIn"));
   if (!ownsLoadedData()) throw new Error(t("error.accountMismatch"));
 
-  let env = lockedEnvelope;
-  if (!env) {
-    const { data, error } = await supabase
-      .from("backups")
-      .select("payload, updated_at")
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (error) throw error;
-    if (!data?.payload || !isEncryptedEnvelopeV1(data.payload)) {
-      throw new VaultLockedError();
-    }
-    env = data.payload;
-  }
+  // Immer frisch lesen: das Passwort kann auf einem anderen Gerät geändert worden sein.
+  const snap = snapshotOwner();
+  const env = await readCloudEnvelope();
+  if (!env) throw new CloudVaultMissingError();
 
   const dek =
     typeof input.recoveryKey === "string" && input.recoveryKey.trim().length > 0
@@ -1073,6 +1144,7 @@ export async function unlockCloudVault(input: {
           userId,
           passphrase: input.passphrase ?? "",
         });
+  if (!stillOwner(snap)) throw new StaleSyncError();
 
   activeVault = {
     scope: scopeEpoch,
@@ -1085,7 +1157,6 @@ export async function unlockCloudVault(input: {
       wrappedDekRecovery: { ...env.wrappedDekRecovery },
     },
   };
-  lockedEnvelope = null;
 
   if (input.optIn) {
     await putKey(
@@ -1233,7 +1304,6 @@ export async function resetCloudVault(input: {
   if (delError) throw new Error(t("error.sync"));
 
   activeVault = null;
-  lockedEnvelope = null;
   await clearAllKeys(keyStoreDepsForTest).catch(() => undefined);
 
   saveMeta({
@@ -1374,7 +1444,7 @@ async function push(
       : {}),
   });
   if (e2e) {
-    setState({ pendingPlaintextMigration: false });
+    setState({ pendingPlaintextMigration: false, cloudVault: "encrypted" });
   }
   // Auch automatische Backups als frisch markieren, sonst meldet die
   // Backup-Erinnerung fälschlich einen veralteten Stand.
@@ -1403,6 +1473,7 @@ async function fetchRemote(signal?: AbortSignal): Promise<RemoteBackup | null> {
     .maybeSingle();
   assertNotAborted(signal);
   if (error) throw error;
+  if (scopeAtStart === scopeEpoch) observeCloudVault(data?.payload);
   if (!data?.payload) {
     if (scopeAtStart === scopeEpoch) settlePendingWrite(null);
     return null;
@@ -1443,7 +1514,6 @@ async function fetchRemote(signal?: AbortSignal): Promise<RemoteBackup | null> {
     }
 
     if (!dek) {
-      lockedEnvelope = env;
       setState({ status: "locked", vaultUnlocked: false, vaultId: env.vault_id, message: null });
       throw new VaultLockedError();
     }
@@ -1555,6 +1625,21 @@ function applyRemote(remote: { payload: AppData; updatedAt: number }) {
   });
 }
 
+/**
+ * Klartext-Kopie vor v1.1: darf sie jetzt verschlüsselt ersetzt werden? Ja bei gleicher Arbeit oder
+ * wenn das Gerät leer ist (dann wird sie zuerst übernommen); sonst entscheidet der Nutzer im Konflikt.
+ */
+function takeOverLegacyPlaintext(remote: RemoteBackup): boolean {
+  if (!remote.legacyPlaintext || activeVault?.userId !== userId) return false;
+  const local = getData();
+  const ignoreJobs = !local.settings.onboarded || Boolean(meta.wizardPendingFirstSync);
+  if (local.shifts.length === 0 && (local.jobs.length === 0 || ignoreJobs)) {
+    applyRemote(remote);
+    return true;
+  }
+  return workFingerprint(local) === workFingerprint(remote.payload);
+}
+
 /* ---------- Öffentliche Aktionen ---------- */
 
 export async function backupNow(): Promise<void> {
@@ -1589,7 +1674,12 @@ async function runBackup(afterConflictDecision: boolean): Promise<EncryptedEnvel
         if (epoch !== syncEpoch || signal.aborted) throw new StaleSyncError();
         if (!stillOwner(snap)) throw new StaleSyncError();
         if (remote && remote.token === null) throw new Error(t("error.sync"));
-        if (remote && !afterConflictDecision && remote.updatedAt !== meta.remoteSeenAt) {
+        if (
+          remote &&
+          !afterConflictDecision &&
+          remote.updatedAt !== meta.remoteSeenAt &&
+          !takeOverLegacyPlaintext(remote)
+        ) {
           throw new CasStaleError();
         }
         return await push(
@@ -1879,7 +1969,11 @@ export async function restoreNow(): Promise<boolean> {
 /** Nutzerentscheidung bei einem Konflikt. */
 export async function resolveConflict(keep: "local" | "cloud"): Promise<void> {
   if (keep === "local") await runBackup(true);
-  else await restoreNow();
+  else {
+    await restoreNow();
+    // Übernommene Klartext-Kopie sofort verschlüsselt zurückschreiben.
+    if (state.pendingPlaintextMigration && activeVault) await runBackup(false);
+  }
 }
 
 function failed(error: unknown) {
@@ -2054,16 +2148,9 @@ async function autoSync(): Promise<void> {
             });
             return;
           }
-          const localFp = workFingerprint(local);
-          const remoteFp = workFingerprint(remote.payload);
-          const targetData =
-            local.shifts.length === 0 && local.jobs.length === 0
-              ? remote.payload
-              : localFp === remoteFp
-                ? local
-                : local;
-          if (targetData === remote.payload) {
-            applyRemote(remote);
+          if (!takeOverLegacyPlaintext(remote) && remote.updatedAt !== meta.remoteSeenAt) {
+            setState({ status: "conflict", pending: true, message: null });
+            return;
           }
           written = await push(
             getData(),
@@ -2314,14 +2401,15 @@ function switchLocalScope(scope: StorageScope): void {
     vaultUnlocked: false,
     vaultId: meta.vaultId ?? null,
     pendingPlaintextMigration: false,
+    cloudVault: "unknown",
   });
 }
 
 /**
  * Lokale Namensräume löschen, ohne die Cloud zu berühren. Laufende Abgleiche werden abgebrochen,
  * Schlüssel und Sync-Metadaten verworfen: das Gerät steht danach da wie neu angemeldet. Ohne
- * erneute Einwilligung und Entsperren wird nichts übertragen, der leere Stand kann die
- * Cloud-Kopie also nicht überschreiben.
+ * erneutes Entsperren wird nichts übertragen, der leere Stand kann die Cloud-Kopie also nicht
+ * überschreiben.
  */
 export function wipeLocalScopes(scopes: readonly StorageScope[]): void {
   scopeEpoch += 1;
@@ -2520,7 +2608,10 @@ export function initCloudSync() {
       return;
     }
     initSyncQueued = true;
-    void autoSync().finally(() => {
+    void (async () => {
+      await adoptServerConsent();
+      await autoSync();
+    })().finally(() => {
       initSyncQueued = false;
     });
   }
@@ -2579,6 +2670,7 @@ export function initCloudSync() {
           vaultUnlocked: false,
           vaultId: null,
           pendingPlaintextMigration: false,
+          cloudVault: "unknown",
         });
       }
     });

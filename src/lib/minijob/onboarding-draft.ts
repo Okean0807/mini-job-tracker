@@ -47,7 +47,7 @@ export function normalizeOnboardingDraft(
   if (typeof step !== "number" || !Number.isInteger(step)) return null;
   if (step < 0 || step >= stepCount) return null;
   if (!isWorkMode(mode)) return null;
-  return { step, mode };
+  return { step, mode: mode === "selbststaendig" ? "flex" : mode };
 }
 
 export function saveOnboardingDraft(draft: OnboardingDraft): void {

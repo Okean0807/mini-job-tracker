@@ -557,4 +557,146 @@ describe("T-45 E2E + Art. 9 DSGVO cloud integration", () => {
     expect(mod.getSyncState().vaultUnlocked).toBe(false);
     expect(idb.size()).toBe(0);
   });
+
+  /** Stand eines anderen Geräts: Einwilligung und v:1-Umschlag liegen auf dem Server. */
+  async function seedEncryptedCloud() {
+    const other = await loadCloud(createMemoryIdb());
+    other.initCloudSync();
+    await settle();
+    await other.grantCloudConsent({ policyText: "consent-text", locale: "de" });
+    const { vaultId } = await other.setupCloudVault({ passphrase: PASS, optIn: false });
+    await other.backupNow();
+    window.localStorage.clear();
+    local = makeData(0);
+    return vaultId;
+  }
+
+  async function freshBrowser() {
+    const mod = await loadCloud(createMemoryIdb());
+    const vault = await import("./vault-state");
+    mod.initCloudSync();
+    return { mod, vault };
+  }
+
+  it("T-63: leerer Browser + Tresor in der Cloud → „Entsperren“, falsches Passwort klar benannt, richtiges lädt die Daten", async () => {
+    const vaultId = await seedEncryptedCloud();
+    const writes = server.writes;
+    const { mod, vault } = await freshBrowser();
+
+    await vi.waitFor(() => expect(mod.getSyncState().status).toBe("locked"));
+    expect(mod.getSyncState()).toMatchObject({
+      consentStatus: "granted",
+      vaultId,
+      cloudVault: "encrypted",
+      vaultUnlocked: false,
+    });
+    expect(vault.vaultSetupNeeded(mod.getSyncState())).toBe(false);
+
+    const wrong = await mod
+      .unlockCloudVault({ passphrase: "Falsches-Passwort-2026", optIn: false })
+      .catch((e: unknown) => e);
+    expect(vault.vaultErrorKey(wrong)).toBe("cloud.vault.invalidPassphrase");
+    expect(mod.getSyncState().vaultUnlocked).toBe(false);
+
+    await mod.unlockCloudVault({ passphrase: PASS, optIn: false });
+    expect(mod.getSyncState()).toMatchObject({ status: "synced", vaultUnlocked: true });
+    expect(local.shifts).toHaveLength(2);
+    expect(server.writes).toBe(writes);
+  });
+
+  it("T-63: ein vorhandener Tresor wird nie durch einen zweiten ersetzt", async () => {
+    const vaultId = await seedEncryptedCloud();
+    const { mod } = await freshBrowser();
+    await vi.waitFor(() => expect(mod.getSyncState().status).toBe("locked"));
+    const before = structuredClone(server.remote);
+    await expect(
+      mod.setupCloudVault({ passphrase: "Ganz-Neues-Passwort-1", optIn: false }),
+    ).rejects.toMatchObject({ name: "CloudVaultExistsError" });
+    expect(server.remote).toEqual(before);
+    expect(mod.getSyncState()).toMatchObject({ vaultId, vaultUnlocked: false });
+    await expect(mod.probeCloudVault()).resolves.toBe("unlock");
+  });
+
+  it("T-63: abweichende Textfassung oder lokaler Widerruf → Einwilligung wird nicht übernommen", async () => {
+    await seedEncryptedCloud();
+    server.consent = { ...server.consent!, policy_version: "andere-fassung" };
+    const { mod } = await freshBrowser();
+    await settle();
+    expect(mod.getCloudConsentStatus()).toBe("not_asked");
+    expect(mod.getSyncState().status).toBe("idle");
+  });
+
+  it("T-63: abgelaufene Sitzung ist kein „Tresor fehlt“", async () => {
+    await seedEncryptedCloud();
+    const { mod, vault } = await freshBrowser();
+    await vi.waitFor(() => expect(mod.getSyncState().status).toBe("locked"));
+    session = null;
+    const error = await mod
+      .unlockCloudVault({ passphrase: PASS, optIn: false })
+      .catch((e: unknown) => e);
+    expect(vault.vaultErrorKey(error)).toBe("cloud.vault.sessionError");
+    expect(mod.getSyncState().cloudVault).toBe("encrypted");
+  });
+
+  /** Tatsächlicher Zustand in Production: Einwilligung erteilt, Cloud-Zeile noch Klartext (vor v1.1). */
+  async function plaintextCloud(shifts: number) {
+    const seed = await loadCloud(createMemoryIdb());
+    seed.initCloudSync();
+    await settle();
+    await seed.grantCloudConsent({ policyText: "consent-text", locale: "de" });
+    window.localStorage.clear();
+    server.remote = {
+      payload: makeData(shifts, "AlteKlartextSchicht"),
+      updated_at: "2026-12-15T10:00:00.000Z",
+    };
+  }
+
+  it("T-63: Klartext-Kopie ohne Tresor → „Einrichten“; Entsperren meldet „kein Tresor“; Einrichten verschlüsselt sofort", async () => {
+    await plaintextCloud(5);
+    local = makeData(0);
+    const { mod, vault } = await freshBrowser();
+    await vi.waitFor(() => expect(mod.getSyncState().status).toBe("locked"));
+    expect(mod.getSyncState()).toMatchObject({
+      vaultId: null,
+      cloudVault: "none",
+      pendingPlaintextMigration: true,
+    });
+    expect(vault.vaultSetupNeeded(mod.getSyncState())).toBe(true);
+
+    const error = await mod
+      .unlockCloudVault({ passphrase: PASS, optIn: false })
+      .catch((e: unknown) => e);
+    expect(vault.vaultErrorKey(error)).toBe("cloud.vault.missingError");
+
+    await mod.setupCloudVault({ passphrase: PASS, optIn: false });
+    await mod.backupNow();
+    expect(local.shifts).toHaveLength(5);
+    expect(isEncryptedEnvelopeV1(server.remote!.payload)).toBe(true);
+    expect(JSON.stringify(server.remote!.payload)).not.toContain("AlteKlartextSchicht");
+    expect(mod.getSyncState()).toMatchObject({
+      status: "synced",
+      cloudVault: "encrypted",
+      pendingPlaintextMigration: false,
+    });
+  });
+
+  it.each(["local", "cloud"] as const)(
+    "T-63: Klartext-Kopie und andere lokale Schichten → Konflikt statt Überschreiben, Wahl „%s“ verschlüsselt",
+    async (keep) => {
+      await plaintextCloud(5);
+      local = makeData(2, "LokaleSchicht");
+      const { mod } = await freshBrowser();
+      await vi.waitFor(() => expect(mod.getSyncState().status).toBe("locked"));
+      const before = structuredClone(server.remote);
+      await mod.setupCloudVault({ passphrase: PASS, optIn: false });
+      await expect(mod.backupNow()).rejects.toMatchObject({ name: "CasStaleError" });
+      expect(server.remote).toEqual(before);
+      expect(mod.getSyncState().status).toBe("conflict");
+
+      await mod.resolveConflict(keep);
+      expect(local.shifts).toHaveLength(keep === "local" ? 2 : 5);
+      expect(isEncryptedEnvelopeV1(server.remote!.payload)).toBe(true);
+      expect(mod.getSyncState().status).toBe("synced");
+    },
+  );
 });

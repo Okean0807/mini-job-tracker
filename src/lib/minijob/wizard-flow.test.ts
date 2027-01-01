@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SELECTABLE_WORK_MODES } from "./types";
 import {
   WIZARD_STEPS,
   WIZARD_STEP_COUNT,
@@ -61,10 +62,8 @@ describe("Batch A wizard step order", () => {
     const src = readFileSync(join(root, "components/minijob/OnboardingWizard.tsx"), "utf8");
     expect(src).toMatch(/wiz\.personalized\.flex/);
     expect(src).toMatch(/wiz\.personalized\.fest/);
-    expect(src).toMatch(/wiz\.personalized\.self/);
     expect(src).toMatch(/Never wipe/);
     expect(src).toMatch(/weeklyTarget/);
-    expect(src).toMatch(/wiz\.personalized\.self\.noLimit/);
   });
 
   it("sticky footer uses safe-area and primary Weiter", () => {
@@ -88,9 +87,6 @@ describe("Batch A wizard step order", () => {
       "wiz.help.tax",
       "wiz.help.startEnd",
       "wiz.help.break",
-      "wiz.help.activity",
-      "wiz.help.location",
-      "wiz.help.selfActivity",
     ]) {
       expect(src).toContain(key);
     }
@@ -153,27 +149,22 @@ describe("returning user skips wizard; language persists", () => {
   });
 });
 
-
 describe("post-Google onboarding routing", () => {
   it("new Google user resumes at Work Mode (never Dashboard via onboarded gate)", () => {
     expect(oauthResumeStep()).toBe(WIZARD_STEP_INDEX.workMode);
-    expect(
-      resolveWizardResumeStep(WIZARD_STEP_INDEX.cloud, "signed_in"),
-    ).toBe(WIZARD_STEP_INDEX.workMode);
-    expect(
-      resolveWizardResumeStep(WIZARD_STEP_INDEX.workMode, "signed_in"),
-    ).toBe(WIZARD_STEP_INDEX.workMode);
+    expect(resolveWizardResumeStep(WIZARD_STEP_INDEX.cloud, "signed_in")).toBe(
+      WIZARD_STEP_INDEX.workMode,
+    );
+    expect(resolveWizardResumeStep(WIZARD_STEP_INDEX.workMode, "signed_in")).toBe(
+      WIZARD_STEP_INDEX.workMode,
+    );
     // Still incomplete → wizard must show
     expect(shouldShowOnboardingWizard({ onboarded: false }, [])).toBe(true);
   });
 
   it("completed onboarded users skip wizard (Dashboard)", () => {
-    expect(
-      shouldShowOnboardingWizard({ onboarded: true, wizardCompletedAt: 1 }, []),
-    ).toBe(false);
-    expect(
-      shouldShowOnboardingWizard({ onboarded: true }, [{ id: "j1" }]),
-    ).toBe(false);
+    expect(shouldShowOnboardingWizard({ onboarded: true, wizardCompletedAt: 1 }, [])).toBe(false);
+    expect(shouldShowOnboardingWizard({ onboarded: true }, [{ id: "j1" }])).toBe(false);
   });
 
   it("empty/partial backup onboarded flag must not look completed", () => {
@@ -208,7 +199,7 @@ describe("post-Google onboarding routing", () => {
     expect(cloudSrc).toMatch(/KEEP jobs\/shifts/);
   });
 
-  it("fest/selbststaendig stay on mode-specific path after Work Mode", () => {
+  it("fest stays on mode-specific path after Work Mode", () => {
     expect(resolveWizardResumeStep(WIZARD_STEP_INDEX.personalized, "signed_in")).toBe(
       WIZARD_STEP_INDEX.personalized,
     );
@@ -216,12 +207,12 @@ describe("post-Google onboarding routing", () => {
   });
 
   it("signed-out cannot stay past Cloud; incomplete resumes open step when signed in", () => {
-    expect(
-      resolveWizardResumeStep(WIZARD_STEP_INDEX.region, "signed_out"),
-    ).toBe(WIZARD_STEP_INDEX.cloud);
-    expect(
-      resolveWizardResumeStep(WIZARD_STEP_INDEX.region, "signed_in"),
-    ).toBe(WIZARD_STEP_INDEX.region);
+    expect(resolveWizardResumeStep(WIZARD_STEP_INDEX.region, "signed_out")).toBe(
+      WIZARD_STEP_INDEX.cloud,
+    );
+    expect(resolveWizardResumeStep(WIZARD_STEP_INDEX.region, "signed_in")).toBe(
+      WIZARD_STEP_INDEX.region,
+    );
   });
 
   it("OAuth callback / session restore must not bypass Work Mode", () => {
@@ -229,9 +220,7 @@ describe("post-Google onboarding routing", () => {
     expect(resolveWizardResumeStep(WIZARD_STEP_INDEX.cloud, "signed_in")).toBe(
       WIZARD_STEP_INDEX.workMode,
     );
-    expect(resolveWizardResumeStep(oauthResumeStep(), "loading")).toBe(
-      WIZARD_STEP_INDEX.workMode,
-    );
+    expect(resolveWizardResumeStep(oauthResumeStep(), "loading")).toBe(WIZARD_STEP_INDEX.workMode);
   });
 });
 
@@ -263,9 +252,9 @@ describe("local demo onboarding (no Google)", () => {
   });
 
   it("resolveWizardResumeStep: non-demo still blocked past Cloud when signed_out", () => {
-    expect(
-      resolveWizardResumeStep(WIZARD_STEP_INDEX.workMode, "signed_out"),
-    ).toBe(WIZARD_STEP_INDEX.cloud);
+    expect(resolveWizardResumeStep(WIZARD_STEP_INDEX.workMode, "signed_out")).toBe(
+      WIZARD_STEP_INDEX.cloud,
+    );
     expect(
       resolveWizardResumeStep(WIZARD_STEP_INDEX.workMode, "signed_out", {
         localDemoMode: false,
@@ -273,16 +262,13 @@ describe("local demo onboarding (no Google)", () => {
     ).toBe(WIZARD_STEP_INDEX.cloud);
   });
 
-  it("all three modes still branch after workMode (indices unchanged)", () => {
+  it("both modes still branch after workMode (indices unchanged)", () => {
     expect(WIZARD_STEP_INDEX.workMode).toBe(2);
     expect(isPersonalizedStep(WIZARD_STEP_INDEX.personalized)).toBe(true);
-    for (const mode of ["flex", "fest", "selbststaendig"] as const) {
-      expect(["flex", "fest", "selbststaendig"]).toContain(mode);
-    }
+    expect(SELECTABLE_WORK_MODES).toEqual(["flex", "fest"]);
     const src = readFileSync(join(root, "components/minijob/OnboardingWizard.tsx"), "utf8");
     expect(src).toMatch(/wiz\.personalized\.flex/);
     expect(src).toMatch(/wiz\.personalized\.fest/);
-    expect(src).toMatch(/wiz\.personalized\.self/);
   });
 
   it("finish() completes wizard in demo (onboarded + stamp; localDemoMode kept)", async () => {
@@ -321,50 +307,21 @@ describe("local demo onboarding (no Google)", () => {
   });
 });
 
-describe("SELF rate step is Tätigkeit (no Pflicht-Stundenlohn)", () => {
-  it("SELF branches rate step to Tätigkeit UI; FLEX/FEST keep wage", () => {
+describe("v2.0.2: „Selbstständig“ gibt es im Assistenten nicht mehr", () => {
+  it("Assistent bietet nur Flex und Fest an und kennt keinen Sonderweg", () => {
     const src = readFileSync(join(root, "components/minijob/OnboardingWizard.tsx"), "utf8");
-    // SELF: Tätigkeit at rate index — no Standard-Stundenlohn in that branch
-    expect(src).toMatch(/mode === "selbststaendig"/);
-    expect(src).toMatch(/wiz\.rate\.self\.title/);
-    expect(src).toMatch(/wiz\.rate\.self\.label/);
-    expect(src).toMatch(/wiz\.step\.activity/);
-    expect(src).toMatch(/ob-activity/);
-    expect(src).toMatch(/wiz\.help\.selfActivity/);
-    // FLEX/FEST wage screen unchanged
+    expect(src).toMatch(/SELECTABLE_WORK_MODES\.map/);
+    expect(src).not.toMatch(/selbststaendig|\.self\./);
     expect(src).toMatch(/wiz\.rate\.label/);
-    expect(src).toMatch(/id="ob-rate"/);
-    expect(src).toMatch(/wiz\.help\.rate/);
-    // FEST personalized Sollstunden unchanged
-    expect(src).toMatch(/wiz\.personalized\.fest\.weeklyTarget/);
+    expect(src).toMatch(/rate: numericRate/);
+    expect(src).toMatch(/payType === "monthly"/);
     expect(src).toMatch(/ob-weekly/);
   });
 
-  it("SELF step label uses Tätigkeit, not Stundenlohn", () => {
-    const src = readFileSync(join(root, "components/minijob/OnboardingWizard.tsx"), "utf8");
-    expect(src).toMatch(
-      /mode === "selbststaendig" \? t\("wiz\.step\.activity"\) : t\("wiz\.step\.rate"\)/,
-    );
-  });
-
-  it("SELF finish omits Job.rate wage; stores Tätigkeit in job name", () => {
-    const src = readFileSync(join(root, "components/minijob/OnboardingWizard.tsx"), "utf8");
-    // SELF never gets Job.rate; FEST monthly also omits (monthlyGross). Flex/fest-hourly keep rate.
-    expect(src).toMatch(/mode !== "selbststaendig"/);
-    expect(src).toMatch(/rate: numericRate/);
-    expect(src).toMatch(/payType === "monthly"/);
-    // Tätigkeit field writes jobName (Job.name) — existing safe field
-    expect(src).toMatch(/id="ob-activity"[\s\S]*?value=\{jobName\}/);
-  });
-
-  it("i18n: SELF Tätigkeit keys; wage label kept for FLEX; no kalk. Stundensatz", () => {
+  it("i18n: keine Texte zur Selbstständigkeit und keine veraltete Grenze 556", () => {
     const dict = readFileSync(join(root, "lib/i18n/dict/wizard.ts"), "utf8");
     expect(dict).toContain('"wiz.rate.label": "Standard-Stundenlohn (€)"');
-    expect(dict).toContain('"wiz.rate.self.title": "Deine selbständige Tätigkeit"');
-    expect(dict).toContain('"wiz.rate.self.label": "Tätigkeit / Leistung"');
-    expect(dict).toContain('"wiz.step.activity": "Tätigkeit"');
-    // No kalkulatorischer Stundensatz — Job.rate is Lohn semantics (omit without migration)
-    expect(dict).not.toContain("Kalkulatorischer Stundensatz");
+    expect(dict).not.toMatch(/selbst(st)?ändig|self-employed|самозан|serbest|samozatr|556/i);
   });
 
   it("rate step index and count stay stable", () => {

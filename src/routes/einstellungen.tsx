@@ -33,6 +33,7 @@ import { LocalDataImportSection } from "@/components/minijob/LocalDataImport";
 import { BackupHistory } from "@/components/minijob/BackupHistory";
 import { DesignStylePicker } from "@/components/minijob/DesignStylePicker";
 import { CloudVaultPanel } from "@/components/minijob/CloudVaultControls";
+import { vaultStatusKey } from "@/lib/minijob/vault-state";
 import { formatDate, formatDateDE, formatEuro, formatHours, isoDate } from "@/lib/minijob/calc";
 import { defaultRateBelowMinimum } from "@/lib/minijob/wage-compliance";
 import {
@@ -839,8 +840,7 @@ function SettingsPage() {
       </div>
 
       <p className="pb-4 text-center text-xs text-muted-foreground" data-testid="app-version">
-        MiniJob Tracker · v
-        {APP_VERSION}
+        MiniJob Tracker · v{APP_VERSION}
       </p>
     </main>
   );
@@ -1128,7 +1128,7 @@ export function SyncStatusRow({
     sync.status === "syncing"
       ? t("set.account.cloud.sync.syncing")
       : sync.status === "locked"
-        ? t("cloud.vault.statusLocked")
+        ? t(vaultStatusKey(sync))
         : sync.status === "offline"
           ? t("set.account.cloud.sync.offline")
           : sync.status === "conflict"
@@ -1203,7 +1203,7 @@ export function SyncStatusRow({
           </Button>
         </div>
       ) : sync.status === "locked" ? (
-        <p className="mt-2 text-xs text-muted-foreground">{t("cloud.vault.statusLocked")}</p>
+        <p className="mt-2 text-xs text-muted-foreground">{t(vaultStatusKey(sync))}</p>
       ) : sync.status === "error" || (sync.pending && sync.status !== "syncing") ? (
         <Button size="sm" variant="outline" className="mt-2" onClick={() => retryPending()}>
           {t("set.account.cloud.sync.retry")}
@@ -1316,9 +1316,11 @@ function CloudSync({
             <span className="text-muted-foreground">{t("set.account.cloud.cloudCopy")}</span>
             <br />
             <span className="font-medium">
-              {sync.lastSyncedAt
-                ? t("set.account.cloud.available")
-                : t("set.account.cloud.notAvailable")}
+              {sync.pendingPlaintextMigration
+                ? t("cloud.vault.copyPlaintext")
+                : sync.lastSyncedAt || sync.cloudVault === "encrypted"
+                  ? t("set.account.cloud.available")
+                  : t("set.account.cloud.notAvailable")}
             </span>
           </div>
         </div>

@@ -48,6 +48,10 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
+    build: {
+      // Schriften nie als data:-URL einbetten: die CSP erlaubt nur `font-src 'self'`.
+      assetsInlineLimit: (file: string) => (file.endsWith(".woff2") ? false : undefined),
+    },
     define: {
       __APP_VERSION__: JSON.stringify(appVersion),
     },
