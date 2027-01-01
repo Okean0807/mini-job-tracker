@@ -100,7 +100,8 @@ describe("B5 Speichern & Neuer Eintrag – Erfolg", () => {
     expect(q('[data-testid="entry-object"]').getAttribute("data-object")).toBe("empty");
     expect(q('[data-testid="entry-work-code"]').getAttribute("data-code")).toBe("empty");
     expect(q('[data-testid="entry-tasks"]').getAttribute("data-task-count")).toBe("0");
-    expect(q<HTMLInputElement>("#pause").value).toBe("30");
+    // Ausnahme seit v2.0.1: die Pause ist mit der zuletzt genutzten vorbelegt.
+    expect(q<HTMLInputElement>("#pause").value).toBe("45");
     expect(q<HTMLInputElement>("#lohn").value).toBe(defaultRate);
     if (!has("#notiz")) click(q('[data-testid="entry-more-toggle"]'));
     expect(q<HTMLTextAreaElement>("#notiz").value).toBe("");

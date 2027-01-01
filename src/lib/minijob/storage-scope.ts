@@ -147,6 +147,19 @@ export function clearUserScopeLocalData(userId: string): void {
   }
 }
 
+/** Alle App-Schlüssel eines Namensraums entfernen (auch Entwürfe, Dokumente, Sync-Metadaten). */
+export function clearScopeLocalData(scope: StorageScope): void {
+  if (typeof window === "undefined") return;
+  const suffix = `:${scopeSuffix(scope)}`;
+  try {
+    for (const key of Object.keys(window.localStorage)) {
+      if (key.startsWith("minijob-") && key.endsWith(suffix)) window.localStorage.removeItem(key);
+    }
+  } catch {
+    /* Speicher blockiert */
+  }
+}
+
 export function clearOAuthPending(): void {
   if (typeof window === "undefined") return;
   try {

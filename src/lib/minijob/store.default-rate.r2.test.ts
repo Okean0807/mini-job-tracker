@@ -66,7 +66,7 @@ describe("B6-1 Ergänzungen", () => {
       join(dirname(fileURLToPath(import.meta.url)), "../../routes/einstellungen.tsx"),
       "utf8",
     );
-    expect(src).toMatch(/<DefaultRateMinimumNote rate=\{settings\.defaultRate\} \/>/);
+    expect(src).toMatch(/note=\{\(v\) => <DefaultRateMinimumNote rate=\{v\} \/>\}/);
     const fn = src.slice(src.indexOf("function DefaultRateMinimumNote"));
     expect(fn).not.toMatch(/updateSettings|saveJob/);
   });

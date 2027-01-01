@@ -5,6 +5,7 @@ AiNoticeDialog.tsx (52L): AiNoticeDialog
 AnnualReportCard.tsx (255L) [!SPLIT]: AnnualReportCard
 BackupHistory.tsx (224L) [!SPLIT]: BackupHistory
 BottomDock.tsx (102L): BottomDock
+ClearLocalData.tsx (47L): ClearLocalData
 CloudVaultControls.tsx (908L) [!SPLIT]: Art9ConsentDialog, VaultSetupDialog, VaultUnlockDialog, VaultChangePassphraseDialog, VaultResetDialog +1
 CollapsibleCard.tsx (71L): CollapsibleCard
 ConfirmDialog.tsx (68L): ConfirmDialog
@@ -22,12 +23,12 @@ ImportDialog.tsx (236L) [!SPLIT]: ImportDialog
 InsightHeader.tsx (59L): InsightHeader
 InsightsCard.tsx (68L): InsightsCard
 JobBadge.tsx (24L): JobBadge
-JobDialog.tsx (750L) [!SPLIT]: JobDialog, SupplementRow
+JobDialog.tsx (829L) [!SPLIT]: JobDialog, SupplementRow
 JobWalletCard.tsx (126L): JobWalletCard
 JsonBackupImport.tsx (38L): JsonBackupImportButton
 LegalForecastCard.tsx (152L): LegalForecastCard
-LegalLinks.tsx (59L): LegalLinks
-LegalPageShell.tsx (32L): LegalPageShell
+LegalLinks.tsx (61L): LegalLinks
+LegalPageShell.tsx (34L): LegalPageShell
 LimitCard.tsx (254L) [!SPLIT]: LimitCard
 LimitDial.tsx (148L): LimitDial
 LocalDataImport.tsx (325L) [!SPLIT]: LocalDataImportPrompt, LocalDataImportSection
@@ -38,7 +39,7 @@ NewEntryDialogs.tsx (54L): NewEntryDialogs
 ObjectDialog.tsx (193L): ObjectDialog
 ObjectPicker.tsx (219L) [!SPLIT]: ObjectPicker
 ObjectsCard.tsx (64L): ObjectsCard
-OnboardingWizard.tsx (857L) [!SPLIT]: OnboardingWizard
+OnboardingWizard.tsx (888L) [!SPLIT]: OnboardingWizard
 OrderDialog.tsx (347L) [!SPLIT]: OrderDialog
 OrdersCard.tsx (141L): OrdersCard
 PauseChips.tsx (68L): PAUSE_PRESETS, PauseChips
@@ -48,7 +49,7 @@ RepeatShiftTile.tsx (96L): RepeatShiftTile
 RetroImpactDialog.tsx (112L): RetroImpactDialog
 ScopeBoundary.tsx (24L): useActiveScopeKey, ScopeBoundary
 SharedBackupImport.tsx (74L): SharedBackupImport
-ShiftDialog.tsx (2659L) [!SPLIT]: ShiftDialog
+ShiftDialog.tsx (2704L) [!SPLIT]: ShiftDialog
 ShiftList.tsx (116L): ShiftList
 SickRecalcNotice.tsx (196L): SickRecalcNotice, SickConfirmationLapsedNotice
 SpriteIcon.tsx (24L): SpriteIcon
@@ -98,6 +99,7 @@ ai-client-error.ts (163L): isBrowserOffline, isNetworkAiErrorMessage, isTimeoutA
 ai-guard.ts (109L): MAX_QUESTION_CHARS, MAX_CONTEXT_CHARS, MAX_LANGUAGE_CHARS, MAX_TOTAL_CHARS, RATE_LIMIT_PER_MINUTE +9
 ai-status.functions.ts (12L): getAiStatus
 ai.functions.ts (66L): askAssistant
+app-version.ts (7L): APP_VERSION, APP_PRODUCER
 error-capture.ts (82L): describeError, consumeLastCapturedError
 error-page.ts (31L): renderErrorPage
 lovable-error-reporting.ts (59L): reportLovableError
@@ -105,7 +107,7 @@ pwa.ts (38L): registerServiceWorker
 utils.ts (7L): cn
 [src/lib/i18n]
 core.ts (41L): LANGUAGES, LOCALES, detectLanguage, mergeBundles
-index.ts (110L): LANGUAGES, LOCALES, detectLanguage, Lang, tl +5
+index.ts (112L): LANGUAGES, LOCALES, detectLanguage, Lang, tl +5
 [src/lib/i18n/dict]
 a11y.ts (256L) [!SPLIT]: a11y
 annual.ts (171L): annual
@@ -120,7 +122,7 @@ entry.ts (356L) [!SPLIT]: entry
 goals.ts (166L): goalsDict
 hours.ts (56L): hoursDict
 jobs.ts (525L) [!SPLIT]: jobsDict
-local-data.ts (119L): localDataDict
+local-data.ts (218L) [!SPLIT]: localDataDict
 objects.ts (123L): objectsDict
 orders.ts (241L) [!SPLIT]: ordersDict
 reports.ts (648L) [!SPLIT]: reports
@@ -130,6 +132,7 @@ share-confirm.ts (65L): shareConfirmDict
 shell.ts (116L): shellDict
 v1-legal.ts (176L): v1LegalDict
 v2.ts (723L) [!SPLIT]: v2
+v201.ts (118L): v201Dict
 widgets.ts (151L): widgets
 wizard.ts (506L) [!SPLIT]: wizard
 worklog.ts (476L) [!SPLIT]: worklog
@@ -146,17 +149,18 @@ account-delete.ts (29L): deleteMyAccount
 ai-chat-history.ts (230L) [!SPLIT]: AI_CHAT_HISTORY_KEY_PREFIX, AI_MAX_CONVERSATIONS, AI_MAX_MESSAGES_PER_CONVERSATION, AI_MAX_MESSAGE_CHARS, aiChatHistoryStorageKey +12
 ai-context.ts (158L): buildAssistantContext
 ai-notice.ts (33L): AI_NOTICE_KEY_BASE, aiNoticeStorageKey, hasAcknowledgedAiNotice, acknowledgeAiNotice
-annual-export.ts (394L) [!SPLIT]: annualO4Lines, annualO4Rows, exportAnnualPdf, exportAnnualXlsx
+annual-export.ts (397L) [!SPLIT]: annualO4Lines, annualO4Rows, exportAnnualPdf, exportAnnualXlsx
 annual.ts (250L) [!SPLIT]: buildAnnualReport, withAllJobsO4
-arbeitsnachweis.ts (495L) [!SPLIT]: WORK_CODES, WORK_CODE_LABELS, formatProofDate, addressLine, streetHouseLine +15
+arbeitsnachweis.ts (498L) [!SPLIT]: WORK_CODES, WORK_CODE_LABELS, formatProofDate, addressLine, streetHouseLine +15
 auth-session.ts (60L): sessionAfterAuthEvent, bindAuthSession, oauthRedirectTo, authSessionStatus
 biometric-setup.ts (26L): setupBiometricInScope
 biometric.ts (162L): canUsePlatformAuthenticator, shouldUnlockFromBiometric, registerBiometricCredentialId, attemptBiometricUnlock, detectBiometricCapability +2
 calc.ts (290L) [!SPLIT]: toMinutes, shiftHours, nightHours, weekday, shiftBreakdown +20
 catalog.ts (285L) [!SPLIT]: normalizeCatalogText, normalizeWorkCode, normalizeTaskCompare, isBuiltinWorkCode, builtinWorkCodes +11
+clear-local-data.ts (29L): clearAllLocalData
 cloud-cas.ts (170L): nextToken, sameInstant, casWrite, resolvePendingWrite
 cloud-snapshots.ts (186L): MAX_SNAPSHOTS, AUTO_SNAPSHOT_INTERVAL_MS, getSnapshotListState, useSnapshotListState, resetSnapshotList +9
-cloud.ts (2564L) [!SPLIT]: isValidPayload, META_KEY_BASE, SYNC_TIMEOUT_MS, metaForUser, markWizardPendingFirstSync +40
+cloud.ts (2589L) [!SPLIT]: isValidPayload, META_KEY_BASE, SYNC_TIMEOUT_MS, metaForUser, markWizardPendingFirstSync +41
 cross-tab-merge.ts (206L) [!SPLIT]: CROSS_TAB_COLLECTIONS, stableEqual, mergeAppData
 csv.ts (260L) [!SPLIT]: csvHeaders, csvTemplate, neutralizeCsvFormula, stripCsvFormulaGuard, parseCsv +4
 dashboard.ts (141L): WIDGET_IDS, WIDGET_LABEL_KEY, DEFAULT_DASHBOARD, LAYOUT_PRESETS, presetConfig +5
@@ -167,10 +171,11 @@ document-i18n.ts (28L): DOCUMENT_LANG, DOCUMENT_LOCALE, td, documentCategoryLabe
 documents.ts (187L): GENERATED_DOC_CATEGORIES, GeneratedDocCategory, DOC_CATEGORIES, HUB_DOC_CATEGORIES, FOLDER_COLORS +15
 entry-draft.ts (222L) [!SPLIT]: ENTRY_DRAFT_KEY, ENTRY_DRAFT_VERSION, ENTRY_DRAFT_MAX_AGE_MS, entryDraftStorageKey, normalizeEntryDraftFields +4
 entry-format.ts (100L): splitHoursMinutes, formatWorkDuration, formatRateInput, sanitizeRateInput, hasHiddenRatePrecision +2
+entry-limit-warning.ts (42L): entryLimitWarning
 entry-objects.ts (88L): FREQUENT_MIN_COUNT, FREQUENT_LIMIT, objectUsageFromHistory, normalizeSearch, groupObjectsForPicker
-entry-suggest.ts (470L) [!SPLIT]: DAY_MINUTES, isTimeValue, dayIndex, isoFromDayIndex, minutesToTime +14
+entry-suggest.ts (486L) [!SPLIT]: DAY_MINUTES, isTimeValue, dayIndex, isoFromDayIndex, minutesToTime +16
 entry-validate.ts (304L) [!SPLIT]: EMPTY_VALIDATION, OVERNIGHT_WARN_MINUTES, dstTransitionMinute, validateEntry, fieldIssues
-export.ts (293L) [!SPLIT]: exportXlsx, PDF_LIST_MIN_WIDTHS, exportPdf, sickExportFields
+export.ts (296L) [!SPLIT]: exportXlsx, PDF_LIST_MIN_WIDTHS, exportPdf, sickExportFields
 feature-flags.ts (49L): CLOUD_FEATURES_ENABLED, SICK_PAY_ESTIMATE_ENABLED, VOICE_INPUT_ENABLED, setFeatureOverridesForTest, isCloudEnabled +2
 fest-time-account.ts (150L): weekForDate, daySollHours, dayIstHours, dayBalance, monthTimeAccount +1
 generated-docs.ts (308L) [!SPLIT]: GENERATED_DOC_CATEGORIES, GENERATED_DOCS_KEY_BASE, generatedDocsStorageKey, listGeneratedDocuments, getGeneratedDocument +14
@@ -185,6 +190,7 @@ industry-minimum-wage.ts (204L) [!SPLIT]: INDUSTRY_MINIMUM_WAGE_SECTORS, findInd
 insights.ts (66L): buildInsights, averageDayHours
 island-status.ts (16L): islandStatus
 iso-week.ts (98L): isoWeekOf, isoWeekStart, isoWeekEnd, isoWeeksInYear, isValidIsoWeek +4
+json-backup-export.ts (8L): jsonBackupText
 json-backup-import.ts (22L): importJsonBackupFile
 json-import-toast.ts (16L): importJsonBackupWithToast
 legal-links.ts (23L): LEGAL_LINKS, LEGAL_OVERVIEW_PATH, isLegalPath
@@ -196,7 +202,7 @@ month-documents.ts (56L): createMonthDocument
 month-label.ts (8L): monthLabel
 multi-minijob.ts (336L) [!SPLIT]: activityOptions, monthPeriod, yearPeriod, rollingPeriod, minijobActivity +7
 notify-time.ts (26L): minutesOfDay, isWithinTimeWindow, previousCalendarDate
-notify.ts (231L) [!SPLIT]: notificationsSupported, notificationPermission, requestNotificationPermission, send, markBackup +5
+notify.ts (239L) [!SPLIT]: clearNotifyFlags, notificationsSupported, notificationPermission, requestNotificationPermission, send +6
 oauth-sign-in.ts (34L): signInWithOAuthProvider
 onboarding-draft.ts (137L): ONBOARDING_DRAFT_KEY, onboardingDraftStorageKey, ONBOARDING_DRAFT_KEY_V1, isWorkMode, normalizeOnboardingDraft +6
 orders.ts (47L): hoursFromInterval, revenuePerHour, filterOrdersByStatus, sortOrdersByDateDesc
@@ -209,7 +215,7 @@ period.ts (309L) [!SPLIT]: weekPeriod, monthPeriod, yearPeriod, periodContaining
 persist-storage.ts (15L): requestPersistentStorage
 pin.ts (60L): PIN_MIN_LENGTH, PIN_MAX_LENGTH, isValidPin, withConsistentPinSettings, validatePinConfirm
 rate.ts (172L): findJob, effectiveHourlyFromMonthly, resolveRate, suggestedRate, parseRateInput +4
-repeat-shift.ts (78L): repeatPlan, repeatRetroImpact
+repeat-shift.ts (95L): repeatPlan, repeatRetroImpact
 resolve.ts (39L): makeResolver, jobColor
 retro-impact.ts (197L): retroImpact, absenceRangeChange, needsRetroConfirmation
 rounding.ts (10L): roundMoney, roundHours
@@ -224,12 +230,12 @@ stats-avg-rate.ts (9L): avgHourlyRate
 stats-charts.ts (151L): daysInCalendarMonth, buildDailyMonthSeries, dailyChartTitle, formatDailyTooltipLine, dailyXAxisTicks +1
 stats-legal.ts (57L): statsLegalYearUsage, withLegalYearLimit
 stats-week.ts (331L) [!SPLIT]: initialWeekForMonth, plannedRange, buildWeekStats, buildWeekComparison, roundPercent +3
-storage-scope.ts (158L): GUEST_SCOPE, DEMO_SCOPE, userScope, ACTIVE_SCOPE_POINTER_KEY, LEGACY_KEYS +13
-store.ts (1064L) [!SPLIT]: STORAGE_KEY_BASE, getActiveScope, getActiveScopeOwner, onScopeChange, getScopeGeneration +56
+storage-scope.ts (171L): GUEST_SCOPE, DEMO_SCOPE, userScope, ACTIVE_SCOPE_POINTER_KEY, LEGACY_KEYS +14
+store.ts (1093L) [!SPLIT]: STORAGE_KEY_BASE, getActiveScope, getActiveScopeOwner, onScopeChange, getScopeGeneration +57
 sync-action-error.ts (34L): localizedCryptoError, syncActionErrorMessage
 theme.ts (91L): ACCENTS, THEME_MODES, DESIGN_STYLES, DEFAULT_DESIGN_STYLE, designStyleOf +3
 time-templates.ts (28L): timeTemplates
-types.ts (575L) [!SPLIT]: Lang, EMPLOYMENT_TYPES, DEFAULT_SUPPLEMENTS, EMPTY_WEEK, DEFAULT_NOTIFICATIONS +6
+types.ts (584L) [!SPLIT]: Lang, EMPLOYMENT_TYPES, DEFAULT_SUPPLEMENTS, EMPTY_WEEK, DEFAULT_NOTIFICATIONS +7
 uimode.ts (81L): visible, UI_MODES, PREVIEW_FEATURES, featuresForMode, previewVisibility +1
 voice.ts (312L) [!SPLIT]: voiceSupported, listenOnce, parseVoice
 wage-compliance.ts (88L): checkShiftWage, checkShiftWageFromRate, findWageViolations, defaultRateBelowMinimum
@@ -239,8 +245,8 @@ wizard-flow.ts (146L): WIZARD_STEPS, WIZARD_STEP_COUNT, WIZARD_STEP_INDEX, isPer
 work-mode.ts (50L): isEmployeeMinijobMode, workModeAppliesMinijobLimit, jobsApplyMinijobLimit, primaryWorkMode, resolvePayType
 work-objects.ts (293L) [!SPLIT]: resolveEntryDate, applyObjectToFormFields, objectAddressPreview, withEntryDate, normalizeCompareValue +9
 work-timer.ts (58L): timerJob, timerBreakMinutes, timerWorkedSeconds, timerEarnings, finishTimer
-worklog.ts (213L) [!SPLIT]: CLEANING_TASKS, templateValue, taskLabel, taskListLabel, compressPhoto +3
-xlsx-export.ts (26L): createXlsxBook, createXlsxSheet, appendXlsxSheet, writeXlsx
+worklog.ts (216L) [!SPLIT]: CLEANING_TASKS, templateValue, taskLabel, taskListLabel, compressPhoto +3
+xlsx-export.ts (30L): createXlsxBook, createXlsxSheet, appendXlsxSheet, writeXlsx
 [src/lib/minijob/crypto]
 consent.ts (25L): CLOUD_CONSENT_POLICY_VERSION, VAULT_TTL_OPTIONS_MS, sha256Hex
 envelope.ts (841L) [!SPLIT]: ENVELOPE_VERSION, ENVELOPE_ALG, KDF_ALG, RECOVERY_KDF_ALG, MIN_PASSPHRASE_LENGTH +24
@@ -264,7 +270,7 @@ __root.tsx (312L) [!SPLIT]: Route
 assistent.tsx (468L) [!SPLIT]: Route
 datenschutz.tsx (509L) [!SPLIT]: Route
 dokumente.tsx (575L) [!SPLIT]: Route
-einstellungen.tsx (1567L) [!SPLIT]: Route, SyncStatusRow
+einstellungen.tsx (1578L) [!SPLIT]: Route, SyncStatusRow
 impressum.tsx (74L): Route
 index.tsx (562L) [!SPLIT]: Route
 jobs.tsx (303L) [!SPLIT]: Route
@@ -278,6 +284,6 @@ handler.ts (208L) [!SPLIT]: BUCKET, MAX_SIZE, ALLOWED, corsHeaders, json +4
 [supabase/pending]
 20261224000000_v12_backup_snapshots.rollback.sql (51L): withdraw_cloud_consent
 [src/components/ui]
-46 files (UI primitives)
+47 files (UI primitives)
 [supabase/migrations]
 13 files; objects: ai_rate_limits, backup_snapshots, backups, consume_ai_rate_limit, document_folders, documents, enforce_backup_snapshots_consent, enforce_backups_consent, enforce_document_account_isolation, grant_cloud_consent, prune_backup_snapshots, update_updated_at_column, user_cloud_consent, withdraw_cloud_consent

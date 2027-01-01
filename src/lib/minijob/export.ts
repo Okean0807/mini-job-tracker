@@ -1,6 +1,8 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
+import { APP_PRODUCER } from "@/lib/app-version";
+
 import { td, DOCUMENT_LOCALE } from "./document-i18n";
 import { appendXlsxSheet, createXlsxBook, createXlsxSheet, writeXlsx } from "./xlsx-export";
 
@@ -199,6 +201,7 @@ export const PDF_LIST_MIN_WIDTHS = [24, 20, 16, 50, 16, 30, 22, 28, 26, 36] as c
 export function exportPdf(shifts: Shift[], title: string, ctx: ExportContext) {
   // Querformat: zehn Spalten (vier Stundenkennzahlen) passen im Hochformat nicht lesbar.
   const doc = new jsPDF({ orientation: "landscape", format: "a4" });
+  doc.setProperties({ creator: APP_PRODUCER });
   doc.setFontSize(16);
   doc.text(td("app.name"), 14, 18);
   doc.setFontSize(11);

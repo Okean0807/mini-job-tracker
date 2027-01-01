@@ -1,5 +1,5 @@
 # STATE
-- Version: main = v1.4.0 @ c9e92ec (PR #185); tags v1.2.1 @ 92ee5c1, v1.3.0 @ 9ac5d40, v1.4.0 @ c9e92ec still to be pushed (existing: v1.0.0 @ 41c98f4, v1.1.0 @ 1c57ea2, v1.1.1 @ eadab3c, v1.2.0 @ 3522e1e)
+- Version: main = v2.0.0 @ 0a9af4e (PR #186); tags on GitHub: v1.0.0, v1.1.0, v1.1.1, v1.2.0, v1.2.1, v1.3.0, v1.4.0, v2.0.0
 - Active: Cloud Sync enabled (E2E AES-256-GCM + Art. 9 DSGVO consent + per-request CSP nonce + Backup-Verlauf); disabled: `sick-pay`, `voice`, `ai`
 - Done: v1.2.0 (PR #182): `backup_snapshots` (max. 10, E2E, immutable) + Backup-Verlauf UI, quick JSON import, Datenschutz v1.2; SQL check: `scripts/db-tests/v12_snapshots_run.sh`
 - Done v1.2.1 (T-49/T-50): in-app confirm dialogs (no `window.confirm` left in `src/`), Android Web Share Target for `.json` backups (`public/share-target-sw.js` -> `SharedBackupImport`)
@@ -7,6 +7,7 @@
 - Done v1.4.0 (T-53/T-54): `Settings.designStyle` fintech/journal/bento -> `<html data-design-style>` (`theme.ts`, tokens in `src/design-styles.css`, pre-paint copy in `public/theme-boot.js`: keep in sync with `applyAppearance`, test `design-style.test.ts`); offline SVG sprite `public/sprites/minijob-sprites.svg` + `SpriteIcon` (IDs in `sprite-ids.ts`)
 - Done (T-55, v2.0 stage 2.1, branch `claude/mjc-t55-v20-shell-island`, accepted): shell in `src/shell.css`; `DynamicIslandBar` (vault status via `island-status.ts`, running timer), `BottomDock` (Heute/Einblick/+/Jobs/Mehr; + -> lazy `NewEntryDialogs`), `InsightHeader` (Einblick: Statistik/Dokumente/KI); timer time, pay and saving only in `work-timer.ts`; `RunningTimer.pausedAt`
 - Done (T-56, v2.0 stage 2.2, branch `claude/mjc-t56-v20-core-screens` on top of T-55, accepted): Übersicht = `LimitDial` + local what-if (`what-if.ts`, never writes), `RepeatShiftTile` (`repeat-shift.ts`, undo in toast), `MonthEntries` (day filter), rest in `CollapsibleCard`; `ShiftDialog` as bottom sheet (`data-sheet`, `use-sheet-drag.ts`, `TimeTemplateChips`, amount on save button); `JobWalletCard`; `MonthDocuments` + `month-documents.ts` shared with Statistik; texts in `dict/screens.ts`
-- In review (stage 2.3, branch `claude/mjc-t57-v200-release` = T-55 + T-56 + version 2.0.0): PR to `main`; merge, deploy and tag only after the owner confirms
+- Done v2.0.0 (T-55 - T-59, PR #186 merged): stages 2.1 - 2.3
 - Done (T-58, same branch): 360 px polish for 125 % / glove mode: hourly rate wraps below long job names, `--toast-top` (`shell.css`) keeps toasts below the page header, settings tabs wrap (`large-half`)
-- Next: owner confirms the merge of the v2.0.0 PR; check the main production domain points to the current release; push the tags; real Android check
+- In review v2.0.1 (T-61, branch `claude/mjc-t61-v201-qa-fixes`): "Testmodus" is called "Lokalmodus" in the UI (scope name `demo` and all storage keys unchanged); wizard blocks rate <= 0; `ClearLocalData` -> `clear-local-data.ts` -> `wipeLocalScopes` (cloud.ts, never writes to the cloud) -> `clearLocalScopes` (store.ts); `entry-limit-warning.ts` before saving; break preset = last used (`defaultBreakMinutes`); repeat keeps rate + overtime; texts in `dict/v201.ts`; `app-version.ts` in JSON (`appVersion`), PDF and Excel metadata
+- Next: owner accepts T-61, then PR, merge and tag v2.0.1; real Android check (incl. `+2 / h` in glove mode)

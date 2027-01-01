@@ -7,6 +7,7 @@ const {
   book_append_sheet,
   output,
   text,
+  setProperties,
   setFontSize,
   jsPdfCtor,
   autoTableMock,
@@ -18,9 +19,10 @@ const {
   const book_append_sheet = vi.fn();
   const output = vi.fn(() => new Uint8Array([37, 80, 68, 70]).buffer);
   const text = vi.fn();
+  const setProperties = vi.fn();
   const setFontSize = vi.fn();
   const jsPdfCtor = vi.fn(function (this: unknown) {
-    return { setFontSize, text, save: vi.fn(), output };
+    return { setProperties, setFontSize, text, save: vi.fn(), output };
   });
   const autoTableMock = vi.fn();
   const saveAndRegisterBytes = vi.fn((opts: { filename: string; category: string }) => ({
@@ -40,6 +42,7 @@ const {
     book_append_sheet,
     output,
     text,
+    setProperties,
     setFontSize,
     jsPdfCtor,
     autoTableMock,
@@ -69,6 +72,7 @@ vi.mock("./generated-docs", () => ({
   saveAndRegisterBytes,
 }));
 
+import { APP_PRODUCER } from "@/lib/app-version";
 import { exportPdf, exportXlsx } from "./export";
 import type { Job, Shift } from "./types";
 
@@ -134,6 +138,7 @@ describe("exportPdf", () => {
     exportPdf(shifts, "Bericht-Maerz", ctx);
     expect(jsPdfCtor).toHaveBeenCalled();
     expect(setFontSize).toHaveBeenCalled();
+    expect(setProperties).toHaveBeenCalledWith({ creator: APP_PRODUCER });
     expect(text).toHaveBeenCalled();
     expect(autoTableMock).toHaveBeenCalledTimes(1);
     const autoCall = autoTableMock.mock.calls[0] as unknown as [

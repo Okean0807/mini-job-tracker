@@ -43,11 +43,11 @@ function fill() {
 }
 
 describe("B2 Pause-Chips", () => {
-  it("zeigt alle fünf Vorgaben und markiert den aktuellen Wert", () => {
+  it("zeigt alle fünf Vorgaben und markiert die zuletzt genutzte Pause (20)", () => {
     open(null);
     for (const m of [0, 15, 30, 45, 60]) expect(has(`[data-testid="pause-chip-${m}"]`)).toBe(true);
-    expect(pause().value).toBe("30");
-    expect(pressed(30)).toBe("true");
+    expect(pause().value).toBe("20");
+    expect(pressed(20)).toBe("true");
     expect(pressed(45)).toBe("false");
   });
 
@@ -82,13 +82,23 @@ describe("B2 Pause-Chips", () => {
     expect(shiftHours(saved)).toBe(4);
   });
 
-  it("Vorschlag aus der Historie des gewählten Jobs: markiert, aber nie automatisch gesetzt", () => {
+  it("Vorschlag aus der Historie des gewählten Jobs: die letzte Pause ist vorbelegt, die häufigste nur markiert", () => {
     open(null);
     // j1: zuletzt 20, am häufigsten 45
     expect(chip(45).getAttribute("data-suggested")).toBe("true");
     expect(has('[data-testid="pause-chip-20"]')).toBe(true);
     expect(q('[data-testid="pause-last-hint"]').textContent).toContain("20");
-    expect(pause().value).toBe("30");
+    expect(pause().value).toBe("20");
+  });
+
+  it("unveränderte Vorbelegung folgt dem Jobwechsel (j2: zuletzt 0)", () => {
+    open(null);
+    const second = [...document.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("Lager Süd"),
+    )!;
+    click(second);
+    expect(pause().value).toBe("0");
+    expect(pressed(0)).toBe("true");
   });
 
   it("Jobwechsel ändert eine gewählte Pause nie, nur der Vorschlag wechselt", () => {

@@ -528,6 +528,15 @@ export const COUNTRIES: { code: string; name: string }[] = [
   { code: "CH", name: "Schweiz" },
 ];
 
+/** Ländername in der App-Sprache; Bundesländer sind Eigennamen und bleiben deutsch. */
+export function countryName(country: { code: string; name: string }, locale: string): string {
+  try {
+    return new Intl.DisplayNames([locale], { type: "region" }).of(country.code) ?? country.name;
+  } catch {
+    return country.name;
+  }
+}
+
 export const JOB_COLORS = [
   "#0d9488",
   "#2563eb",

@@ -1,8 +1,8 @@
-/** The three public legal documents (routes need no login). */
+/** The three public legal documents (routes need no login); names: i18n `legal.link.*`. */
 export const LEGAL_LINKS = [
-  { href: "/impressum", label: "Impressum" },
-  { href: "/datenschutz", label: "Datenschutz" },
-  { href: "/ki-hinweise", label: "KI-Hinweise" },
+  { href: "/impressum" },
+  { href: "/datenschutz" },
+  { href: "/ki-hinweise" },
 ] as const;
 
 export type LegalHref = (typeof LEGAL_LINKS)[number]["href"];

@@ -8,7 +8,7 @@ export const Route = createFileRoute("/datenschutz")({
 });
 
 /**
- * Datenschutzerklärung Version 1.2 (lokal + optionale E2E-Cloud-Sicherung). Der Wortlaut
+ * Datenschutzerklärung Version 2.0.1 (lokal + optionale E2E-Cloud-Sicherung). Der Wortlaut
  * entspricht Wort für Wort `docs/legal/DATENSCHUTZ.md` (Prüfung: `legal-readiness.test.ts`).
  * Bei Textänderungen beide Stellen gemeinsam anpassen.
  */
@@ -21,7 +21,7 @@ function DatenschutzPage() {
 
       <div className="mt-6 space-y-4" data-testid="datenschutz-final">
         <p className="text-sm text-muted-foreground">
-          <strong className="text-foreground">Stand: 24.12.2026 (Version 1.2)</strong>
+          <strong className="text-foreground">Stand: 01.01.2027 (Version 2.0.1)</strong>
         </p>
         <p className="text-sm text-muted-foreground">
           Der Schutz Ihrer personenbezogenen Daten ist uns wichtig. Nachfolgend informieren wir Sie
@@ -54,7 +54,7 @@ function DatenschutzPage() {
           <h2 className="text-lg font-bold">2. Überblick über die Datenverarbeitung</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Die App <strong className="text-foreground">MiniJob Tracker</strong> speichert Ihre
-            Arbeits- und Verdienstdaten standardmäßig lokal auf Ihrem Gerät. In Version 1.2 können
+            Arbeits- und Verdienstdaten standardmäßig lokal auf Ihrem Gerät. In Version 2.0.1 können
             Sie zusätzlich optional ein Benutzerkonto (Anmeldung per Google über Supabase Auth) und
             eine Ende-zu-Ende-verschlüsselte Cloud-Synchronisierung aktivieren.
           </p>
@@ -181,7 +181,7 @@ function DatenschutzPage() {
           <p className="mt-2 text-sm text-muted-foreground">
             Wenn Sie Abwesenheiten der Art „krank“ eintragen, erfassen Sie Angaben mit
             Gesundheitsbezug (Datum sowie Anzahl der Krankheitstage bzw. Abwesenheitsstunden). Eine
-            Berechnung oder Schätzung von Entgeltfortzahlung in Euro findet in Version 1.2 nicht
+            Berechnung oder Schätzung von Entgeltfortzahlung in Euro findet in Version 2.0.1 nicht
             statt.
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -307,10 +307,10 @@ function DatenschutzPage() {
         </section>
 
         <section className="rounded-xl border bg-card p-5">
-          <h2 className="text-lg font-bold">7. Deaktivierte Funktionen in Version 1.2</h2>
+          <h2 className="text-lg font-bold">7. Deaktivierte Funktionen in Version 2.0.1</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Die Berechnung bzw. Schätzung von Entgeltfortzahlung im Krankheitsfall in Euro, die
-            Spracheingabe (Web Speech API) sowie der KI-Assistent sind in Version 1.2 deaktiviert.
+            Spracheingabe (Web Speech API) sowie der KI-Assistent sind in Version 2.0.1 deaktiviert.
             Es werden keine Daten an Spracherkennungs- oder KI-Dienste übermittelt. Sollten solche
             Funktionen in einer späteren Version eingeführt werden, wird diese Datenschutzerklärung
             vorab entsprechend aktualisiert.

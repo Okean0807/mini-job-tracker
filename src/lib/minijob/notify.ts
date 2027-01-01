@@ -12,6 +12,14 @@ import { isWithinTimeWindow, previousCalendarDate } from "./notify-time";
 
 const FLAG_KEY = "minijob-notify-flags";
 
+export function clearNotifyFlags(): void {
+  try {
+    window.localStorage.removeItem(FLAG_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 type Flags = Record<string, string>;
 
 function readFlags(): Flags {

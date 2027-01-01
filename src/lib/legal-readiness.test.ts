@@ -6,6 +6,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -60,7 +61,7 @@ describe("legal links", () => {
   });
 
   it("opens in a new tab with noopener when asked", () => {
-    const html = renderToStaticMarkup(LegalLinks({ newTab: true }));
+    const html = renderToStaticMarkup(createElement(LegalLinks, { newTab: true }));
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
     for (const href of ["/impressum", "/datenschutz", "/ki-hinweise"]) {
@@ -250,7 +251,7 @@ describe("v1.2 Datenschutz-Seite = docs/legal/DATENSCHUTZ.md (lokal + optionale 
 
   it("nennt keine abgeschalteten KI-Dienste als aktiv und beschreibt v1.1 E2E-Cloud, Art. 9, Standort-Widerruf und persist()", () => {
     expect(page).not.toMatch(/Gemini|Tavily/);
-    expect(pageText).toContain("Version 1.2");
+    expect(pageText).toContain("Version 2.0.1");
     expect(pageText).toContain("Art. 9 Abs. 2 lit. a DSGVO");
     expect(pageText).toContain("Ende-zu-Ende-verschlüsselt");
     expect(pageText).toMatch(/bis zu 10 der letzten [^.]*Backup-Versionen \(Verlauf\)/);

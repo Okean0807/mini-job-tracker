@@ -1,6 +1,8 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
+import { APP_PRODUCER } from "@/lib/app-version";
+
 import { td, DOCUMENT_LOCALE } from "./document-i18n";
 import { appendXlsxSheet, createXlsxBook, createXlsxSheet, writeXlsx } from "./xlsx-export";
 
@@ -163,6 +165,7 @@ function drawBarChart(
 
 export function exportAnnualPdf(report: AnnualReport) {
   const doc = new jsPDF();
+  doc.setProperties({ creator: APP_PRODUCER });
   const title = td("annual.title", { year: report.year });
 
   doc.setFontSize(17);

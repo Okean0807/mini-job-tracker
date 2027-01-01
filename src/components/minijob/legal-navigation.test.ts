@@ -190,7 +190,7 @@ describe("root cause 1: the wizard overlay must not cover the legal routes", () 
 describe("placement concept", () => {
   it("settings has one 'Rechtliches' section, no stray anchors", () => {
     const src = read("src/routes/einstellungen.tsx");
-    expect(src).toMatch(/<Section title="Rechtliches">\s*<LegalLinks variant="list"/);
+    expect(src).toMatch(/<Section title=\{t\("legal\.title"\)\}>\s*<LegalLinks variant="list"/);
     expect(src).toContain('id="rechtliches"');
     expect(src.match(/<LegalLinks\b/g)).toHaveLength(1);
     expect(src).not.toMatch(/href="\/(impressum|datenschutz|ki-hinweise)"/);
