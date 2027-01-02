@@ -7,19 +7,11 @@ import { td, DOCUMENT_LOCALE } from "./document-i18n";
 
 import { formatHours, monthNames, shiftHours, sumHours } from "./calc";
 import { saveAndRegisterBytes } from "./generated-docs";
+import { drawProofClosing, proofLegendEntries } from "./proof-legend";
 import type { Job, Shift } from "./types";
+import { taskListLabel } from "./worklog";
 
-/** Leistungsarten (DATEV-Stil Kürzel) für den Arbeitsnachweis. */
-export const WORK_CODES = ["UR", "FR", "ER", "BR", "SR"] as const;
-export type WorkCode = (typeof WORK_CODES)[number];
-
-export const WORK_CODE_LABELS: Record<WorkCode, string> = {
-  UR: "Unterhaltsreinigung",
-  FR: "Fensterreinigung",
-  ER: "Endreinigung",
-  BR: "Büroreinigung",
-  SR: "Sonderreinigung",
-};
+export { WORK_CODES, WORK_CODE_LABELS, type WorkCode } from "./proof-legend";
 
 /** ISO-Datum → DD.MM.YYYY für PDF-Dokumente. */
 export function formatProofDate(date: string | undefined): string {
@@ -80,9 +72,14 @@ export function addressLine2(shift: Shift): string {
     .join(" ");
 }
 
-/** Leistungsart-Zelle: nur gespeichertes workCode (nie aus tasks/name). */
+/** Leistungsart-Zelle: Kürzel, ohne Kürzel die Bezeichnung (nie aus tasks/name). */
 export function leistungsartCell(shift: Shift): string {
-  return (shift.workCode ?? "").trim();
+  return (shift.workCode ?? "").trim() || (shift.workCodeLabel ?? "").trim();
+}
+
+/** Tätigkeit-Zelle: Vorlagen („#key“) in Dokumentensprache, Freitext unverändert. */
+export function taskCell(shift: Pick<Shift, "tasks">): string {
+  return taskListLabel(shift.tasks, td).trim();
 }
 
 /**
@@ -103,6 +100,7 @@ export function entryKindCell(shift: Pick<Shift, "kind">): string {
 
 export interface ProofColumns {
   workCode: boolean;
+  task: boolean;
   note: boolean;
 }
 
@@ -110,11 +108,12 @@ export interface ProofColumns {
 export function proofColumns(shifts: Shift[]): ProofColumns {
   return {
     workCode: shifts.some((s) => leistungsartCell(s) !== ""),
+    task: shifts.some((s) => taskCell(s) !== ""),
     note: shifts.some((s) => noteCell(s) !== ""),
   };
 }
 
-/** PDF-Tabellenkopf: Datum | Eintragsart | Beginn | Ende | Pause | Stunden [| Leistungsart] [| Notiz]. */
+/** PDF-Tabellenkopf: Datum | Eintragsart | Beginn | Ende | Pause | Stunden [| Leistungsart] [| Tätigkeit] [| Notiz]. */
 export function proofTableHead(columns: ProofColumns): string[] {
   return [
     td("label.date"),
@@ -124,6 +123,7 @@ export function proofTableHead(columns: ProofColumns): string[] {
     td("label.break"),
     td("label.hours"),
     ...(columns.workCode ? [td("worklog.workCode")] : []),
+    ...(columns.task ? [td("proof.task")] : []),
     ...(columns.note ? [td("label.note")] : []),
   ];
 }
@@ -140,7 +140,7 @@ export function sortProofShifts(shifts: Shift[]): Shift[] {
 
 /**
  * PDF-Zeilen des Arbeitsnachweises, Spalten wie `proofTableHead(proofColumns(shifts))`.
- * Leistungsart leer → "—"; Notiz leer wenn keine Adresse/Notiz.
+ * Leistungsart/Tätigkeit leer → "—"; Notiz leer wenn keine Adresse/Notiz.
  * Adresse/Objekt steht (unverändert) in der Notiz-Spalte.
  * `_jobs` bleibt nur aus Kompatibilität der Aufrufer in der Signatur.
  */
@@ -156,6 +156,7 @@ export function buildProofTableRows(shifts: Shift[], _jobs: Job[] = []): string[
       `${s.breakMinutes} ${td("label.minutes")}`,
       formatHours(shiftHours(s), DOCUMENT_LOCALE),
       ...(columns.workCode ? [leistungsart] : []),
+      ...(columns.task ? [taskCell(s) || "—"] : []),
       ...(columns.note ? [noteCell(s)] : []),
     ];
   });
@@ -209,6 +210,7 @@ export function proofNoteFontHooks(
   baseFontSize: number,
   line2ByRow: string[],
   noteColumnIndex: number | null = 7,
+  noteWidthMm?: number,
 ) {
   const line2Size = Math.max(5, baseFontSize - 1.5);
   return {
@@ -232,7 +234,13 @@ export function proofNoteFontHooks(
       let contentMm = baseFontSize * 0.35;
       for (const line of lines) {
         const size = line2Trim && line.trim() === line2Trim ? line2Size : baseFontSize;
-        contentMm += size * 0.45;
+        let rows = 1;
+        if (noteWidthMm) {
+          data.doc.setFontSize(size);
+          const maxW = noteWidthMm - data.cell.padding("left") - data.cell.padding("right");
+          rows = (data.doc.splitTextToSize(line, maxW) as string[]).length;
+        }
+        contentMm += rows * size * 0.45;
       }
       const minH = data.cell.padding("top") + data.cell.padding("bottom") + contentMm;
       data.cell.styles.minCellHeight = Math.max(data.cell.styles.minCellHeight ?? 0, minH);
@@ -304,6 +312,44 @@ export interface ArbeitsnachweisContext {
   employer?: string;
   /** Eigene Leistungsarten für die Legende */
   customCodes?: { code: string; label: string }[];
+}
+
+/** Feste Spalten Datum … Stunden (mm); der Rest der 186 mm verteilt sich auf die optionalen. */
+const FIXED_WIDTHS = [17, 28, 12, 12, 12, 16] as const;
+
+function proofColumnLayout(doc: jsPDF, shifts: Shift[], columns: ProofColumns, tableWidth: number) {
+  const optionalAuto = columns.task || columns.note;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(6.5);
+  const headerWidth = doc.getTextWidth(td("worklog.workCode")) + 3.4;
+  doc.setFont("helvetica", "normal");
+  const workCode = columns.workCode
+    ? Math.max(
+        headerWidth,
+        computeLeistungsartColWidth(doc, shifts, "", { minMm: 12, maxMm: 28, padMm: 3.4 }),
+      )
+    : 0;
+  const fixed = FIXED_WIDTHS.reduce<number>((sum, width) => sum + width, 0);
+  let task = 0;
+  if (columns.task) {
+    const longest = Math.max(...shifts.map((s) => doc.getTextWidth(taskCell(s))));
+    task = columns.note ? Math.min(38, Math.max(22, longest + 3.4)) : tableWidth - fixed - workCode;
+  }
+  const note = columns.note ? tableWidth - fixed - workCode - task : 0;
+  const widths = [
+    ...FIXED_WIDTHS,
+    ...(columns.workCode ? [workCode] : []),
+    ...(columns.task ? [task] : []),
+    ...(columns.note ? [note] : []),
+  ];
+  const styles: Record<number, { cellWidth: number | "auto"; halign?: "center" | "right" }> = {};
+  widths.forEach((cellWidth, i) => {
+    styles[i] = { cellWidth };
+    if (i === 2 || i === 3) styles[i] = { cellWidth, halign: "center" };
+    if (i === 4 || i === 5) styles[i] = { cellWidth, halign: "right" };
+  });
+  if (!optionalAuto) styles[1] = { cellWidth: "auto" };
+  return { styles, noteWidth: note };
 }
 
 /** Collect localized Arbeitsnachweis strings (for tests + PDF). */
@@ -409,13 +455,10 @@ export function exportArbeitsnachweisPdf(shifts: Shift[], ctx: ArbeitsnachweisCo
 
   const columns = proofColumns(list);
   const head = proofTableHead(columns);
-  const noteColumnIndex = columns.note ? (columns.workCode ? 7 : 6) : null;
-  const leistungsartWidth = computeLeistungsartColWidth(doc, list, L.workCode, {
-    minMm: 12,
-    maxMm: 28,
-  });
+  const noteColumnIndex = columns.note ? head.length - 1 : null;
+  const layout = proofColumnLayout(doc, list, columns, pageWidth - margin * 2);
   const noteLine2ByRow = list.map((s) => addressLine2(s));
-  const noteHooks = proofNoteFontHooks(6.5, noteLine2ByRow, noteColumnIndex);
+  const noteHooks = proofNoteFontHooks(6.5, noteLine2ByRow, noteColumnIndex, layout.noteWidth);
 
   autoTable(doc, {
     startY: 37,
@@ -427,8 +470,7 @@ export function exportArbeitsnachweisPdf(shifts: Shift[], ctx: ArbeitsnachweisCo
       [
         { content: `${L.totalHours}:`, colSpan: 5, styles: { halign: "right" as const } },
         { content: formatHours(totalHours, DOCUMENT_LOCALE), styles: { halign: "right" as const } },
-        ...(columns.workCode ? [""] : []),
-        ...(columns.note ? [""] : []),
+        ...head.slice(6).map(() => ""),
       ],
     ],
     styles: {
@@ -458,18 +500,7 @@ export function exportArbeitsnachweisPdf(shifts: Shift[], ctx: ArbeitsnachweisCo
       fontSize: 8,
       lineWidth: 0.4,
     },
-    columnStyles: {
-      0: { cellWidth: 17 },
-      1: { cellWidth: 28 },
-      2: { cellWidth: 12, halign: "center" },
-      3: { cellWidth: 12, halign: "center" },
-      4: { cellWidth: 12, halign: "right" },
-      5: { cellWidth: 16, halign: "right" },
-      ...(columns.workCode
-        ? { 6: { cellWidth: leistungsartWidth, overflow: "linebreak" as const } }
-        : {}),
-      ...(noteColumnIndex !== null ? { [noteColumnIndex]: { cellWidth: "auto" as const } } : {}),
-    },
+    columnStyles: layout.styles,
     rowPageBreak: "avoid",
     showHead: "everyPage",
     showFoot: "lastPage",
@@ -481,44 +512,13 @@ export function exportArbeitsnachweisPdf(shifts: Shift[], ctx: ArbeitsnachweisCo
     },
   });
 
-  // Legende: Schicht-Snapshot vor aktuellem Katalog, vor Builtin.
-  const labels = new Map<string, string>(Object.entries(WORK_CODE_LABELS));
-  (ctx.customCodes ?? []).forEach((c) => labels.set(c.code, c.label));
-  const used = [...new Set(list.map((s) => (s.workCode ?? "").trim()).filter(Boolean))].sort();
-  const legend = used
-    .map((c) => {
-      const snapshot = list.find(
-        (s) => (s.workCode ?? "").trim() === c && (s.workCodeLabel ?? "").trim(),
-      );
-      const label = (snapshot?.workCodeLabel ?? "").trim() || labels.get(c) || c;
-      return `${c} = ${label}`;
-    })
-    .join("   ·   ");
-
   const last = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable;
-  let y = (last?.finalY ?? 60) + 8;
-  if (y > pageHeight - 32) {
-    doc.addPage();
-    header();
-    y = 40;
-  }
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(7);
-  doc.setTextColor(0, 0, 0);
-  if (legend) {
-    const lines = doc.splitTextToSize(legend, pageWidth - margin * 2);
-    doc.text(lines, margin, y);
-    y += lines.length * 3.4 + 6;
-  }
-  y += 8;
-  doc.setDrawColor(0, 0, 0);
-  doc.setLineWidth(0.3);
-  const colWidth = (pageWidth - margin * 2 - 16) / 3;
-  doc.setFontSize(8);
-  [L.placeDate, L.signEmployee, L.signEmployer].forEach((label, i) => {
-    const x = margin + i * (colWidth + 8);
-    doc.line(x, y, x + colWidth, y);
-    doc.text(label, x, y + 4);
+  drawProofClosing(doc, {
+    startY: (last?.finalY ?? 60) + 8,
+    margin,
+    header,
+    legend: proofLegendEntries(list, ctx.customCodes),
+    signatures: [L.placeDate, L.signEmployee, L.signEmployer],
   });
 
   appendPhotoPages(doc, list, header);

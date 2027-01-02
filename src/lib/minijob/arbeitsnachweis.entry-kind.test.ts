@@ -106,14 +106,14 @@ describe("Eintragsart-Spalte", () => {
     replaceAll({ ...EMPTY_DATA, settings: { ...DEFAULT_SETTINGS, language: "en" } } as never);
     try {
       expect(entryKindCell({ kind: "urlaub" })).toBe("Urlaub");
-      expect(proofTableHead({ workCode: true, note: true })[1]).toBe("Eintragsart");
+      expect(proofTableHead({ workCode: true, task: false, note: true })[1]).toBe("Eintragsart");
     } finally {
       replaceAll({ ...EMPTY_DATA, settings: { ...DEFAULT_SETTINGS, language: "de" } } as never);
     }
   });
 
   it("Header: Eintragsart statt Einsatzort / Objekt, Rest unverändert", () => {
-    expect(proofTableHead({ workCode: true, note: true })).toEqual([
+    expect(proofTableHead({ workCode: true, task: false, note: true })).toEqual([
       "Datum",
       "Eintragsart",
       "Beginn",

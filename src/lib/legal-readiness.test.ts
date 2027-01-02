@@ -235,7 +235,7 @@ describe("v1.2 Datenschutz-Seite = docs/legal/DATENSCHUTZ.md (lokal + optionale 
 
   it("nennt keine abgeschalteten KI-Dienste als aktiv und beschreibt E2E-Cloud, Art. 9 und persist(), aber keine entfernten Funktionen", () => {
     expect(page).not.toMatch(/Gemini|Tavily/);
-    expect(pageText).toContain("Version 2.1.0");
+    expect(pageText).toContain("Version 2.1.1");
     expect(pageText).toContain("Art. 9 Abs. 2 lit. a DSGVO");
     expect(pageText).toContain("Ende-zu-Ende-verschlüsselt");
     expect(pageText).toMatch(/bis zu 10 der letzten [^.]*Backup-Versionen \(Verlauf\)/);

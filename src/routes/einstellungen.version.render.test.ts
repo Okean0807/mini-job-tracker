@@ -90,15 +90,15 @@ describe("Einstellungen Design (v2.1.0)", () => {
   });
 });
 
-describe("Einstellungen version footer (v2.1.0)", () => {
-  it("renders MiniJob Tracker · v2.1.0 matching package.json", () => {
+describe("Einstellungen version footer (v2.1.1)", () => {
+  it("renders MiniJob Tracker · v2.1.1 matching package.json", () => {
     const pkg = JSON.parse(
       readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../package.json"), "utf8"),
     ) as { version?: string };
-    expect(pkg.version).toBe("2.1.0");
+    expect(pkg.version).toBe("2.1.1");
 
     act(() => root.render(createElement(SettingsPage)));
     const el = container.querySelector('[data-testid="app-version"]');
-    expect(el?.textContent).toBe("MiniJob Tracker · v2.1.0");
+    expect(el?.textContent).toBe("MiniJob Tracker · v2.1.1");
   });
 });

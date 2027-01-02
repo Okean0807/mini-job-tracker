@@ -69,10 +69,10 @@ beforeEach(() => {
   saveMock.mockClear();
 });
 
-const ALL = { workCode: true, note: true };
+const ALL = { workCode: true, task: true, note: true };
 
 describe("proofTableHead", () => {
-  it("uses §7 columns without Tätigkeiten", () => {
+  it("uses §7 columns; Tätigkeit between Leistungsart and Notiz", () => {
     expect(proofTableHead(ALL)).toEqual([
       "Datum",
       "Eintragsart",
@@ -81,6 +81,7 @@ describe("proofTableHead", () => {
       "Pause",
       "Stunden",
       "Leistungsart",
+      "Tätigkeit",
       "Notiz",
     ]);
     expect(proofTableHead(ALL).join("|")).not.toContain("Tätigkeiten");
@@ -270,7 +271,7 @@ describe("buildProofTableRows", () => {
     const code = makeShift({ id: "b", start: "08:00", end: "09:00", workCode: "UR" });
     const address = makeShift({ id: "c", start: "10:00", end: "11:00", street: "Hauptstraße" });
     const note = makeShift({ id: "d", start: "12:00", end: "13:00", note: "Schlüssel" });
-    expect(proofColumns([plain])).toEqual({ workCode: false, note: false });
+    expect(proofColumns([plain])).toEqual({ workCode: false, task: false, note: false });
     expect(proofTableHead(proofColumns([plain]))).toEqual([
       "Datum",
       "Eintragsart",
@@ -279,9 +280,9 @@ describe("buildProofTableRows", () => {
       "Pause",
       "Stunden",
     ]);
-    expect(proofColumns([plain, code])).toEqual({ workCode: true, note: false });
-    expect(proofColumns([plain, address])).toEqual({ workCode: false, note: true });
-    expect(proofColumns([note])).toEqual({ workCode: false, note: true });
+    expect(proofColumns([plain, code])).toEqual({ workCode: true, task: false, note: false });
+    expect(proofColumns([plain, address])).toEqual({ workCode: false, task: false, note: true });
+    expect(proofColumns([note])).toEqual({ workCode: false, task: false, note: true });
     const rows = buildProofTableRows([plain, code, address], [makeJob()]);
     expect(rows.map((r) => r[6])).toEqual(["—", "UR", "—"]);
     expect(rows[2]![7]).toBe("Hauptstraße");
@@ -474,7 +475,7 @@ describe("Arbeitsnachweis – Legende der Leistungsarten (Snapshot + Fallback)",
     expect(raw).not.toContain("XY = Katalogname");
   });
 
-  it("fällt ohne Snapshot auf Katalog, dann Standard-Bezeichnung, dann Code zurück", () => {
+  it("fällt ohne Snapshot auf Katalog, dann Standard-Bezeichnung zurück; Code ohne Bezeichnung entfällt", () => {
     exportArbeitsnachweisPdf(
       [
         makeShift({ id: "a", workCode: "XY" }),
@@ -486,6 +487,6 @@ describe("Arbeitsnachweis – Legende der Leistungsarten (Snapshot + Fallback)",
     const raw = pdfLatin1FromLastSave();
     expect(raw).toContain("XY = Katalogname");
     expect(raw).toContain("UR = Unterhaltsreinigung");
-    expect(raw).toContain("ZQ = ZQ");
+    expect(raw).not.toContain("ZQ =");
   });
 });
