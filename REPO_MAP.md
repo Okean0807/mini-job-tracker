@@ -132,7 +132,7 @@ v202.ts (82L): v202Dict
 v210.ts (110L): v210Dict
 widgets.ts (146L): widgets
 wizard.ts (211L) [!SPLIT]: wizard
-worklog.ts (391L) [!SPLIT]: worklog
+worklog.ts (401L) [!SPLIT]: worklog
 [src/lib/minijob/__fixtures__]
 period-calendar-goldens.ts (114L): T_ISO, WEEKS_IN_YEAR, assertCalendarGoldens
 stats-chart-goldens.ts (65L): f1Resolve, sumSeries, pointAt, assertChartGoldens
@@ -148,7 +148,7 @@ ai-context.ts (158L): buildAssistantContext
 ai-notice.ts (33L): AI_NOTICE_KEY_BASE, aiNoticeStorageKey, hasAcknowledgedAiNotice, acknowledgeAiNotice
 annual-export.ts (397L) [!SPLIT]: annualO4Lines, annualO4Rows, exportAnnualPdf, exportAnnualXlsx
 annual.ts (250L) [!SPLIT]: buildAnnualReport, withAllJobsO4
-arbeitsnachweis.ts (549L) [!SPLIT]: WORK_CODES, WORK_CODE_LABELS, formatProofDate, addressLine, streetHouseLine +16
+arbeitsnachweis.ts (556L) [!SPLIT]: WORK_CODES, WORK_CODE_LABELS, type WorkCode, formatProofDate, addressLine +18
 auth-session.ts (60L): sessionAfterAuthEvent, bindAuthSession, oauthRedirectTo, authSessionStatus
 calc.ts (290L) [!SPLIT]: toMinutes, shiftHours, nightHours, weekday, shiftBreakdown +20
 catalog.ts (285L) [!SPLIT]: normalizeCatalogText, normalizeWorkCode, normalizeTaskCompare, isBuiltinWorkCode, builtinWorkCodes +11
@@ -206,6 +206,7 @@ period-aggregate.ts (253L) [!SPLIT]: emptyValues, sumValues, aggregateRange, buc
 period-payroll.ts (87L): evaluateShifts, PAYROLL_VALUE_FIELDS, payrollValues, payrollAggregateOptions
 period.ts (309L) [!SPLIT]: weekPeriod, monthPeriod, yearPeriod, periodContaining, shiftPeriod +13
 persist-storage.ts (15L): requestPersistentStorage
+proof-legend.ts (126L): WORK_CODES, WORK_CODE_LABELS, proofLegendEntries, drawProofClosing
 rate.ts (172L): findJob, effectiveHourlyFromMonthly, resolveRate, suggestedRate, parseRateInput +4
 repeat-shift.ts (95L): repeatPlan, repeatRetroImpact
 resolve.ts (39L): makeResolver, jobColor
